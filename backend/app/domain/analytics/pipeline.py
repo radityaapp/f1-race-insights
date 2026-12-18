@@ -83,10 +83,12 @@ def validate_analytics_config(config: AnalyticsConfig) -> None:
         raise InvalidAnalyticsInputError(msg, details={"z_threshold": config.z_threshold})
 
 
-def summarize_weather(samples: Sequence[WeatherSample]) -> WeatherSummary:
+def summarize_weather(samples: Sequence[WeatherSample]) -> tuple[WeatherSummary, tuple[str, ...]]:
     """Compute defensive min/max/mean ambient and track weather statistics."""
     if not samples:
-        return WeatherSummary(sample_count=0)
+        return WeatherSummary(sample_count=0), ()
+
+    warnings: list[str] = []
 
     def _collect(vals: Sequence[float | None]) -> list[float]:
         out: list[float] = []
@@ -97,22 +99,29 @@ def summarize_weather(samples: Sequence[WeatherSample]) -> WeatherSummary:
         return out
 
     air = _collect([s.air_temperature_c for s in samples])
-    track = _collect([s.track_temperature_c for s in samples])
+    raw_track = _collect([s.track_temperature_c for s in samples])
+    track = [v for v in raw_track if v > 0.0]
+    if len(track) < len(raw_track):
+        warnings.append("WEATHER_SENSOR_DROPOUT_FILTERED")
+
     humidity = _collect([s.humidity_pct for s in samples])
     wind = _collect([s.wind_speed_ms for s in samples])
     rain = any((s.rainfall or 0) > 0 for s in samples)
 
-    return WeatherSummary(
-        sample_count=len(samples),
-        air_temp_min_c=round(min(air), 2) if air else None,
-        air_temp_max_c=round(max(air), 2) if air else None,
-        air_temp_mean_c=round(sum(air) / len(air), 2) if air else None,
-        track_temp_min_c=round(min(track), 2) if track else None,
-        track_temp_max_c=round(max(track), 2) if track else None,
-        track_temp_mean_c=round(sum(track) / len(track), 2) if track else None,
-        humidity_mean_pct=round(sum(humidity) / len(humidity), 2) if humidity else None,
-        wind_speed_mean_ms=round(sum(wind) / len(wind), 2) if wind else None,
-        rainfall_detected=rain,
+    return (
+        WeatherSummary(
+            sample_count=len(samples),
+            air_temp_min_c=round(min(air), 2) if air else None,
+            air_temp_max_c=round(max(air), 2) if air else None,
+            air_temp_mean_c=round(sum(air) / len(air), 2) if air else None,
+            track_temp_min_c=round(min(track), 2) if track else None,
+            track_temp_max_c=round(max(track), 2) if track else None,
+            track_temp_mean_c=round(sum(track) / len(track), 2) if track else None,
+            humidity_mean_pct=round(sum(humidity) / len(humidity), 2) if humidity else None,
+            wind_speed_mean_ms=round(sum(wind) / len(wind), 2) if wind else None,
+            rainfall_detected=rain,
+        ),
+        tuple(warnings),
     )
 
 
@@ -377,7 +386,8 @@ def analyze_session_pace(
     total_race_laps = session.total_laps if session.total_laps is not None else max_lap_seen
 
     track_intervals = build_track_status_intervals(race_control)
-    weather_summary = summarize_weather(weather)
+    weather_summary, weather_warnings = summarize_weather(weather)
+    session_warnings.extend(weather_warnings)
 
     laps_by_driver: dict[int, list[Lap]] = defaultdict(list)
     for lap in laps:

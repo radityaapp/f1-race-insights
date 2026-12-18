@@ -401,6 +401,63 @@ class SessionCoverageCounts:
 
 
 @dataclass(frozen=True, slots=True)
+class DebriefIncident:
+    """Key race control incident selected for a race debrief timeline."""
+
+    recorded_at: datetime
+    message: str
+    lap_number: int | None = None
+    category: str | None = None
+    flag: str | None = None
+    scope: str | None = None
+    sector: int | None = None
+    driver_number: int | None = None
+    driver_acronym: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class DebriefTelemetryHighlight:
+    """Compact summary of a sample two-lap distance-aligned telemetry comparison."""
+
+    driver_a: Driver
+    lap_a: int
+    driver_b: Driver
+    lap_b: int
+    normalization_mode: NormalizationMode
+    reference_distance_m: float
+    raw_integrated_distance_a_m: float
+    raw_integrated_distance_b_m: float
+    sample_count_a: int
+    sample_count_b: int
+    point_count: int
+    delta_start_s: float
+    delta_mid_s: float
+    delta_end_s: float
+    delta_min_s: float
+    delta_max_s: float
+    max_speed_a_kmh: float | None = None
+    max_speed_b_kmh: float | None = None
+    warnings: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class RaceDebrief:
+    """Deterministic automatic statistical draft for a race debrief."""
+
+    session: SessionInfo
+    total_race_laps: int
+    config: AnalyticsConfig
+    gating_summary: GatingSummary
+    weather_summary: WeatherSummary
+    drivers: tuple[DriverPaceSummary, ...]
+    top_anomalies: tuple[AnomalyRecord, ...]
+    key_incidents: tuple[DebriefIncident, ...]
+    telemetry_highlight: DebriefTelemetryHighlight | None
+    dnf_or_incomplete_drivers: tuple[str, ...]
+    warnings: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class TelemetryAlignedPoint:
     """Single distance-aligned comparison sample between lap A and lap B."""
 
