@@ -13,6 +13,7 @@ from app.domain.models import (
     PitStop,
     ProviderMetrics,
     RaceControlEvent,
+    SessionCoverageCounts,
     SessionInfo,
     Stint,
     WeatherSample,
@@ -72,6 +73,8 @@ class RaceRepository(Protocol):
     # Reads
     async def get_session(self, session_key: int) -> SessionInfo | None: ...
 
+    async def get_session_coverage(self, session_key: int) -> SessionCoverageCounts: ...
+
     async def list_sessions(
         self,
         *,
@@ -86,6 +89,13 @@ class RaceRepository(Protocol):
         *,
         tracked_only: bool = False,
     ) -> list[Driver]: ...
+
+    async def get_lap(
+        self,
+        session_key: int,
+        driver_number: int,
+        lap_number: int,
+    ) -> Lap | None: ...
 
     async def get_laps(
         self,
@@ -108,7 +118,15 @@ class RaceRepository(Protocol):
         driver_numbers: Sequence[int] | None = None,
     ) -> list[PitStop]: ...
 
-    async def get_race_control(self, session_key: int) -> list[RaceControlEvent]: ...
+    async def get_race_control(
+        self,
+        session_key: int,
+        *,
+        category: str | None = None,
+        flag: str | None = None,
+        lap_start: int | None = None,
+        lap_end: int | None = None,
+    ) -> list[RaceControlEvent]: ...
 
     async def get_weather(self, session_key: int) -> list[WeatherSample]: ...
 
