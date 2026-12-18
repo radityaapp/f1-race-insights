@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.api.dependencies import ProviderContextFactory, RepositoryFactory
 from app.api.error_handlers import register_exception_handlers
+from app.api.routes_debrief import router as debrief_router
 from app.api.routes_health import router as health_router
 from app.api.routes_ingestion import router as ingestion_router
 from app.api.routes_sessions import router as sessions_router
@@ -174,4 +175,5 @@ def create_app(
     app.include_router(health_router)
     app.include_router(ingestion_router)
     app.include_router(sessions_router)
+    app.include_router(debrief_router)
     return app
