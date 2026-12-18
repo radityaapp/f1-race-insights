@@ -48,9 +48,13 @@ jobs:
         working-directory: backend
         run: mypy app tests
 
-      - name: Offline unit tests (including AST architecture gate)
+      - name: Offline unit tests with coverage (strict offline enforcement)
         working-directory: backend
-        run: pytest -m unit
+        env:
+          HTTP_PROXY: http://127.0.0.1:9
+          HTTPS_PROXY: http://127.0.0.1:9
+          NO_PROXY: 127.0.0.1,localhost
+        run: pytest -m unit --cov=app --cov-report=term-missing
 
   backend-integration:
     name: Backend Integration Tests (TimescaleDB PG16, Offline)
@@ -100,6 +104,10 @@ jobs:
           alembic upgrade head
           alembic check
 
-      - name: Offline integration tests (fixtures + idempotency + 202 API)
+      - name: Full offline test suite with coverage (unit + integration)
         working-directory: backend
-        run: pytest -m integration
+        env:
+          HTTP_PROXY: http://127.0.0.1:9
+          HTTPS_PROXY: http://127.0.0.1:9
+          NO_PROXY: 127.0.0.1,localhost
+        run: pytest --cov=app --cov-report=term-missing --cov-fail-under=75
