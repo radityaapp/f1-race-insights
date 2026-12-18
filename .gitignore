@@ -1,0 +1,143 @@
+# =============================================================================
+# Python
+# =============================================================================
+__pycache__/
+*.py[codz]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+
+# Testing, typing & linting caches
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.ruff_cache/
+.pyre/
+.pytype/
+cython_debug/
+profile_default/
+.ipynb_checkpoints/
+
+# =============================================================================
+# Environment variables & secrets
+# =============================================================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.secret
+
+# =============================================================================
+# Node / Frontend
+# =============================================================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+.npm/
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+.next/
+out/
+.nuxt/
+.output/
+.svelte-kit/
+.vite/
+.turbo/
+.eslintcache
+.stylelintcache
+frontend/dist/
+frontend/build/
+coverage/
+*.tsbuildinfo
+
+# =============================================================================
+# Database, Docker & runtime artifacts
+# =============================================================================
+*.sqlite
+*.sqlite3
+*.sqlite3-journal
+*.db
+*.dump
+*.sql.gz
+pgdata/
+docker-data/
+
+# Logs & temporary files
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+
+# =============================================================================
+# IDEs & editors
+# =============================================================================
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.iml
+*.ipr
+*.iws
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.settings/
+
+# =============================================================================
+# OS metadata
+# =============================================================================
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/

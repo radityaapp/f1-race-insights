@@ -1,0 +1,7 @@
+Generic single-database Alembic configuration using the async SQLAlchemy template.
+
+Migrations are executed against the PostgreSQL/TimescaleDB URL supplied via the
+`DATABASE_URL` environment variable (no credentials are stored in `alembic.ini`).
+
+In Milestone 1, `env.py` will be wired to `app.core.config.get_settings()` and
+`app.infrastructure.db.base.Base.metadata`.
