@@ -145,3 +145,21 @@ pytest
 2. **Jangan menebak skema/fakta eksternal**: verifikasi field OpenF1 menggunakan dokumentasi atau recorded fixture sebelum menulis parser.
 3. **Verifikasi sebelum melapor selesai**: jalankan command verifikasi yang relevan dan laporkan secara jujur bila ada pengecekan yang belum dapat dijalankan (misalnya dependency/Docker belum aktif).
 4. **Bahasa**: identifier kode, docstring, komentar, dan pesan log memakai bahasa Inggris yang ringkas dan jelas; dokumentasi operasional (`docs/`, `GEMINI.md`) dan debrief boleh berbahasa Indonesia dengan istilah teknis Inggris yang baku.
+
+---
+
+## 6. Konvensi Git, Branching & Commit
+
+1. **Branching & PR**:
+   - Gunakan **branch per milestone/fitur** dari `main` (mis. `feat/m1-core-foundation`, `feat/m2-openf1-ingestion`, `fix/...`) dan gabungkan melalui **Pull Request ke `main`**.
+   - Jaga branch `main` selalu hijau (lulus seluruh quality gate dan CI).
+2. **Format Conventional Commits**:
+   - Gunakan format `<type>(<scope>): <imperative subject>` dengan panjang subjek **maksimal 72 karakter** (gunakan huruf kecil untuk subjek, tanpa titik di akhir).
+   - Jelaskan konteks, alasan, atau detail tambahan pada **commit body** bila diperlukan.
+   - **Type yang diizinkan**: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `ci`.
+   - **Scope proyek**: `repo`, `infra`, `core`, `domain`, `analytics`, `db`, `providers`, `services`, `api`, `cli`, `debrief`, `docs`, `ci`.
+3. **Atomic Commits & Hygiene**:
+   - Satu perubahan logis per commit; hindari menggabungkan perubahan tidak terkait (`and`-chain lintas layer) dalam satu commit.
+   - Sertakan unit/integration test bersama modul yang diujinya pada commit yang sama agar setiap commit tetap teruji secara mandiri.
+   - **Dilarang keras** men-stage atau meng-commit `.env`, kredensial lokal, dump DB mentah, maupun artefak `.venv/`. Selalu verifikasi `git status` sebelum commit.
+
