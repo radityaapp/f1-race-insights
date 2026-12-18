@@ -17,6 +17,7 @@ from app.api.dependencies import ProviderContextFactory, RepositoryFactory
 from app.api.error_handlers import register_exception_handlers
 from app.api.routes_health import router as health_router
 from app.api.routes_ingestion import router as ingestion_router
+from app.api.routes_sessions import router as sessions_router
 from app.core.config import Settings, get_settings
 from app.core.exceptions import DatabaseError
 from app.core.logging import (
@@ -172,4 +173,5 @@ def create_app(
     register_exception_handlers(app)
     app.include_router(health_router)
     app.include_router(ingestion_router)
+    app.include_router(sessions_router)
     return app
