@@ -276,6 +276,15 @@ class GatingSummary:
 
 
 @dataclass(frozen=True, slots=True)
+class StintAssignment:
+    """Deterministic mapping result from a lap to its owning tyre stint."""
+
+    stint_number: int | None
+    compound: str
+    warnings: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class EvaluatedLap:
     """Enriched lap output produced by the pure analytics pipeline."""
 
@@ -291,6 +300,104 @@ class EvaluatedLap:
     is_anomaly: bool
     anomaly_direction: AnomalyDirection | None
     anomaly_status: AnomalyStatus
+
+
+@dataclass(frozen=True, slots=True)
+class StintSummary:
+    """Aggregated pace and degradation metrics for a single driver stint."""
+
+    driver_number: int
+    stint_number: int
+    compound: str
+    lap_start: int
+    lap_end: int
+    tyre_age_at_start: int | None
+    total_laps: int
+    clean_laps: int
+    mean_fuel_corrected_s: float | None
+    median_fuel_corrected_s: float | None
+    best_fuel_corrected_s: float | None
+    degradation_slope_s_per_lap: float | None
+    anomaly_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class DriverPaceSummary:
+    """Full pace breakdown and DNF/data-quality metadata for one driver."""
+
+    driver: Driver
+    completed_laps: int
+    clean_laps: int
+    gated_laps: int
+    is_likely_dnf: bool
+    best_raw_lap_s: float | None
+    best_fuel_corrected_s: float | None
+    mean_fuel_corrected_s: float | None
+    stints: tuple[StintSummary, ...]
+    laps: tuple[EvaluatedLap, ...]
+    gating_summary: GatingSummary
+    warnings: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class WeatherSummary:
+    """Aggregated ambient and track weather overview for a session."""
+
+    sample_count: int
+    air_temp_min_c: float | None = None
+    air_temp_max_c: float | None = None
+    air_temp_mean_c: float | None = None
+    track_temp_min_c: float | None = None
+    track_temp_max_c: float | None = None
+    track_temp_mean_c: float | None = None
+    humidity_mean_pct: float | None = None
+    wind_speed_mean_ms: float | None = None
+    rainfall_detected: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class SessionPaceAnalysis:
+    """Complete compute-on-read analytics output for a session."""
+
+    session: SessionInfo
+    total_race_laps: int
+    config: AnalyticsConfig
+    gating_summary: GatingSummary
+    drivers: tuple[DriverPaceSummary, ...]
+    weather_summary: WeatherSummary
+    warnings: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class AnomalyRecord:
+    """Detected pace anomaly enriched with stint and nearest weather context."""
+
+    driver: Driver
+    lap_number: int
+    stint_number: int | None
+    compound: str
+    raw_lap_duration_s: float | None
+    fuel_corrected_s: float | None
+    ewma_s: float | None
+    ewma_residual_s: float | None
+    z_score: float
+    direction: AnomalyDirection
+    date_start: datetime | None = None
+    nearest_weather: WeatherSample | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SessionCoverageCounts:
+    """Row counts per table for an ingested session."""
+
+    drivers_total: int
+    drivers_tracked: int
+    laps: int
+    stints: int
+    pit_stops: int
+    car_data: int
+    race_control: int
+    weather: int
 
 
 @dataclass(frozen=True, slots=True)
