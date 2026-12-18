@@ -21,6 +21,7 @@ from app.domain.models import (
     Lap,
     PitStop,
     RaceControlEvent,
+    SessionCoverageCounts,
     SessionInfo,
     Stint,
     WeatherSample,
@@ -163,6 +164,66 @@ class PostgresRaceRepository:
             logger.error("db_read_failed", operation="get_session", exc_info=exc)
             raise DatabaseError("Failed to query session.") from exc
 
+    async def get_session_coverage(self, session_key: int) -> SessionCoverageCounts:
+        try:
+            async with self._session_factory() as db_session:
+                drivers_total = await db_session.scalar(
+                    select(func.count())
+                    .select_from(DriverModel)
+                    .where(DriverModel.session_key == session_key)
+                )
+                drivers_tracked = await db_session.scalar(
+                    select(func.count())
+                    .select_from(DriverModel)
+                    .where(
+                        DriverModel.session_key == session_key,
+                        DriverModel.is_tracked.is_(True),
+                    )
+                )
+                laps_count = await db_session.scalar(
+                    select(func.count())
+                    .select_from(LapModel)
+                    .where(LapModel.session_key == session_key)
+                )
+                stints_count = await db_session.scalar(
+                    select(func.count())
+                    .select_from(StintModel)
+                    .where(StintModel.session_key == session_key)
+                )
+                pits_count = await db_session.scalar(
+                    select(func.count())
+                    .select_from(PitStopModel)
+                    .where(PitStopModel.session_key == session_key)
+                )
+                car_data_count = await db_session.scalar(
+                    select(func.count())
+                    .select_from(CarDataModel)
+                    .where(CarDataModel.session_key == session_key)
+                )
+                rc_count = await db_session.scalar(
+                    select(func.count())
+                    .select_from(RaceControlModel)
+                    .where(RaceControlModel.session_key == session_key)
+                )
+                weather_count = await db_session.scalar(
+                    select(func.count())
+                    .select_from(WeatherModel)
+                    .where(WeatherModel.session_key == session_key)
+                )
+                return SessionCoverageCounts(
+                    drivers_total=int(drivers_total or 0),
+                    drivers_tracked=int(drivers_tracked or 0),
+                    laps=int(laps_count or 0),
+                    stints=int(stints_count or 0),
+                    pit_stops=int(pits_count or 0),
+                    car_data=int(car_data_count or 0),
+                    race_control=int(rc_count or 0),
+                    weather=int(weather_count or 0),
+                )
+        except SQLAlchemyError as exc:
+            logger.error("db_read_failed", operation="get_session_coverage", exc_info=exc)
+            raise DatabaseError("Failed to query session coverage counts.") from exc
+
     async def list_sessions(
         self,
         *,
@@ -202,6 +263,20 @@ class PostgresRaceRepository:
         except SQLAlchemyError as exc:
             logger.error("db_read_failed", operation="get_drivers", exc_info=exc)
             raise DatabaseError("Failed to query drivers.") from exc
+
+    async def get_lap(
+        self,
+        session_key: int,
+        driver_number: int,
+        lap_number: int,
+    ) -> Lap | None:
+        try:
+            async with self._session_factory() as db_session:
+                row = await db_session.get(LapModel, (session_key, driver_number, lap_number))
+                return lap_to_domain(row) if row is not None else None
+        except SQLAlchemyError as exc:
+            logger.error("db_read_failed", operation="get_lap", exc_info=exc)
+            raise DatabaseError("Failed to query lap.") from exc
 
     async def get_laps(
         self,
@@ -266,7 +341,15 @@ class PostgresRaceRepository:
             logger.error("db_read_failed", operation="get_pit_stops", exc_info=exc)
             raise DatabaseError("Failed to query pit stops.") from exc
 
-    async def get_race_control(self, session_key: int) -> list[RaceControlEvent]:
+    async def get_race_control(
+        self,
+        session_key: int,
+        *,
+        category: str | None = None,
+        flag: str | None = None,
+        lap_start: int | None = None,
+        lap_end: int | None = None,
+    ) -> list[RaceControlEvent]:
         try:
             async with self._session_factory() as db_session:
                 stmt = (
@@ -274,6 +357,14 @@ class PostgresRaceRepository:
                     .where(RaceControlModel.session_key == session_key)
                     .order_by(RaceControlModel.recorded_at.asc(), RaceControlModel.event_hash.asc())
                 )
+                if category is not None:
+                    stmt = stmt.where(func.lower(RaceControlModel.category) == category.lower())
+                if flag is not None:
+                    stmt = stmt.where(func.lower(RaceControlModel.flag) == flag.lower())
+                if lap_start is not None:
+                    stmt = stmt.where(RaceControlModel.lap_number >= lap_start)
+                if lap_end is not None:
+                    stmt = stmt.where(RaceControlModel.lap_number <= lap_end)
                 result = await db_session.scalars(stmt)
                 return [race_control_to_domain(row) for row in result.all()]
         except SQLAlchemyError as exc:
