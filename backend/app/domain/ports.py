@@ -1,6 +1,6 @@
 """Domain boundary contracts using typing.Protocol (100% pure Python stdlib)."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
 from datetime import datetime
 from typing import Protocol
 from uuid import UUID
@@ -11,6 +11,7 @@ from app.domain.models import (
     IngestionRun,
     Lap,
     PitStop,
+    ProviderMetrics,
     RaceControlEvent,
     SessionInfo,
     Stint,
@@ -49,6 +50,20 @@ class TelemetryProvider(Protocol):
         start_at: datetime,
         end_at: datetime,
     ) -> list[CarDataPoint]: ...
+
+    def iter_car_data_chunks(
+        self,
+        session_key: int,
+        driver_number: int,
+        start_at: datetime,
+        end_at: datetime,
+        *,
+        chunk_minutes: int | None = None,
+    ) -> AsyncIterator[list[CarDataPoint]]: ...
+
+    def get_metrics(self) -> ProviderMetrics: ...
+
+    def reset_metrics(self) -> None: ...
 
 
 class RaceRepository(Protocol):
@@ -109,6 +124,8 @@ class RaceRepository(Protocol):
 
     # Idempotent UPSERT writes (return rows affected/upserted)
     async def upsert_session(self, session: SessionInfo) -> int: ...
+
+    async def update_session_total_laps(self, session_key: int, total_laps: int) -> None: ...
 
     async def upsert_drivers(self, drivers: Sequence[Driver]) -> int: ...
 

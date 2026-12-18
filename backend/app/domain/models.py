@@ -1,7 +1,8 @@
 """Pure domain entities and value objects (100% Python stdlib)."""
 
+import hashlib
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import StrEnum
 from uuid import UUID
 
@@ -209,6 +210,48 @@ class IngestionRun:
     rate_limit_wait_ms: int = 0
     error_code: str | None = None
     error_message: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ProviderMetrics:
+    """Request resilience telemetry collected during a provider session."""
+
+    retry_count: int = 0
+    rate_limit_wait_ms: int = 0
+
+
+def compute_race_control_event_hash(
+    *,
+    session_key: int,
+    recorded_at: datetime,
+    category: str | None,
+    flag: str | None,
+    scope: str | None,
+    sector: int | None,
+    driver_number: int | None,
+    lap_number: int | None,
+    qualifying_phase: int | None,
+    message: str,
+) -> str:
+    """Compute the deterministic SHA-256 hex key for a race_control event."""
+    recorded_at_utc = (
+        recorded_at.astimezone(UTC)
+        if recorded_at.tzinfo is not None
+        else recorded_at.replace(tzinfo=UTC)
+    )
+    parts = (
+        str(session_key),
+        recorded_at_utc.isoformat(timespec="microseconds"),
+        "" if category is None else category.strip(),
+        "" if flag is None else flag.strip(),
+        "" if scope is None else scope.strip(),
+        "" if sector is None else str(sector),
+        "" if driver_number is None else str(driver_number),
+        "" if lap_number is None else str(lap_number),
+        "" if qualifying_phase is None else str(qualifying_phase),
+        message.strip(),
+    )
+    return hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()
 
 
 @dataclass(frozen=True, slots=True)
