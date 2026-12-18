@@ -12,6 +12,8 @@ from app.domain.models import (
     AnomalyDirection,
     AnomalyRecord,
     AnomalyStatus,
+    DebriefIncident,
+    DebriefTelemetryHighlight,
     Driver,
     DriverPaceSummary,
     EvaluatedLap,
@@ -21,6 +23,7 @@ from app.domain.models import (
     IngestionStatus,
     NormalizationMode,
     RaceControlEvent,
+    RaceDebrief,
     SessionCoverageCounts,
     SessionInfo,
     SessionPaceAnalysis,
@@ -730,3 +733,165 @@ class RaceControlListResponse(BaseModel):
     session_key: int
     count: int
     events: list[RaceControlEventDTO]
+
+
+# =============================================================================
+# Race Debrief DTOs (Milestone 4)
+# =============================================================================
+
+
+class DebriefIncidentDTO(BaseModel):
+    """Key race control incident entry inside a race debrief."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    recorded_at: datetime
+    lap_number: int | None
+    category: str | None
+    flag: str | None
+    scope: str | None
+    sector: int | None
+    driver_number: int | None
+    driver_acronym: str | None
+    message: str
+
+    @classmethod
+    def from_domain(cls, inc: DebriefIncident) -> "DebriefIncidentDTO":
+        return cls(
+            recorded_at=inc.recorded_at,
+            lap_number=inc.lap_number,
+            category=inc.category,
+            flag=inc.flag,
+            scope=inc.scope,
+            sector=inc.sector,
+            driver_number=inc.driver_number,
+            driver_acronym=inc.driver_acronym,
+            message=inc.message,
+        )
+
+
+class DebriefTelemetryHighlightDTO(BaseModel):
+    """Summary of the sample distance-aligned telemetry comparison in a debrief."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    driver_a: DriverDTO
+    lap_a: int
+    driver_b: DriverDTO
+    lap_b: int
+    normalization_mode: NormalizationMode
+    reference_distance_m: float
+    raw_integrated_distance_a_m: float
+    raw_integrated_distance_b_m: float
+    sample_count_a: int
+    sample_count_b: int
+    point_count: int
+    delta_start_s: float
+    delta_mid_s: float
+    delta_end_s: float
+    delta_min_s: float
+    delta_max_s: float
+    max_speed_a_kmh: float | None
+    max_speed_b_kmh: float | None
+    warnings: list[str]
+
+    @classmethod
+    def from_domain(cls, th: DebriefTelemetryHighlight) -> "DebriefTelemetryHighlightDTO":
+        return cls(
+            driver_a=DriverDTO.from_domain(th.driver_a),
+            lap_a=th.lap_a,
+            driver_b=DriverDTO.from_domain(th.driver_b),
+            lap_b=th.lap_b,
+            normalization_mode=th.normalization_mode,
+            reference_distance_m=th.reference_distance_m,
+            raw_integrated_distance_a_m=th.raw_integrated_distance_a_m,
+            raw_integrated_distance_b_m=th.raw_integrated_distance_b_m,
+            sample_count_a=th.sample_count_a,
+            sample_count_b=th.sample_count_b,
+            point_count=th.point_count,
+            delta_start_s=th.delta_start_s,
+            delta_mid_s=th.delta_mid_s,
+            delta_end_s=th.delta_end_s,
+            delta_min_s=th.delta_min_s,
+            delta_max_s=th.delta_max_s,
+            max_speed_a_kmh=sanitize_finite(th.max_speed_a_kmh),
+            max_speed_b_kmh=sanitize_finite(th.max_speed_b_kmh),
+            warnings=list(th.warnings),
+        )
+
+
+class DebriefDriverSummaryDTO(BaseModel):
+    """Compact driver summary (stints + gating metrics without full per-lap dump)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    driver: DriverDTO
+    completed_laps: int
+    clean_laps: int
+    gated_laps: int
+    is_likely_dnf: bool
+    best_raw_lap_s: float | None
+    best_fuel_corrected_s: float | None
+    mean_fuel_corrected_s: float | None
+    gating_summary: GatingSummaryDTO
+    stints: list[StintSummaryDTO]
+    warnings: list[str]
+
+    @classmethod
+    def from_domain(cls, summary: DriverPaceSummary) -> "DebriefDriverSummaryDTO":
+        return cls(
+            driver=DriverDTO.from_domain(summary.driver),
+            completed_laps=summary.completed_laps,
+            clean_laps=summary.clean_laps,
+            gated_laps=summary.gated_laps,
+            is_likely_dnf=summary.is_likely_dnf,
+            best_raw_lap_s=sanitize_finite(summary.best_raw_lap_s),
+            best_fuel_corrected_s=sanitize_finite(summary.best_fuel_corrected_s),
+            mean_fuel_corrected_s=sanitize_finite(summary.mean_fuel_corrected_s),
+            gating_summary=GatingSummaryDTO.from_domain(summary.gating_summary),
+            stints=[StintSummaryDTO.from_domain(s) for s in summary.stints],
+            warnings=list(summary.warnings),
+        )
+
+
+class RaceDebriefResponse(BaseModel):
+    """Structured JSON draft response for `GET /api/v1/sessions/{session_key}/debrief`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    session: SessionSummaryDTO
+    total_race_laps: int
+    config: AnalyticsConfigDTO
+    gating_summary: GatingSummaryDTO
+    weather_summary: WeatherSummaryDTO
+    drivers: list[DebriefDriverSummaryDTO]
+    top_anomalies: list[AnomalyRecordDTO]
+    key_incidents: list[DebriefIncidentDTO]
+    telemetry_highlight: DebriefTelemetryHighlightDTO | None
+    dnf_or_incomplete_drivers: list[str]
+    warnings: list[str]
+    manual_notes_workflow: str
+
+    @classmethod
+    def from_domain(cls, debrief: RaceDebrief) -> "RaceDebriefResponse":
+        return cls(
+            session=SessionSummaryDTO.from_domain(debrief.session),
+            total_race_laps=debrief.total_race_laps,
+            config=AnalyticsConfigDTO.from_domain(debrief.config),
+            gating_summary=GatingSummaryDTO.from_domain(debrief.gating_summary),
+            weather_summary=WeatherSummaryDTO.from_domain(debrief.weather_summary),
+            drivers=[DebriefDriverSummaryDTO.from_domain(d) for d in debrief.drivers],
+            top_anomalies=[AnomalyRecordDTO.from_domain(a) for a in debrief.top_anomalies],
+            key_incidents=[DebriefIncidentDTO.from_domain(inc) for inc in debrief.key_incidents],
+            telemetry_highlight=(
+                DebriefTelemetryHighlightDTO.from_domain(debrief.telemetry_highlight)
+                if debrief.telemetry_highlight is not None
+                else None
+            ),
+            dnf_or_incomplete_drivers=list(debrief.dnf_or_incomplete_drivers),
+            warnings=list(debrief.warnings),
+            manual_notes_workflow=(
+                "Export Markdown via format=markdown or `python -m app.cli debrief` and edit "
+                "Section 7 directly in debriefs/<year>/ (debrief_notes table is deferred to V2)."
+            ),
+        )
