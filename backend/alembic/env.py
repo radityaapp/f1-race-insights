@@ -8,6 +8,29 @@ from alembic import context
 from sqlalchemy import MetaData, pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
+from sqlalchemy.schema import SchemaItem
+
+from app.core.config import get_settings
+from app.infrastructure.db.base import Base
+from app.infrastructure.db.models import ALL_MODELS
+
+# Ensure all ORM tables are registered on Base.metadata for autogenerate.
+_REGISTERED_MODELS = ALL_MODELS
+
+# Indexes created automatically by TimescaleDB's `create_hypertable()`.
+_TIMESCALE_MANAGED_INDEXES: frozenset[str] = frozenset({"car_data_recorded_at_idx"})
+
+
+def _include_object(
+    _obj: SchemaItem,
+    name: str | None,
+    type_: str,
+    reflected: bool,
+    _compare_to: SchemaItem | None,
+) -> bool:
+    """Exclude TimescaleDB auto-managed hypertable indexes from autogenerate diffs."""
+    return not (type_ == "index" and reflected and name in _TIMESCALE_MANAGED_INDEXES)
+
 
 # Alembic Config object providing access to values within alembic.ini.
 config = context.config
@@ -16,25 +39,18 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Milestone 1 hook: import ORM metadata for autogenerate support.
-# Example:
-#   from app.infrastructure.db import models  # noqa: F401
-#   from app.infrastructure.db.base import Base
-#   target_metadata = Base.metadata
-target_metadata: MetaData | None = None
+target_metadata: MetaData = Base.metadata
 
 
 def get_database_url() -> str:
-    """Resolve the async database URL without hardcoding credentials.
-
-    Milestone 1 hook: replace with `get_settings().database_url` so `.env`
-    loading and validation flow through `pydantic-settings`.
-    """
-    url = os.environ.get("DATABASE_URL") or config.get_main_option("sqlalchemy.url")
-    if not url:
-        msg = "DATABASE_URL environment variable must be set to run Alembic migrations."
-        raise RuntimeError(msg)
-    return url
+    """Resolve the async database URL from env or validated pydantic-settings."""
+    env_url = os.environ.get("DATABASE_URL")
+    if env_url:
+        return env_url
+    ini_url = config.get_main_option("sqlalchemy.url")
+    if ini_url:
+        return ini_url
+    return get_settings().database_url_str
 
 
 def run_migrations_offline() -> None:
@@ -46,6 +62,7 @@ def run_migrations_offline() -> None:
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
         compare_server_default=True,
+        include_object=_include_object,
     )
 
     with context.begin_transaction():
@@ -59,6 +76,7 @@ def do_run_migrations(connection: Connection) -> None:
         target_metadata=target_metadata,
         compare_type=True,
         compare_server_default=True,
+        include_object=_include_object,
     )
 
     with context.begin_transaction():
