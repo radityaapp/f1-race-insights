@@ -1,0 +1,4163 @@
+{
+  "components": {
+    "schemas": {
+      "AnalyticsConfigDTO": {
+        "additionalProperties": false,
+        "description": "Echoed analytics parameters used to compute the response.",
+        "properties": {
+          "ewma_alpha": {
+            "title": "Ewma Alpha",
+            "type": "number"
+          },
+          "fuel_burn_kg_per_lap": {
+            "title": "Fuel Burn Kg Per Lap",
+            "type": "number"
+          },
+          "fuel_effect_s_per_kg": {
+            "title": "Fuel Effect S Per Kg",
+            "type": "number"
+          },
+          "min_window_samples": {
+            "title": "Min Window Samples",
+            "type": "integer"
+          },
+          "z_threshold": {
+            "title": "Z Threshold",
+            "type": "number"
+          },
+          "zscore_window": {
+            "title": "Zscore Window",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fuel_effect_s_per_kg",
+          "fuel_burn_kg_per_lap",
+          "ewma_alpha",
+          "zscore_window",
+          "min_window_samples",
+          "z_threshold"
+        ],
+        "title": "AnalyticsConfigDTO",
+        "type": "object"
+      },
+      "AnomalyDirection": {
+        "description": "Direction of a detected pace anomaly relative to rolling residual baseline.",
+        "enum": [
+          "SLOW",
+          "FAST"
+        ],
+        "title": "AnomalyDirection",
+        "type": "string"
+      },
+      "AnomalyRecordDTO": {
+        "additionalProperties": false,
+        "description": "Single detected pace anomaly with stint and nearest weather context.",
+        "properties": {
+          "compound": {
+            "title": "Compound",
+            "type": "string"
+          },
+          "date_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Start"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/AnomalyDirection"
+          },
+          "driver_number": {
+            "title": "Driver Number",
+            "type": "integer"
+          },
+          "ewma_residual_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ewma Residual S"
+          },
+          "ewma_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ewma S"
+          },
+          "fuel_corrected_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuel Corrected S"
+          },
+          "lap_number": {
+            "title": "Lap Number",
+            "type": "integer"
+          },
+          "name_acronym": {
+            "title": "Name Acronym",
+            "type": "string"
+          },
+          "nearest_weather": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeatherSampleDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "raw_lap_duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Lap Duration S"
+          },
+          "stint_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stint Number"
+          },
+          "team_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Name"
+          },
+          "z_score": {
+            "title": "Z Score",
+            "type": "number"
+          }
+        },
+        "required": [
+          "driver_number",
+          "name_acronym",
+          "team_name",
+          "lap_number",
+          "stint_number",
+          "compound",
+          "raw_lap_duration_s",
+          "fuel_corrected_s",
+          "ewma_s",
+          "ewma_residual_s",
+          "z_score",
+          "direction",
+          "date_start",
+          "nearest_weather"
+        ],
+        "title": "AnomalyRecordDTO",
+        "type": "object"
+      },
+      "AnomalyStatus": {
+        "description": "Evaluation status of anomaly detection for an individual lap.",
+        "enum": [
+          "EVALUATED",
+          "GATED",
+          "INSUFFICIENT_DATA",
+          "ZERO_VARIANCE",
+          "UNMAPPED_STINT"
+        ],
+        "title": "AnomalyStatus",
+        "type": "string"
+      },
+      "DebriefDriverSummaryDTO": {
+        "additionalProperties": false,
+        "description": "Compact driver summary (stints + gating metrics without full per-lap dump).",
+        "properties": {
+          "best_fuel_corrected_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Fuel Corrected S"
+          },
+          "best_raw_lap_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Raw Lap S"
+          },
+          "clean_laps": {
+            "title": "Clean Laps",
+            "type": "integer"
+          },
+          "completed_laps": {
+            "title": "Completed Laps",
+            "type": "integer"
+          },
+          "driver": {
+            "$ref": "#/components/schemas/DriverDTO"
+          },
+          "gated_laps": {
+            "title": "Gated Laps",
+            "type": "integer"
+          },
+          "gating_summary": {
+            "$ref": "#/components/schemas/GatingSummaryDTO"
+          },
+          "is_likely_dnf": {
+            "title": "Is Likely Dnf",
+            "type": "boolean"
+          },
+          "mean_fuel_corrected_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Fuel Corrected S"
+          },
+          "stints": {
+            "items": {
+              "$ref": "#/components/schemas/StintSummaryDTO"
+            },
+            "title": "Stints",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "driver",
+          "completed_laps",
+          "clean_laps",
+          "gated_laps",
+          "is_likely_dnf",
+          "best_raw_lap_s",
+          "best_fuel_corrected_s",
+          "mean_fuel_corrected_s",
+          "gating_summary",
+          "stints",
+          "warnings"
+        ],
+        "title": "DebriefDriverSummaryDTO",
+        "type": "object"
+      },
+      "DebriefIncidentDTO": {
+        "additionalProperties": false,
+        "description": "Key race control incident entry inside a race debrief.",
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "driver_acronym": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver Acronym"
+          },
+          "driver_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver Number"
+          },
+          "flag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flag"
+          },
+          "lap_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lap Number"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          }
+        },
+        "required": [
+          "recorded_at",
+          "lap_number",
+          "category",
+          "flag",
+          "scope",
+          "sector",
+          "driver_number",
+          "driver_acronym",
+          "message"
+        ],
+        "title": "DebriefIncidentDTO",
+        "type": "object"
+      },
+      "DebriefTelemetryHighlightDTO": {
+        "additionalProperties": false,
+        "description": "Summary of the sample distance-aligned telemetry comparison in a debrief.",
+        "properties": {
+          "delta_end_s": {
+            "title": "Delta End S",
+            "type": "number"
+          },
+          "delta_max_s": {
+            "title": "Delta Max S",
+            "type": "number"
+          },
+          "delta_mid_s": {
+            "title": "Delta Mid S",
+            "type": "number"
+          },
+          "delta_min_s": {
+            "title": "Delta Min S",
+            "type": "number"
+          },
+          "delta_start_s": {
+            "title": "Delta Start S",
+            "type": "number"
+          },
+          "driver_a": {
+            "$ref": "#/components/schemas/DriverDTO"
+          },
+          "driver_b": {
+            "$ref": "#/components/schemas/DriverDTO"
+          },
+          "lap_a": {
+            "title": "Lap A",
+            "type": "integer"
+          },
+          "lap_b": {
+            "title": "Lap B",
+            "type": "integer"
+          },
+          "max_speed_a_kmh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Speed A Kmh"
+          },
+          "max_speed_b_kmh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Speed B Kmh"
+          },
+          "normalization_mode": {
+            "$ref": "#/components/schemas/NormalizationMode"
+          },
+          "point_count": {
+            "title": "Point Count",
+            "type": "integer"
+          },
+          "raw_integrated_distance_a_m": {
+            "title": "Raw Integrated Distance A M",
+            "type": "number"
+          },
+          "raw_integrated_distance_b_m": {
+            "title": "Raw Integrated Distance B M",
+            "type": "number"
+          },
+          "reference_distance_m": {
+            "title": "Reference Distance M",
+            "type": "number"
+          },
+          "sample_count_a": {
+            "title": "Sample Count A",
+            "type": "integer"
+          },
+          "sample_count_b": {
+            "title": "Sample Count B",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "driver_a",
+          "lap_a",
+          "driver_b",
+          "lap_b",
+          "normalization_mode",
+          "reference_distance_m",
+          "raw_integrated_distance_a_m",
+          "raw_integrated_distance_b_m",
+          "sample_count_a",
+          "sample_count_b",
+          "point_count",
+          "delta_start_s",
+          "delta_mid_s",
+          "delta_end_s",
+          "delta_min_s",
+          "delta_max_s",
+          "max_speed_a_kmh",
+          "max_speed_b_kmh",
+          "warnings"
+        ],
+        "title": "DebriefTelemetryHighlightDTO",
+        "type": "object"
+      },
+      "DriverDTO": {
+        "additionalProperties": false,
+        "description": "Session driver metadata.",
+        "properties": {
+          "broadcast_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broadcast Name"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "driver_number": {
+            "title": "Driver Number",
+            "type": "integer"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "is_tracked": {
+            "title": "Is Tracked",
+            "type": "boolean"
+          },
+          "name_acronym": {
+            "title": "Name Acronym",
+            "type": "string"
+          },
+          "team_colour": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Colour"
+          },
+          "team_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Name"
+          }
+        },
+        "required": [
+          "driver_number",
+          "name_acronym",
+          "full_name",
+          "broadcast_name",
+          "team_name",
+          "team_colour",
+          "country_code",
+          "is_tracked"
+        ],
+        "title": "DriverDTO",
+        "type": "object"
+      },
+      "DriverPaceDTO": {
+        "additionalProperties": false,
+        "description": "Per-driver pace breakdown with stints, EWMA series, and gating summary.",
+        "properties": {
+          "best_fuel_corrected_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Fuel Corrected S"
+          },
+          "best_raw_lap_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Raw Lap S"
+          },
+          "clean_laps": {
+            "title": "Clean Laps",
+            "type": "integer"
+          },
+          "completed_laps": {
+            "title": "Completed Laps",
+            "type": "integer"
+          },
+          "driver": {
+            "$ref": "#/components/schemas/DriverDTO"
+          },
+          "gated_laps": {
+            "title": "Gated Laps",
+            "type": "integer"
+          },
+          "gating_summary": {
+            "$ref": "#/components/schemas/GatingSummaryDTO"
+          },
+          "is_likely_dnf": {
+            "title": "Is Likely Dnf",
+            "type": "boolean"
+          },
+          "laps": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluatedLapDTO"
+            },
+            "title": "Laps",
+            "type": "array"
+          },
+          "mean_fuel_corrected_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Fuel Corrected S"
+          },
+          "stints": {
+            "items": {
+              "$ref": "#/components/schemas/StintSummaryDTO"
+            },
+            "title": "Stints",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "driver",
+          "completed_laps",
+          "clean_laps",
+          "gated_laps",
+          "is_likely_dnf",
+          "best_raw_lap_s",
+          "best_fuel_corrected_s",
+          "mean_fuel_corrected_s",
+          "gating_summary",
+          "stints",
+          "laps",
+          "warnings"
+        ],
+        "title": "DriverPaceDTO",
+        "type": "object"
+      },
+      "ErrorDetail": {
+        "additionalProperties": false,
+        "description": "Standard machine-readable error payload.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorDetail",
+        "type": "object"
+      },
+      "ErrorEnvelope": {
+        "additionalProperties": false,
+        "description": "Consistent JSON error envelope returned for all 4xx/5xx responses.",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorEnvelope",
+        "type": "object"
+      },
+      "EvaluatedLapDTO": {
+        "additionalProperties": false,
+        "description": "Evaluated lap with stint mapping, fuel correction, gating, EWMA, and Z-score.",
+        "properties": {
+          "anomaly_direction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnomalyDirection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "anomaly_status": {
+            "$ref": "#/components/schemas/AnomalyStatus"
+          },
+          "compound": {
+            "title": "Compound",
+            "type": "string"
+          },
+          "date_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Start"
+          },
+          "driver_number": {
+            "title": "Driver Number",
+            "type": "integer"
+          },
+          "ewma_residual_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ewma Residual S"
+          },
+          "ewma_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ewma S"
+          },
+          "fuel_corrected_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuel Corrected S"
+          },
+          "gate_reasons": {
+            "items": {
+              "$ref": "#/components/schemas/GateReason"
+            },
+            "title": "Gate Reasons",
+            "type": "array"
+          },
+          "is_anomaly": {
+            "title": "Is Anomaly",
+            "type": "boolean"
+          },
+          "is_clean": {
+            "title": "Is Clean",
+            "type": "boolean"
+          },
+          "is_pit_out_lap": {
+            "title": "Is Pit Out Lap",
+            "type": "boolean"
+          },
+          "lap_number": {
+            "title": "Lap Number",
+            "type": "integer"
+          },
+          "name_acronym": {
+            "title": "Name Acronym",
+            "type": "string"
+          },
+          "raw_lap_duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Lap Duration S"
+          },
+          "sector_1_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector 1 S"
+          },
+          "sector_2_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector 2 S"
+          },
+          "sector_3_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector 3 S"
+          },
+          "stint_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stint Number"
+          },
+          "z_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z Score"
+          }
+        },
+        "required": [
+          "driver_number",
+          "name_acronym",
+          "lap_number",
+          "date_start",
+          "stint_number",
+          "compound",
+          "raw_lap_duration_s",
+          "sector_1_s",
+          "sector_2_s",
+          "sector_3_s",
+          "is_pit_out_lap",
+          "is_clean",
+          "gate_reasons",
+          "fuel_corrected_s",
+          "ewma_s",
+          "ewma_residual_s",
+          "z_score",
+          "is_anomaly",
+          "anomaly_direction",
+          "anomaly_status"
+        ],
+        "title": "EvaluatedLapDTO",
+        "type": "object"
+      },
+      "GateReason": {
+        "description": "Priority-ordered reasons a lap is excluded from clean pace baselines.",
+        "enum": [
+          "MISSING_DURATION",
+          "INVALID_DURATION",
+          "LAP_1",
+          "PIT_IN_LAP",
+          "PIT_OUT_LAP",
+          "RED_FLAG",
+          "SAFETY_CAR",
+          "VSC",
+          "DOUBLE_YELLOW",
+          "YELLOW_FLAG"
+        ],
+        "title": "GateReason",
+        "type": "string"
+      },
+      "GatingSummaryDTO": {
+        "additionalProperties": false,
+        "description": "Context-gating efficiency metrics.",
+        "properties": {
+          "gated_anomaly_count": {
+            "title": "Gated Anomaly Count",
+            "type": "integer"
+          },
+          "naive_anomaly_count": {
+            "title": "Naive Anomaly Count",
+            "type": "integer"
+          },
+          "suppressed_count": {
+            "title": "Suppressed Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "naive_anomaly_count",
+          "gated_anomaly_count",
+          "suppressed_count"
+        ],
+        "title": "GatingSummaryDTO",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "additionalProperties": false,
+        "description": "Liveness probe response (`GET /health`).",
+        "properties": {
+          "service": {
+            "title": "Service",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "service",
+          "version"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "IngestAcceptedResponse": {
+        "additionalProperties": false,
+        "description": "Immediate `202 Accepted` response returned when an ingestion run is queued.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "session_key": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Key"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IngestionStatus"
+          },
+          "status_url": {
+            "title": "Status Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "status",
+          "session_key",
+          "created_at",
+          "status_url"
+        ],
+        "title": "IngestAcceptedResponse",
+        "type": "object"
+      },
+      "IngestSessionRequest": {
+        "additionalProperties": false,
+        "description": "Request payload for `POST /api/v1/ingest/sessions`.",
+        "properties": {
+          "country_name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Name"
+          },
+          "drivers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drivers"
+          },
+          "include_car_data": {
+            "default": true,
+            "title": "Include Car Data",
+            "type": "boolean"
+          },
+          "session_key": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Key"
+          },
+          "session_name": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Name"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "maximum": 2100.0,
+                "minimum": 2023.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "title": "IngestSessionRequest",
+        "type": "object"
+      },
+      "IngestionRunResponse": {
+        "additionalProperties": false,
+        "description": "Detailed ingestion run status returned by `GET /api/v1/ingest/runs/{run_id}`.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "include_car_data": {
+            "title": "Include Car Data",
+            "type": "boolean"
+          },
+          "rate_limit_wait_ms": {
+            "title": "Rate Limit Wait Ms",
+            "type": "integer"
+          },
+          "requested_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested Country"
+          },
+          "requested_session_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested Session Name"
+          },
+          "requested_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested Year"
+          },
+          "retry_count": {
+            "title": "Retry Count",
+            "type": "integer"
+          },
+          "row_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Row Counts",
+            "type": "object"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "session_key": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Key"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IngestionStatus"
+          },
+          "target_drivers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Target Drivers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "run_id",
+          "session_key",
+          "requested_year",
+          "requested_country",
+          "requested_session_name",
+          "target_drivers",
+          "include_car_data",
+          "status",
+          "created_at",
+          "started_at",
+          "finished_at",
+          "duration_ms",
+          "row_counts",
+          "retry_count",
+          "rate_limit_wait_ms",
+          "error_code",
+          "error_message"
+        ],
+        "title": "IngestionRunResponse",
+        "type": "object"
+      },
+      "IngestionStatus": {
+        "description": "Lifecycle states for an asynchronous or CLI ingestion run.",
+        "enum": [
+          "queued",
+          "running",
+          "succeeded",
+          "failed"
+        ],
+        "title": "IngestionStatus",
+        "type": "string"
+      },
+      "NormalizationMode": {
+        "description": "Distance normalization mode used when aligning two laps' telemetry.",
+        "enum": [
+          "sector_anchored",
+          "lap_length",
+          "normalized_progress"
+        ],
+        "title": "NormalizationMode",
+        "type": "string"
+      },
+      "RaceControlEventDTO": {
+        "additionalProperties": false,
+        "description": "Single race control event entry.",
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "driver_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver Number"
+          },
+          "event_hash": {
+            "title": "Event Hash",
+            "type": "string"
+          },
+          "flag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flag"
+          },
+          "lap_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lap Number"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "qualifying_phase": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qualifying Phase"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          }
+        },
+        "required": [
+          "event_hash",
+          "recorded_at",
+          "category",
+          "flag",
+          "scope",
+          "sector",
+          "driver_number",
+          "lap_number",
+          "qualifying_phase",
+          "message"
+        ],
+        "title": "RaceControlEventDTO",
+        "type": "object"
+      },
+      "RaceControlListResponse": {
+        "additionalProperties": false,
+        "description": "Response for `GET /api/v1/sessions/{session_key}/race-control`.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/RaceControlEventDTO"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "session_key": {
+            "title": "Session Key",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_key",
+          "count",
+          "events"
+        ],
+        "title": "RaceControlListResponse",
+        "type": "object"
+      },
+      "RaceDebriefResponse": {
+        "additionalProperties": false,
+        "description": "Structured JSON draft response for `GET /api/v1/sessions/{session_key}/debrief`.",
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/AnalyticsConfigDTO"
+          },
+          "dnf_or_incomplete_drivers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dnf Or Incomplete Drivers",
+            "type": "array"
+          },
+          "drivers": {
+            "items": {
+              "$ref": "#/components/schemas/DebriefDriverSummaryDTO"
+            },
+            "title": "Drivers",
+            "type": "array"
+          },
+          "gating_summary": {
+            "$ref": "#/components/schemas/GatingSummaryDTO"
+          },
+          "key_incidents": {
+            "items": {
+              "$ref": "#/components/schemas/DebriefIncidentDTO"
+            },
+            "title": "Key Incidents",
+            "type": "array"
+          },
+          "manual_notes_workflow": {
+            "title": "Manual Notes Workflow",
+            "type": "string"
+          },
+          "session": {
+            "$ref": "#/components/schemas/SessionSummaryDTO"
+          },
+          "telemetry_highlight": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DebriefTelemetryHighlightDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "top_anomalies": {
+            "items": {
+              "$ref": "#/components/schemas/AnomalyRecordDTO"
+            },
+            "title": "Top Anomalies",
+            "type": "array"
+          },
+          "total_race_laps": {
+            "title": "Total Race Laps",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "weather_summary": {
+            "$ref": "#/components/schemas/WeatherSummaryDTO"
+          }
+        },
+        "required": [
+          "session",
+          "total_race_laps",
+          "config",
+          "gating_summary",
+          "weather_summary",
+          "drivers",
+          "top_anomalies",
+          "key_incidents",
+          "telemetry_highlight",
+          "dnf_or_incomplete_drivers",
+          "warnings",
+          "manual_notes_workflow"
+        ],
+        "title": "RaceDebriefResponse",
+        "type": "object"
+      },
+      "ReadyChecks": {
+        "additionalProperties": false,
+        "description": "Component check statuses returned by `GET /ready`.",
+        "properties": {
+          "database": {
+            "enum": [
+              "ok",
+              "error"
+            ],
+            "title": "Database",
+            "type": "string"
+          }
+        },
+        "required": [
+          "database"
+        ],
+        "title": "ReadyChecks",
+        "type": "object"
+      },
+      "ReadyResponse": {
+        "additionalProperties": false,
+        "description": "Readiness probe response (`GET /ready`).",
+        "properties": {
+          "checks": {
+            "$ref": "#/components/schemas/ReadyChecks"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "not_ready"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "checks"
+        ],
+        "title": "ReadyResponse",
+        "type": "object"
+      },
+      "SessionAnomaliesResponse": {
+        "additionalProperties": false,
+        "description": "Response for `GET /api/v1/sessions/{session_key}/anomalies`.",
+        "properties": {
+          "anomalies": {
+            "items": {
+              "$ref": "#/components/schemas/AnomalyRecordDTO"
+            },
+            "title": "Anomalies",
+            "type": "array"
+          },
+          "config": {
+            "$ref": "#/components/schemas/AnalyticsConfigDTO"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "gating_summary": {
+            "$ref": "#/components/schemas/GatingSummaryDTO"
+          },
+          "session_key": {
+            "title": "Session Key",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "session_key",
+          "config",
+          "gating_summary",
+          "count",
+          "anomalies",
+          "warnings"
+        ],
+        "title": "SessionAnomaliesResponse",
+        "type": "object"
+      },
+      "SessionCoverageDTO": {
+        "additionalProperties": false,
+        "description": "Per-table row counts for a session.",
+        "properties": {
+          "car_data": {
+            "title": "Car Data",
+            "type": "integer"
+          },
+          "drivers_total": {
+            "title": "Drivers Total",
+            "type": "integer"
+          },
+          "drivers_tracked": {
+            "title": "Drivers Tracked",
+            "type": "integer"
+          },
+          "laps": {
+            "title": "Laps",
+            "type": "integer"
+          },
+          "pit_stops": {
+            "title": "Pit Stops",
+            "type": "integer"
+          },
+          "race_control": {
+            "title": "Race Control",
+            "type": "integer"
+          },
+          "stints": {
+            "title": "Stints",
+            "type": "integer"
+          },
+          "weather": {
+            "title": "Weather",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "drivers_total",
+          "drivers_tracked",
+          "laps",
+          "stints",
+          "pit_stops",
+          "car_data",
+          "race_control",
+          "weather"
+        ],
+        "title": "SessionCoverageDTO",
+        "type": "object"
+      },
+      "SessionDetailResponse": {
+        "additionalProperties": false,
+        "description": "Response for `GET /api/v1/sessions/{session_key}`.",
+        "properties": {
+          "coverage": {
+            "$ref": "#/components/schemas/SessionCoverageDTO"
+          },
+          "drivers": {
+            "items": {
+              "$ref": "#/components/schemas/DriverDTO"
+            },
+            "title": "Drivers",
+            "type": "array"
+          },
+          "session": {
+            "$ref": "#/components/schemas/SessionSummaryDTO"
+          }
+        },
+        "required": [
+          "session",
+          "drivers",
+          "coverage"
+        ],
+        "title": "SessionDetailResponse",
+        "type": "object"
+      },
+      "SessionLapsResponse": {
+        "additionalProperties": false,
+        "description": "Response for `GET /api/v1/sessions/{session_key}/laps`.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "gating_summary": {
+            "$ref": "#/components/schemas/GatingSummaryDTO"
+          },
+          "laps": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluatedLapDTO"
+            },
+            "title": "Laps",
+            "type": "array"
+          },
+          "session_key": {
+            "title": "Session Key",
+            "type": "integer"
+          },
+          "total_race_laps": {
+            "title": "Total Race Laps",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "session_key",
+          "total_race_laps",
+          "count",
+          "gating_summary",
+          "laps",
+          "warnings"
+        ],
+        "title": "SessionLapsResponse",
+        "type": "object"
+      },
+      "SessionListResponse": {
+        "additionalProperties": false,
+        "description": "Response for `GET /api/v1/sessions`.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionSummaryDTO"
+            },
+            "title": "Sessions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sessions",
+          "count"
+        ],
+        "title": "SessionListResponse",
+        "type": "object"
+      },
+      "SessionPaceResponse": {
+        "additionalProperties": false,
+        "description": "Response for `GET /api/v1/sessions/{session_key}/pace`.",
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/AnalyticsConfigDTO"
+          },
+          "drivers": {
+            "items": {
+              "$ref": "#/components/schemas/DriverPaceDTO"
+            },
+            "title": "Drivers",
+            "type": "array"
+          },
+          "gating_summary": {
+            "$ref": "#/components/schemas/GatingSummaryDTO"
+          },
+          "session_key": {
+            "title": "Session Key",
+            "type": "integer"
+          },
+          "total_race_laps": {
+            "title": "Total Race Laps",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "weather_summary": {
+            "$ref": "#/components/schemas/WeatherSummaryDTO"
+          }
+        },
+        "required": [
+          "session_key",
+          "total_race_laps",
+          "config",
+          "gating_summary",
+          "weather_summary",
+          "drivers",
+          "warnings"
+        ],
+        "title": "SessionPaceResponse",
+        "type": "object"
+      },
+      "SessionSummaryDTO": {
+        "additionalProperties": false,
+        "description": "Compact session metadata entry.",
+        "properties": {
+          "circuit_key": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circuit Key"
+          },
+          "circuit_short_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circuit Short Name"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "country_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Name"
+          },
+          "date_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date End"
+          },
+          "date_start": {
+            "format": "date-time",
+            "title": "Date Start",
+            "type": "string"
+          },
+          "gmt_offset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gmt Offset"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "meeting_key": {
+            "title": "Meeting Key",
+            "type": "integer"
+          },
+          "session_key": {
+            "title": "Session Key",
+            "type": "integer"
+          },
+          "session_name": {
+            "title": "Session Name",
+            "type": "string"
+          },
+          "session_type": {
+            "title": "Session Type",
+            "type": "string"
+          },
+          "total_laps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Laps"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_key",
+          "meeting_key",
+          "session_name",
+          "session_type",
+          "date_start",
+          "date_end",
+          "gmt_offset",
+          "circuit_key",
+          "circuit_short_name",
+          "country_code",
+          "country_name",
+          "location",
+          "year",
+          "total_laps"
+        ],
+        "title": "SessionSummaryDTO",
+        "type": "object"
+      },
+      "StintSummaryDTO": {
+        "additionalProperties": false,
+        "description": "Stint-level pace and linear degradation summary.",
+        "properties": {
+          "anomaly_count": {
+            "title": "Anomaly Count",
+            "type": "integer"
+          },
+          "best_fuel_corrected_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Fuel Corrected S"
+          },
+          "clean_laps": {
+            "title": "Clean Laps",
+            "type": "integer"
+          },
+          "compound": {
+            "title": "Compound",
+            "type": "string"
+          },
+          "degradation_slope_s_per_lap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degradation Slope S Per Lap"
+          },
+          "lap_end": {
+            "title": "Lap End",
+            "type": "integer"
+          },
+          "lap_start": {
+            "title": "Lap Start",
+            "type": "integer"
+          },
+          "mean_fuel_corrected_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Fuel Corrected S"
+          },
+          "median_fuel_corrected_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Fuel Corrected S"
+          },
+          "stint_number": {
+            "title": "Stint Number",
+            "type": "integer"
+          },
+          "total_laps": {
+            "title": "Total Laps",
+            "type": "integer"
+          },
+          "tyre_age_at_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tyre Age At Start"
+          }
+        },
+        "required": [
+          "stint_number",
+          "compound",
+          "lap_start",
+          "lap_end",
+          "tyre_age_at_start",
+          "total_laps",
+          "clean_laps",
+          "mean_fuel_corrected_s",
+          "median_fuel_corrected_s",
+          "best_fuel_corrected_s",
+          "degradation_slope_s_per_lap",
+          "anomaly_count"
+        ],
+        "title": "StintSummaryDTO",
+        "type": "object"
+      },
+      "TelemetryAlignedPointDTO": {
+        "additionalProperties": false,
+        "description": "Single distance-aligned comparison point between lap A and lap B.",
+        "properties": {
+          "brake_a": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brake A"
+          },
+          "brake_b": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brake B"
+          },
+          "delta_s": {
+            "title": "Delta S",
+            "type": "number"
+          },
+          "distance_m": {
+            "title": "Distance M",
+            "type": "number"
+          },
+          "drs_a": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drs A"
+          },
+          "drs_b": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drs B"
+          },
+          "elapsed_time_a_s": {
+            "title": "Elapsed Time A S",
+            "type": "number"
+          },
+          "elapsed_time_b_s": {
+            "title": "Elapsed Time B S",
+            "type": "number"
+          },
+          "n_gear_a": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Gear A"
+          },
+          "n_gear_b": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Gear B"
+          },
+          "rpm_a": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rpm A"
+          },
+          "rpm_b": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rpm B"
+          },
+          "speed_a": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed A"
+          },
+          "speed_b": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed B"
+          },
+          "throttle_a": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Throttle A"
+          },
+          "throttle_b": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Throttle B"
+          }
+        },
+        "required": [
+          "distance_m",
+          "elapsed_time_a_s",
+          "elapsed_time_b_s",
+          "delta_s",
+          "speed_a",
+          "speed_b",
+          "rpm_a",
+          "rpm_b",
+          "throttle_a",
+          "throttle_b",
+          "brake_a",
+          "brake_b",
+          "n_gear_a",
+          "n_gear_b",
+          "drs_a",
+          "drs_b"
+        ],
+        "title": "TelemetryAlignedPointDTO",
+        "type": "object"
+      },
+      "TelemetryCompareResponse": {
+        "additionalProperties": false,
+        "description": "Response for `GET /api/v1/sessions/{session_key}/telemetry/compare`.",
+        "properties": {
+          "driver_a": {
+            "$ref": "#/components/schemas/DriverDTO"
+          },
+          "driver_b": {
+            "$ref": "#/components/schemas/DriverDTO"
+          },
+          "lap_a": {
+            "title": "Lap A",
+            "type": "integer"
+          },
+          "lap_b": {
+            "title": "Lap B",
+            "type": "integer"
+          },
+          "normalization_mode": {
+            "$ref": "#/components/schemas/NormalizationMode"
+          },
+          "point_count": {
+            "title": "Point Count",
+            "type": "integer"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/TelemetryAlignedPointDTO"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "raw_integrated_distance_a_m": {
+            "title": "Raw Integrated Distance A M",
+            "type": "number"
+          },
+          "raw_integrated_distance_b_m": {
+            "title": "Raw Integrated Distance B M",
+            "type": "number"
+          },
+          "reference_distance_m": {
+            "title": "Reference Distance M",
+            "type": "number"
+          },
+          "sample_count_a": {
+            "title": "Sample Count A",
+            "type": "integer"
+          },
+          "sample_count_b": {
+            "title": "Sample Count B",
+            "type": "integer"
+          },
+          "session_key": {
+            "title": "Session Key",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "session_key",
+          "driver_a",
+          "lap_a",
+          "driver_b",
+          "lap_b",
+          "normalization_mode",
+          "reference_distance_m",
+          "raw_integrated_distance_a_m",
+          "raw_integrated_distance_b_m",
+          "sample_count_a",
+          "sample_count_b",
+          "point_count",
+          "points",
+          "warnings"
+        ],
+        "title": "TelemetryCompareResponse",
+        "type": "object"
+      },
+      "WeatherSampleDTO": {
+        "additionalProperties": false,
+        "description": "Nearest weather observation attached to an anomaly.",
+        "properties": {
+          "air_temperature_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Air Temperature C"
+          },
+          "humidity_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Humidity Pct"
+          },
+          "rainfall": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rainfall"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "track_temperature_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track Temperature C"
+          },
+          "wind_speed_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wind Speed Ms"
+          }
+        },
+        "required": [
+          "recorded_at",
+          "air_temperature_c",
+          "track_temperature_c",
+          "humidity_pct",
+          "wind_speed_ms",
+          "rainfall"
+        ],
+        "title": "WeatherSampleDTO",
+        "type": "object"
+      },
+      "WeatherSummaryDTO": {
+        "additionalProperties": false,
+        "description": "Session-level weather summary.",
+        "properties": {
+          "air_temp_max_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Air Temp Max C"
+          },
+          "air_temp_mean_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Air Temp Mean C"
+          },
+          "air_temp_min_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Air Temp Min C"
+          },
+          "humidity_mean_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Humidity Mean Pct"
+          },
+          "rainfall_detected": {
+            "title": "Rainfall Detected",
+            "type": "boolean"
+          },
+          "sample_count": {
+            "title": "Sample Count",
+            "type": "integer"
+          },
+          "track_temp_max_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track Temp Max C"
+          },
+          "track_temp_mean_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track Temp Mean C"
+          },
+          "track_temp_min_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track Temp Min C"
+          },
+          "wind_speed_mean_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wind Speed Mean Ms"
+          }
+        },
+        "required": [
+          "sample_count",
+          "air_temp_min_c",
+          "air_temp_max_c",
+          "air_temp_mean_c",
+          "track_temp_min_c",
+          "track_temp_max_c",
+          "track_temp_mean_c",
+          "humidity_mean_pct",
+          "wind_speed_mean_ms",
+          "rainfall_detected"
+        ],
+        "title": "WeatherSummaryDTO",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "f1-race-insights",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/ingest/runs/{run_id}": {
+      "get": {
+        "description": "Poll the current status, row counts, and retry metrics for an ingestion run.",
+        "operationId": "get_ingestion_run_status_api_v1_ingest_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestionRunResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Ingestion Run Status",
+        "tags": [
+          "ingestion"
+        ]
+      }
+    },
+    "/api/v1/ingest/sessions": {
+      "post": {
+        "description": "Queue an idempotent session ingestion and immediately return `202 Accepted`.",
+        "operationId": "trigger_session_ingestion_api_v1_ingest_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestAcceptedResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Trigger Session Ingestion",
+        "tags": [
+          "ingestion"
+        ]
+      }
+    },
+    "/api/v1/sessions": {
+      "get": {
+        "description": "List ingested F1 sessions stored in PostgreSQL/TimescaleDB.",
+        "operationId": "list_sessions_api_v1_sessions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2100,
+                  "minimum": 2023,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "List Sessions",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/v1/sessions/{session_key}": {
+      "get": {
+        "description": "Return session metadata, drivers (including `is_tracked`), and table row counts.",
+        "operationId": "get_session_detail_api_v1_sessions__session_key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_key",
+            "required": true,
+            "schema": {
+              "title": "Session Key",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Session Detail",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/v1/sessions/{session_key}/anomalies": {
+      "get": {
+        "description": "Return rolling-window EWMA-residual pace anomalies with context-gating efficiency metrics.",
+        "operationId": "get_session_anomalies_api_v1_sessions__session_key__anomalies_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_key",
+            "required": true,
+            "schema": {
+              "title": "Session Key",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Comma-separated acronyms or numbers",
+            "in": "query",
+            "name": "drivers",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated acronyms or numbers",
+              "title": "Drivers"
+            }
+          },
+          {
+            "in": "query",
+            "name": "z_threshold",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 10.0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Z Threshold"
+            }
+          },
+          {
+            "in": "query",
+            "name": "zscore_window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 50,
+                  "minimum": 2,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Zscore Window"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_window_samples",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 50,
+                  "minimum": 2,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Window Samples"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AnomalyDirection"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Direction"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionAnomaliesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Session Anomalies",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/v1/sessions/{session_key}/debrief": {
+      "get": {
+        "description": "Return an automatic statistical race debrief draft in JSON or Markdown format.",
+        "operationId": "get_session_debrief_api_v1_sessions__session_key__debrief_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_key",
+            "required": true,
+            "schema": {
+              "title": "Session Key",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Response format: json or markdown",
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "description": "Response format: json or markdown",
+              "enum": [
+                "json",
+                "markdown"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated acronyms or numbers",
+            "in": "query",
+            "name": "drivers",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated acronyms or numbers",
+              "title": "Drivers"
+            }
+          },
+          {
+            "in": "query",
+            "name": "top_anomalies",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Top Anomalies",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "compare_driver_a",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 16,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Compare Driver A"
+            }
+          },
+          {
+            "in": "query",
+            "name": "compare_lap_a",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Compare Lap A"
+            }
+          },
+          {
+            "in": "query",
+            "name": "compare_driver_b",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 16,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Compare Driver B"
+            }
+          },
+          {
+            "in": "query",
+            "name": "compare_lap_b",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Compare Lap B"
+            }
+          },
+          {
+            "in": "query",
+            "name": "compare_num_points",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 2000,
+              "minimum": 50,
+              "title": "Compare Num Points",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reference_distance_m",
+            "required": false,
+            "schema": {
+              "default": 5281.0,
+              "exclusiveMinimum": 0.0,
+              "maximum": 25000.0,
+              "title": "Reference Distance M",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fuel_effect_s_per_kg",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 1.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fuel Effect S Per Kg"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fuel_burn_kg_per_lap",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 10.0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fuel Burn Kg Per Lap"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ewma_alpha",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 1.0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ewma Alpha"
+            }
+          },
+          {
+            "in": "query",
+            "name": "zscore_window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 50,
+                  "minimum": 2,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Zscore Window"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_window_samples",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 50,
+                  "minimum": 2,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Window Samples"
+            }
+          },
+          {
+            "in": "query",
+            "name": "z_threshold",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 10.0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Z Threshold"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaceDebriefResponse"
+                }
+              },
+              "text/markdown": {
+                "example": "# Race Debrief Draft: 2026 ..."
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Session Debrief",
+        "tags": [
+          "debrief"
+        ]
+      }
+    },
+    "/api/v1/sessions/{session_key}/laps": {
+      "get": {
+        "description": "Return evaluated laps with stint mapping, fuel correction, and context-gating flags.",
+        "operationId": "get_session_laps_api_v1_sessions__session_key__laps_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_key",
+            "required": true,
+            "schema": {
+              "title": "Session Key",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "driver",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 16,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Driver"
+            }
+          },
+          {
+            "in": "query",
+            "name": "stint_number",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stint Number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_gated",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Include Gated",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionLapsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Session Laps",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/v1/sessions/{session_key}/pace": {
+      "get": {
+        "description": "Compute per-driver pace summary, stints, EWMA series, degradation, and weather overlay.",
+        "operationId": "get_session_pace_api_v1_sessions__session_key__pace_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_key",
+            "required": true,
+            "schema": {
+              "title": "Session Key",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Comma-separated acronyms or numbers",
+            "in": "query",
+            "name": "drivers",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated acronyms or numbers",
+              "title": "Drivers"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fuel_effect_s_per_kg",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 1.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fuel Effect S Per Kg"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fuel_burn_kg_per_lap",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 10.0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fuel Burn Kg Per Lap"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ewma_alpha",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 1.0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ewma Alpha"
+            }
+          },
+          {
+            "in": "query",
+            "name": "zscore_window",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 50,
+                  "minimum": 2,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Zscore Window"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_window_samples",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 50,
+                  "minimum": 2,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Window Samples"
+            }
+          },
+          {
+            "in": "query",
+            "name": "z_threshold",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 10.0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Z Threshold"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPaceResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Session Pace",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/v1/sessions/{session_key}/race-control": {
+      "get": {
+        "description": "Return full-session race control timeline with optional category/flag/lap filters.",
+        "operationId": "get_session_race_control_api_v1_sessions__session_key__race_control_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_key",
+            "required": true,
+            "schema": {
+              "title": "Session Key",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "flag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Flag"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lap_start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lap Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lap_end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lap End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaceControlListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Session Race Control",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/v1/sessions/{session_key}/telemetry/compare": {
+      "get": {
+        "description": "Compare two laps' telemetry aligned by cumulative normalized distance with `delta_s`.",
+        "operationId": "compare_lap_telemetry_api_v1_sessions__session_key__telemetry_compare_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_key",
+            "required": true,
+            "schema": {
+              "title": "Session Key",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "driver_a",
+            "required": true,
+            "schema": {
+              "maxLength": 16,
+              "minLength": 1,
+              "title": "Driver A",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lap_a",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Lap A",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "driver_b",
+            "required": true,
+            "schema": {
+              "maxLength": 16,
+              "minLength": 1,
+              "title": "Driver B",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lap_b",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Lap B",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "num_points",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 2000,
+              "minimum": 50,
+              "title": "Num Points",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reference_distance_m",
+            "required": false,
+            "schema": {
+              "default": 5281.0,
+              "exclusiveMinimum": 0.0,
+              "maximum": 25000.0,
+              "title": "Reference Distance M",
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetryCompareResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Compare Lap Telemetry",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "description": "Fast liveness probe without any external or database I/O.",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Health Check",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/ready": {
+      "get": {
+        "description": "Readiness probe verifying database connectivity within a bounded timeout.",
+        "operationId": "readiness_check_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Readiness Check",
+        "tags": [
+          "health"
+        ]
+      }
+    }
+  }
+}

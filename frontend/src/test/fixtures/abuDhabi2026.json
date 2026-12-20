@@ -1,0 +1,191 @@
+{
+  "health": {
+    "status": "ok",
+    "service": "f1-race-insights",
+    "version": "0.1.0"
+  },
+  "readyOk": {
+    "status": "ready",
+    "checks": {
+      "database": "ok"
+    }
+  },
+  "readyError": {
+    "status": "not_ready",
+    "checks": {
+      "database": "error"
+    }
+  },
+  "sessionsList": {
+    "sessions": [
+      {
+        "session_key": 11436,
+        "meeting_key": 1302,
+        "session_name": "Race",
+        "session_type": "Race",
+        "date_start": "2026-12-06T13:00:00Z",
+        "date_end": "2026-12-06T15:00:00Z",
+        "gmt_offset": "04:00:00",
+        "circuit_key": 70,
+        "circuit_short_name": "Yas Marina Circuit",
+        "country_code": "UAE",
+        "country_name": "United Arab Emirates",
+        "location": "Yas Marina",
+        "year": 2026,
+        "total_laps": 58
+      }
+    ],
+    "count": 1
+  },
+  "sessionDetail": {
+    "session": {
+      "session_key": 11436,
+      "meeting_key": 1302,
+      "session_name": "Race",
+      "session_type": "Race",
+      "date_start": "2026-12-06T13:00:00Z",
+      "date_end": "2026-12-06T15:00:00Z",
+      "gmt_offset": "04:00:00",
+      "circuit_key": 70,
+      "circuit_short_name": "Yas Marina Circuit",
+      "country_code": "UAE",
+      "country_name": "United Arab Emirates",
+      "location": "Yas Marina",
+      "year": 2026,
+      "total_laps": 58
+    },
+    "drivers": [
+      {
+        "driver_number": 1,
+        "name_acronym": "NOR",
+        "full_name": "Lando NORRIS",
+        "broadcast_name": "L NORRIS",
+        "team_name": "McLaren",
+        "team_colour": "F47600",
+        "country_code": null,
+        "is_tracked": true
+      },
+      {
+        "driver_number": 3,
+        "name_acronym": "VER",
+        "full_name": "Max VERSTAPPEN",
+        "broadcast_name": "M VERSTAPPEN",
+        "team_name": "Red Bull Racing",
+        "team_colour": "4781D7",
+        "country_code": null,
+        "is_tracked": true
+      },
+      {
+        "driver_number": 6,
+        "name_acronym": "HAD",
+        "full_name": "Isack HADJAR",
+        "broadcast_name": "I HADJAR",
+        "team_name": "Red Bull Racing",
+        "team_colour": "4781D7",
+        "country_code": null,
+        "is_tracked": true
+      },
+      {
+        "driver_number": 10,
+        "name_acronym": "GAS",
+        "full_name": "Pierre GASLY",
+        "broadcast_name": "P GASLY",
+        "team_name": "Alpine",
+        "team_colour": "00A1E8",
+        "country_code": null,
+        "is_tracked": false
+      },
+      {
+        "driver_number": 12,
+        "name_acronym": "ANT",
+        "full_name": "Kimi ANTONELLI",
+        "broadcast_name": "K ANTONELLI",
+        "team_name": "Mercedes",
+        "team_colour": "00D7B6",
+        "country_code": null,
+        "is_tracked": true
+      },
+      {
+        "driver_number": 16,
+        "name_acronym": "LEC",
+        "full_name": "Charles LECLERC",
+        "broadcast_name": "C LECLERC",
+        "team_name": "Ferrari",
+        "team_colour": "ED1131",
+        "country_code": null,
+        "is_tracked": true
+      },
+      {
+        "driver_number": 44,
+        "name_acronym": "HAM",
+        "full_name": "Lewis HAMILTON",
+        "broadcast_name": "L HAMILTON",
+        "team_name": "Ferrari",
+        "team_colour": "ED1131",
+        "country_code": null,
+        "is_tracked": true
+      },
+      {
+        "driver_number": 63,
+        "name_acronym": "RUS",
+        "full_name": "George RUSSELL",
+        "broadcast_name": "G RUSSELL",
+        "team_name": "Mercedes",
+        "team_colour": "00D7B6",
+        "country_code": null,
+        "is_tracked": true
+      },
+      {
+        "driver_number": 81,
+        "name_acronym": "PIA",
+        "full_name": "Oscar PIASTRI",
+        "broadcast_name": "O PIASTRI",
+        "team_name": "McLaren",
+        "team_colour": "F47600",
+        "country_code": null,
+        "is_tracked": true
+      }
+    ],
+    "coverage": {
+      "drivers_total": 22,
+      "drivers_tracked": 8,
+      "laps": 464,
+      "stints": 22,
+      "pit_stops": 14,
+      "car_data": 181240,
+      "race_control": 163,
+      "weather": 151
+    }
+  },
+  "sessionPace": {
+    "session_key": 11436,
+    "total_race_laps": 58,
+    "config": {
+      "fuel_effect_s_per_kg": 0.03,
+      "fuel_burn_kg_per_lap": 1.65,
+      "ewma_alpha": 0.3,
+      "zscore_window": 6,
+      "min_window_samples": 4,
+      "z_threshold": 2.0
+    },
+    "gating_summary": {
+      "naive_anomaly_count": 41,
+      "gated_anomaly_count": 50,
+      "suppressed_count": 20
+    },
+    "weather_summary": {
+      "sample_count": 151,
+      "air_temp_min_c": 25.4,
+      "air_temp_max_c": 26.8,
+      "air_temp_mean_c": 26.1,
+      "track_temp_min_c": 28.3,
+      "track_temp_max_c": 32.8,
+      "track_temp_mean_c": 30.3,
+      "humidity_mean_pct": 67.6,
+      "wind_speed_mean_ms": 1.5,
+      "rainfall_detected": false
+    },
+    "drivers": [],
+    "warnings": ["WEATHER_SENSOR_DROPOUT_FILTERED"]
+  }
+}
