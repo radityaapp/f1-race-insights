@@ -8,9 +8,12 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from time import monotonic
+from typing import Any
 from uuid import uuid4
 
 from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import AnyHttpUrl, SecretStr
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.api.dependencies import ProviderContextFactory, RepositoryFactory
@@ -19,6 +22,7 @@ from app.api.routes_debrief import router as debrief_router
 from app.api.routes_health import router as health_router
 from app.api.routes_ingestion import router as ingestion_router
 from app.api.routes_sessions import router as sessions_router
+from app.api.schemas import ErrorEnvelope
 from app.core.config import Settings, get_settings
 from app.core.exceptions import DatabaseError
 from app.core.logging import (
@@ -138,6 +142,13 @@ def create_app(
         title=resolved_settings.app_name,
         version=resolved_settings.app_version,
         lifespan=lifespan,
+        responses={
+            400: {"model": ErrorEnvelope, "description": "Bad Request"},
+            404: {"model": ErrorEnvelope, "description": "Not Found"},
+            422: {"model": ErrorEnvelope, "description": "Validation Error"},
+            500: {"model": ErrorEnvelope, "description": "Internal Server Error"},
+            503: {"model": ErrorEnvelope, "description": "Service Unavailable"},
+        },
     )
     app.state.settings = resolved_settings
     app.state.provider_context_factory = resolved_provider_factory
@@ -176,4 +187,29 @@ def create_app(
     app.include_router(ingestion_router)
     app.include_router(sessions_router)
     app.include_router(debrief_router)
+
+    # Register CORSMiddleware last so it wraps outermost (handles preflight and error responses).
+    if resolved_settings.cors_allow_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(resolved_settings.cors_allow_origins),
+            allow_credentials=False,
+            allow_methods=["GET", "POST", "OPTIONS"],
+            allow_headers=["Accept", "Content-Type", "X-Request-ID"],
+            expose_headers=["X-Request-ID"],
+        )
+
     return app
+
+
+def export_openapi_schema() -> dict[str, Any]:
+    """Generate the FastAPI OpenAPI schema offline without requiring a live database."""
+    export_settings = Settings(
+        _env_file=None,
+        app_env="test",
+        database_url=SecretStr("postgresql+asyncpg://openapi:openapi@127.0.0.1:5432/openapi"),
+        openf1_base_url=AnyHttpUrl("https://api.openf1.org/v1"),
+        log_format="json",
+    )
+    app = create_app(settings=export_settings)
+    return app.openapi()
