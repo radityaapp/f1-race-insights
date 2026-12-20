@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-pit-bg: #090b0f;
+  --color-pit-surface: #11161f;
+  --color-pit-elevated: #161d29;
+  --color-pit-border: #243042;
+  --color-pit-border-strong: #334155;
+  --color-pit-fg: #f1f5f9;
+  --color-pit-muted: #94a3b8;
+  --color-pit-subtle: #64748b;
+
+  --color-f1-soft: #e10600;
+  --color-f1-medium: #facc15;
+  --color-f1-hard: #f8fafc;
+  --color-f1-inter: #22c55e;
+  --color-f1-wet: #3b82f6;
+
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono:
+    "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #090b0f;
+    color: #f1f5f9;
+    font-family: var(--font-sans);
+  }
+
+  * {
+    border-color: #243042;
+  }
+}
+
+.telemetry-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
