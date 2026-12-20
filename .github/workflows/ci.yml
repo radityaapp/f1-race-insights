@@ -111,3 +111,46 @@ jobs:
           HTTPS_PROXY: http://127.0.0.1:9
           NO_PROXY: 127.0.0.1,localhost
         run: pytest --cov=app --cov-report=term-missing --cov-fail-under=75
+
+  frontend-quality:
+    name: Frontend Quality, Offline Tests & Build (Node 22 LTS)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: ESLint check
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Prettier format check
+        working-directory: frontend
+        run: npm run format:check
+
+      - name: TypeScript strict typecheck
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Offline Vitest unit and component tests (strict offline enforcement)
+        working-directory: frontend
+        env:
+          HTTP_PROXY: http://127.0.0.1:9
+          HTTPS_PROXY: http://127.0.0.1:9
+          NO_PROXY: 127.0.0.1,localhost
+        run: npm test
+
+      - name: Vite production build
+        working-directory: frontend
+        run: npm run build
