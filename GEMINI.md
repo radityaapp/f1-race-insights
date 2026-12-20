@@ -1,4 +1,4 @@
-# GEMINI.md — Engineering Contract (`f1-race-insights`)
+# GEMINI.md - Engineering Contract (`f1-race-insights`)
 
 Dokumen ini adalah kontrak engineering permanen untuk repositori `f1-race-insights`.
 Seluruh kontributor dan AI agent **WAJIB** mematuhi setiap aturan di bawah ini pada setiap sesi dan perubahan kode.
@@ -6,6 +6,7 @@ Seluruh kontributor dan AI agent **WAJIB** mematuhi setiap aturan di bawah ini p
 Referensi desain lengkap:
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - [docs/SPEC_V1.md](docs/SPEC_V1.md)
+- [docs/SPEC_V2.md](docs/SPEC_V2.md)
 
 ---
 
@@ -14,7 +15,7 @@ Referensi desain lengkap:
 `f1-race-insights` adalah platform analisis telemetri Formula 1, deteksi anomali pace, dan race debrief dengan arsitektur **Clean Modular Monolith** (FastAPI + SQLAlchemy 2.0 Async + PostgreSQL/TimescaleDB).
 
 ### Kontrak Scope V1
-- **Event target**: **GP Abu Dhabi (Yas Marina) 2026** — Race (6 Desember 2026, 58 lap).
+- **Event target**: **GP Abu Dhabi (Yas Marina) 2026** - Race (6 Desember 2026, 58 lap).
 - **Sumber data**: OpenF1 API v1 (free tier, data historis, tanpa API key).
   - `session_key` dan `meeting_key` **WAJIB** di-resolve secara dinamis melalui endpoint `/v1/sessions` (bukan hardcoded di kode).
 - **Data per pembalap (`laps`, `stints`, `pit`, `car_data`)**: difokuskan pada **4 tim teratas / 8 pembalap**:
@@ -96,7 +97,7 @@ Arah ketergantungan hanya boleh mengarah ke dalam (`api` / `infrastructure` -> `
 - `context_gating`: wajib menandai dan mengecualikan dari baseline pace: Lap 1, pit in-lap, pit out-lap, Yellow Flag, Double Yellow Flag, VSC, SC, Red Flag, serta lap dengan durasi kosong/tidak valid. Output analitik wajib menyertakan ringkasan efisiensi gating (`naive_anomaly_count`, `gated_anomaly_count`, `suppressed_count`).
 - `stint_mapping`: mapping `lap -> stint` wajib menggunakan aturan deterministik eksplisit, termasuk fallback aman saat `stints.lap_end` bernilai `NULL` (kasus DNF/stint terbuka).
 - `ewma` & `zscore`: wajib dihitung pada clean fuel-corrected laps dan reset per stint/perubahan compound (EWMA tidak boleh mem-blend lintas pit stop). `zscore` wajib menggunakan **rolling-window Z-score pada EWMA residual** (bukan whole-stint Z-score mentah) agar degradasi ban linear di stint panjang tidak memicu false alarm, dengan guard sampel terlalu sedikit (`n < min_window_samples`) dan varians nol (`std <= 1e-9`).
-- `telemetry_alignment`: perbandingan telemetri dua lap wajib menyelaraskan sampel berdasarkan **jarak kumulatif** (integrasi `speed` terhadap waktu, dinormalisasi ke panjang lap/sektor) beserta kurva `delta_s` — 100% pure Python stdlib di `domain/analytics/telemetry_alignment.py`.
+- `telemetry_alignment`: perbandingan telemetri dua lap wajib menyelaraskan sampel berdasarkan **jarak kumulatif** (integrasi `speed` terhadap waktu, dinormalisasi ke panjang lap/sektor) beserta kurva `delta_s` - 100% pure Python stdlib di `domain/analytics/telemetry_alignment.py`.
 - **Graceful Degradation**: wajib menangani `None`/`null`/`NaN`/`inf`, division-by-zero, list kosong, stint pendek, dan pembalap DNF/Retired/DNS tanpa crash. Kembalikan `None` beserta alasan/status eksplisit; **dilarang keras** membocorkan `NaN` atau `Infinity` ke response JSON.
 
 ---
@@ -157,9 +158,47 @@ pytest
    - Gunakan format `<type>(<scope>): <imperative subject>` dengan panjang subjek **maksimal 72 karakter** (gunakan huruf kecil untuk subjek, tanpa titik di akhir).
    - Jelaskan konteks, alasan, atau detail tambahan pada **commit body** bila diperlukan.
    - **Type yang diizinkan**: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `ci`.
-   - **Scope proyek**: `repo`, `infra`, `core`, `domain`, `analytics`, `db`, `providers`, `services`, `api`, `cli`, `debrief`, `docs`, `ci`.
+   - **Scope proyek**: `repo`, `infra`, `core`, `domain`, `analytics`, `db`, `providers`, `services`, `api`, `cli`, `debrief`, `frontend`, `ui`, `docs`, `ci`.
 3. **Atomic Commits & Hygiene**:
    - Satu perubahan logis per commit; hindari menggabungkan perubahan tidak terkait (`and`-chain lintas layer) dalam satu commit.
    - Sertakan unit/integration test bersama modul yang diujinya pada commit yang sama agar setiap commit tetap teruji secara mandiri.
-   - **Dilarang keras** men-stage atau meng-commit `.env`, kredensial lokal, dump DB mentah, maupun artefak `.venv/`. Selalu verifikasi `git status` sebelum commit.
+   - **Dilarang keras** men-stage atau meng-commit `.env`, kredensial lokal, dump DB mentah, `node_modules/`, maupun artefak `.venv/`. Selalu verifikasi `git status` sebelum commit.
+
+---
+
+## 7. Standar Frontend V2 (`frontend/`)
+
+Mulai Milestone 5 (V2.0), aplikasi antarmuka interaktif berada di direktori `frontend/` dengan stack **Vite + React + TypeScript + Tailwind CSS + shadcn/ui + Apache ECharts + TanStack Query + `openapi-typescript`**.
+
+### 7.1 Arsitektur, Contract-First & Struktur Folder
+- **Contract-First OpenAPI**: seluruh tipe DTO API di `frontend/src/api/schema.d.ts` **WAJIB** di-generate dari skema OpenAPI FastAPI melalui `python -m app.cli export-openapi --output ../frontend/openapi.json` diikuti `npm run api:types`. **Dilarang** mengedit `schema.d.ts` secara manual atau menduplikasi definisi DTO backend secara terpisah.
+- **Konfigurasi Environment**: base URL API diatur lewat `VITE_API_BASE_URL` (template di `frontend/.env.example`, default `http://127.0.0.1:8000`). **Dilarang** meng-commit file `.env` lokal atau menaruh kredensial di kode frontend.
+- **Struktur Modul Wajib**:
+  - `frontend/src/api/`: `schema.d.ts` (generated), `client.ts` (typed HTTP client + parsing `ErrorEnvelope`), dan `queries.ts` (TanStack Query hooks & keys).
+  - `frontend/src/components/ui/`: komponen primitif shadcn/ui (`button`, `card`, `badge`, `select`, `tabs`, `skeleton`, `alert`).
+  - `frontend/src/components/charts/`: wrapper Apache ECharts reusable (`EChartBox.tsx`) dengan `ResizeObserver`, dispose aman saat unmount, dukungan `group` untuk `echarts.connect()`, dan tema dark pit-wall.
+  - `frontend/src/components/layout/`: App Shell, navigasi atas, global Session Selector, dan indikator status API (`/health` + `/ready`).
+  - `frontend/src/features/`: modul fitur terpisah (`sessions/`, `pace/`, `anomalies/`, `telemetry/`, `debrief/`, `ingestion/`).
+  - `frontend/src/lib/`: utilitas pemformatan (`tabular-nums`, waktu lap/delta/UTC) dan token warna tema pit-wall + palet compound ban F1 resmi.
+  - `frontend/src/test/`: setup Vitest/RTL dan recorded JSON fixtures offline.
+
+### 7.2 Ketat TypeScript, UI Pit-Wall & Defensive Rendering
+- `tsconfig` **WAJIB** mengaktifkan `"strict": true` dan `"noUncheckedIndexedAccess": true`. **Dilarang** memakai `any` atau `@ts-ignore` untuk melewati error tipe.
+- Tema default adalah **dark pit-wall** kontras tinggi dengan `tabular-nums` pada seluruh angka telemetri, lap time, delta, Z-score, dan hitungan baris.
+- Warna compound ban **WAJIB** konsisten mengikuti standar F1 (`SOFT` merah, `MEDIUM` kuning, `HARD` putih, `INTERMEDIATE` hijau, `WET` biru).
+- Setiap tampilan yang membaca API **WAJIB** menangani state loading (skeleton), empty state, error state (pesan ramah dari `ErrorEnvelope` + tombol retry), serta nilai `null` tanpa pernah menampilkan `NaN` atau `Infinity`.
+
+### 7.3 Quality Gates & Pengujian Offline Frontend
+Sebelum menyelesaikan milestone V2 atau merge PR, seluruh perintah berikut (dijalankan dari `frontend/`) **WAJIB** lulus:
+
+```bash
+npm run lint
+npm run format:check
+npm run typecheck
+npm test
+npm run build
+```
+
+- **Deterministik & Offline**: seluruh pengujian Vitest + React Testing Library **WAJIB** berjalan tanpa koneksi internet maupun backend aktif menggunakan JSON fixtures ringkas di `frontend/src/test/fixtures/`.
+- **GitHub Actions CI**: job `frontend-quality` wajib menjalankan `npm ci`, lint, format check, typecheck, `npm test` (di balik strict offline proxy `HTTP_PROXY`/`HTTPS_PROXY=http://127.0.0.1:9`), dan `npm run build` pada Node.js LTS.
 
