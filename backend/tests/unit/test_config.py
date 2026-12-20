@@ -42,6 +42,47 @@ def test_settings_loads_defaults_and_normalizes_values(monkeypatch: pytest.Monke
     assert settings.analytics_min_window_samples == 4
     assert settings.openf1_rate_limit_per_second == 3
     assert settings.openf1_rate_limit_per_minute == 30
+    assert settings.cors_allow_origins == ("http://localhost:5173", "http://127.0.0.1:5173")
+
+
+@pytest.mark.unit
+def test_settings_parses_cors_origins_csv_and_json_formats(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify CORS_ALLOW_ORIGINS accepts CSV, JSON array, empty string, and strips slashes."""
+    csv_settings = _build_settings(
+        monkeypatch,
+        CORS_ALLOW_ORIGINS="http://localhost:5173/, http://127.0.0.1:5173, http://localhost:5173",
+    )
+    assert csv_settings.cors_allow_origins == (
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    )
+
+    json_settings = _build_settings(
+        monkeypatch,
+        CORS_ALLOW_ORIGINS='["http://localhost:3000/", "https://pitwall.example.com"]',
+    )
+    assert json_settings.cors_allow_origins == (
+        "http://localhost:3000",
+        "https://pitwall.example.com",
+    )
+
+    empty_settings = _build_settings(monkeypatch, CORS_ALLOW_ORIGINS="   ")
+    assert empty_settings.cors_allow_origins == ()
+
+
+@pytest.mark.unit
+def test_settings_rejects_invalid_cors_origins(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify wildcard or non-HTTP origins and malformed JSON arrays fail validation."""
+    with pytest.raises(ValidationError, match="CORS_ALLOW_ORIGINS"):
+        _build_settings(monkeypatch, CORS_ALLOW_ORIGINS="*")
+
+    with pytest.raises(ValidationError, match="CORS_ALLOW_ORIGINS"):
+        _build_settings(monkeypatch, CORS_ALLOW_ORIGINS="localhost:5173")
+
+    with pytest.raises(ValidationError, match="CORS_ALLOW_ORIGINS"):
+        _build_settings(monkeypatch, CORS_ALLOW_ORIGINS='["unclosed')
 
 
 @pytest.mark.unit

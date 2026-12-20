@@ -1,5 +1,6 @@
 """Centralized, validated application configuration using pydantic-settings."""
 
+import json
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
@@ -19,6 +20,10 @@ _DEFAULT_TARGET_DRIVERS: tuple[str, ...] = (
     "RUS",
     "HAM",
     "LEC",
+)
+_DEFAULT_CORS_ALLOW_ORIGINS: tuple[str, ...] = (
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
 )
 
 
@@ -40,8 +45,9 @@ class Settings(BaseSettings):
     app_port: int = Field(default=8000, ge=1, le=65535)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     log_format: Literal["json", "console"] = "json"
+    cors_allow_origins: Annotated[tuple[str, ...], NoDecode] = _DEFAULT_CORS_ALLOW_ORIGINS
 
-    # Database (PostgreSQL + TimescaleDB) — no hardcoded credentials
+    # Database (PostgreSQL + TimescaleDB) - no hardcoded credentials
     database_url: SecretStr
     test_database_url: SecretStr | None = None
     db_pool_size: int = Field(default=5, ge=1, le=100)
@@ -50,7 +56,7 @@ class Settings(BaseSettings):
     db_ready_check_timeout_seconds: float = Field(default=2.0, gt=0.0, le=30.0)
     db_echo: bool = False
 
-    # OpenF1 Provider (Free Tier) — no hardcoded base URL
+    # OpenF1 Provider (Free Tier) - no hardcoded base URL
     openf1_base_url: AnyHttpUrl
     openf1_rate_limit_per_second: int = Field(default=3, ge=1, le=60)
     openf1_rate_limit_per_minute: int = Field(default=30, ge=1, le=600)
@@ -63,7 +69,7 @@ class Settings(BaseSettings):
     openf1_retry_max_delay_seconds: float = Field(default=30.0, gt=0.0)
     openf1_car_data_chunk_minutes: int = Field(default=15, ge=1, le=180)
 
-    # Ingestion Defaults (V1 — 2026 Abu Dhabi GP, Top 4 Teams / 8 Drivers)
+    # Ingestion Defaults (V1 - 2026 Abu Dhabi GP, Top 4 Teams / 8 Drivers)
     default_season_year: int = Field(default=2026, ge=2023, le=2100)
     default_country_name: str = "United Arab Emirates"
     default_session_name: str = "Race"
@@ -102,6 +108,45 @@ class Settings(BaseSettings):
             msg = "Database URL must use the 'postgresql+asyncpg://' scheme."
             raise ValueError(msg)
         return value
+
+    @field_validator("cors_allow_origins", mode="before")
+    @classmethod
+    def _parse_cors_allow_origins(cls, value: object) -> object:
+        raw_items: list[str]
+        if isinstance(value, str):
+            stripped = value.strip()
+            if not stripped:
+                return ()
+            if stripped.startswith("["):
+                try:
+                    parsed = json.loads(stripped)
+                except json.JSONDecodeError as exc:
+                    msg = "CORS_ALLOW_ORIGINS JSON value must be a valid list of origin strings."
+                    raise ValueError(msg) from exc
+                if not isinstance(parsed, list) or not all(
+                    isinstance(item, str) for item in parsed
+                ):
+                    msg = "CORS_ALLOW_ORIGINS JSON value must be a list of strings."
+                    raise ValueError(msg)
+                raw_items = [item.strip() for item in parsed if item.strip()]
+            else:
+                raw_items = [part.strip() for part in stripped.split(",") if part.strip()]
+        elif isinstance(value, (list, tuple)):
+            raw_items = [str(part).strip() for part in value if str(part).strip()]
+        else:
+            return value
+
+        normalized: list[str] = []
+        for origin in raw_items:
+            cleaned = origin.rstrip("/")
+            if not cleaned.startswith(("http://", "https://")):
+                msg = (
+                    "Each origin in CORS_ALLOW_ORIGINS must start with 'http://' or 'https://' "
+                    f"(got {origin!r})."
+                )
+                raise ValueError(msg)
+            normalized.append(cleaned)
+        return tuple(dict.fromkeys(normalized))
 
     @field_validator("default_target_drivers", mode="before")
     @classmethod

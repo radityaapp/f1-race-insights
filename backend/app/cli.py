@@ -1,4 +1,4 @@
-"""Lightweight stdlib CLI composition root (`python -m app.cli ingest|debrief`)."""
+"""Lightweight stdlib CLI composition root (`python -m app.cli ingest|debrief|export-openapi`)."""
 
 import argparse
 import asyncio
@@ -16,6 +16,7 @@ from app.domain.models import AnalyticsConfig
 from app.infrastructure.db.repositories import PostgresRaceRepository
 from app.infrastructure.db.session import create_async_engine_from_settings, create_session_factory
 from app.infrastructure.providers.openf1_client import OpenF1Client
+from app.main import export_openapi_schema
 from app.services.debrief_service import DebriefService, render_debrief_markdown
 from app.services.ingestion_service import IngestionRequest, IngestionService
 
@@ -143,6 +144,19 @@ def build_parser() -> argparse.ArgumentParser:
         type=float,
         default=DEFAULT_YAS_MARINA_DISTANCE_M,
         help="Circuit reference lap distance in meters (default: 5281.0).",
+    )
+
+    openapi_parser = subparsers.add_parser(
+        "export-openapi",
+        help="Export the FastAPI OpenAPI schema JSON deterministically without DB connectivity.",
+    )
+    openapi_parser.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help=(
+            "Target JSON file path (e.g. ../frontend/openapi.json). Prints to stdout if omitted."
+        ),
     )
 
     return parser
@@ -293,6 +307,17 @@ async def _run_debrief(args: argparse.Namespace) -> int:
         await engine.dispose()
 
 
+def _run_export_openapi(args: argparse.Namespace) -> int:
+    schema = export_openapi_schema()
+    rendered = json.dumps(schema, indent=2, sort_keys=True, allow_nan=False) + "\n"
+    output_path: Path | None = args.output
+    if output_path is not None:
+        _write_output_file(output_path, rendered)
+    else:
+        sys.stdout.write(rendered)
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """CLI entrypoint returning a POSIX exit code."""
     parser = build_parser()
@@ -301,6 +326,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return asyncio.run(_run_ingest(args))
     if args.command == "debrief":
         return asyncio.run(_run_debrief(args))
+    if args.command == "export-openapi":
+        return _run_export_openapi(args)
     return 2
 
 
