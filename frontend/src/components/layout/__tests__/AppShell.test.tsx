@@ -7,6 +7,22 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "@/App";
 import fixture from "@/test/fixtures/abuDhabi2026.json";
 
+vi.mock("echarts", () => {
+  const mockChart = {
+    group: "",
+    setOption: vi.fn(),
+    resize: vi.fn(),
+    dispose: vi.fn(),
+    showLoading: vi.fn(),
+    hideLoading: vi.fn(),
+    isDisposed: vi.fn(() => false),
+  };
+  return {
+    init: vi.fn(() => mockChart),
+    connect: vi.fn(),
+  };
+});
+
 function mockJsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -46,6 +62,12 @@ describe("AppShell navigation and operational status", () => {
       if (url.includes("/api/v1/sessions/11436/pace")) {
         return mockJsonResponse(fixture.sessionPace);
       }
+      if (url.includes("/api/v1/sessions/11436/anomalies")) {
+        return mockJsonResponse(fixture.sessionAnomalies);
+      }
+      if (url.includes("/api/v1/sessions/11436/race-control")) {
+        return mockJsonResponse(fixture.raceControl);
+      }
       if (url.includes("/api/v1/sessions/11436")) {
         return mockJsonResponse(fixture.sessionDetail);
       }
@@ -64,12 +86,12 @@ describe("AppShell navigation and operational status", () => {
     expect(screen.getByText("f1-race-insights")).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Select race session" })).toBeInTheDocument();
 
-    // Navigate to Pace & Anomalies placeholder
+    // Navigate to live Pace & Anomalies workbench
     await user.click(screen.getByRole("link", { name: "Pace & Anomalies" }));
-    expect(
-      screen.getByText("Pace & Context-Gating Explorer + Anomaly Inspector"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Milestone 6")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("Pace, Strategy & Context-Gating Explorer")).toBeInTheDocument();
+    });
+    expect(screen.getByText("Context-Gating Efficiency")).toBeInTheDocument();
 
     // Navigate to Telemetry placeholder
     await user.click(screen.getByRole("link", { name: "Telemetry" }));
