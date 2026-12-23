@@ -16,5 +16,11 @@ export default defineConfig({
     css: true,
     clearMocks: true,
     restoreMocks: true,
+    pool: "forks",
+    poolOptions: {
+      forks: {
+        maxForks: 2,
+      },
+    },
   },
 });

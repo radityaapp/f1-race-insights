@@ -3,16 +3,22 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ApiError,
   fetchHealth,
+  fetchIngestionRun,
   fetchReady,
   fetchSessionAnomalies,
+  fetchSessionDebriefJson,
+  fetchSessionDebriefMarkdown,
   fetchSessionDetail,
   fetchSessionLaps,
   fetchSessionRaceControl,
   fetchSessions,
   fetchTelemetryCompare,
+  triggerSessionIngestion,
 } from "@/api/client";
-import { shouldRetryApiQuery } from "@/api/queries";
+import { isTerminalIngestionStatus, shouldRetryApiQuery } from "@/api/queries";
 import fixture from "@/test/fixtures/abuDhabi2026.json";
+import debriefFixture from "@/test/fixtures/debriefAbuDhabi2026.json";
+import ingestionFixture from "@/test/fixtures/ingestionRunFixtures.json";
 import telemetryFixture from "@/test/fixtures/telemetryCompareAbuDhabi2026.json";
 
 function mockJsonResponse(
@@ -104,6 +110,42 @@ describe("Typed API client", () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
       "/api/v1/sessions/11436/telemetry/compare?driver_a=3&lap_a=10&driver_b=1&lap_b=10&num_points=500",
     );
+  });
+
+  it("fetches debrief JSON/Markdown and triggers/polls async ingestion runs", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(mockJsonResponse(debriefFixture.debriefJson))
+      .mockResolvedValueOnce(
+        new Response(debriefFixture.debriefMarkdown, {
+          status: 200,
+          headers: { "content-type": "text/markdown; charset=utf-8" },
+        }),
+      )
+      .mockResolvedValueOnce(mockJsonResponse(ingestionFixture.accepted202, 202))
+      .mockResolvedValueOnce(mockJsonResponse(ingestionFixture.runSucceeded, 200));
+
+    const debriefJson = await fetchSessionDebriefJson(11436);
+    expect(debriefJson.session.session_key).toBe(11436);
+
+    const debriefMd = await fetchSessionDebriefMarkdown(11436);
+    expect(debriefMd).toContain("# Race Debrief Draft");
+
+    const accepted = await triggerSessionIngestion({
+      session_key: 11436,
+      include_car_data: true,
+    });
+    expect(accepted.status).toBe("queued");
+
+    const run = await fetchIngestionRun(accepted.run_id);
+    expect(run.status).toBe("succeeded");
+    expect(run.row_counts.car_data).toBe(181240);
+
+    expect(isTerminalIngestionStatus("queued")).toBe(false);
+    expect(isTerminalIngestionStatus("running")).toBe(false);
+    expect(isTerminalIngestionStatus("succeeded")).toBe(true);
+    expect(isTerminalIngestionStatus("failed")).toBe(true);
+    expect(String(fetchMock.mock.calls[2]?.[0])).toContain("/api/v1/ingest/sessions");
   });
 
   it("accepts 503 not_ready response from /ready without throwing", async () => {

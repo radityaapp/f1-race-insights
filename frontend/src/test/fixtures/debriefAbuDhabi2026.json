@@ -1,0 +1,287 @@
+{
+  "debriefJson": {
+    "session": {
+      "session_key": 11436,
+      "meeting_key": 1302,
+      "session_name": "Race",
+      "session_type": "Race",
+      "date_start": "2026-12-06T13:00:00Z",
+      "date_end": "2026-12-06T15:00:00Z",
+      "gmt_offset": "04:00:00",
+      "circuit_key": 70,
+      "circuit_short_name": "Yas Marina Circuit",
+      "country_code": "UAE",
+      "country_name": "United Arab Emirates",
+      "location": "Yas Marina",
+      "year": 2026,
+      "total_laps": 58
+    },
+    "total_race_laps": 58,
+    "config": {
+      "fuel_effect_s_per_kg": 0.03,
+      "fuel_burn_kg_per_lap": 1.65,
+      "ewma_alpha": 0.3,
+      "zscore_window": 6,
+      "min_window_samples": 4,
+      "z_threshold": 2.0
+    },
+    "gating_summary": {
+      "naive_anomaly_count": 41,
+      "gated_anomaly_count": 50,
+      "suppressed_count": 20
+    },
+    "weather_summary": {
+      "sample_count": 151,
+      "air_temp_min_c": 25.4,
+      "air_temp_max_c": 26.8,
+      "air_temp_mean_c": 26.1,
+      "track_temp_min_c": 28.3,
+      "track_temp_max_c": 32.8,
+      "track_temp_mean_c": 30.3,
+      "humidity_mean_pct": 67.6,
+      "wind_speed_mean_ms": 1.5,
+      "rainfall_detected": false
+    },
+    "drivers": [
+      {
+        "driver": {
+          "driver_number": 3,
+          "name_acronym": "VER",
+          "full_name": "Max VERSTAPPEN",
+          "broadcast_name": "M VERSTAPPEN",
+          "team_name": "Red Bull Racing",
+          "team_colour": "4781D7",
+          "country_code": null,
+          "is_tracked": true
+        },
+        "completed_laps": 58,
+        "clean_laps": 49,
+        "gated_laps": 9,
+        "is_likely_dnf": false,
+        "best_raw_lap_s": 87.335,
+        "best_fuel_corrected_s": 86.246,
+        "mean_fuel_corrected_s": 87.718,
+        "gating_summary": {
+          "naive_anomaly_count": 6,
+          "gated_anomaly_count": 7,
+          "suppressed_count": 3
+        },
+        "stints": [
+          {
+            "stint_number": 1,
+            "compound": "SOFT",
+            "lap_start": 1,
+            "lap_end": 14,
+            "tyre_age_at_start": 3,
+            "total_laps": 14,
+            "clean_laps": 11,
+            "mean_fuel_corrected_s": 87.224,
+            "median_fuel_corrected_s": 87.178,
+            "best_fuel_corrected_s": 86.498,
+            "degradation_slope_s_per_lap": 0.1486,
+            "anomaly_count": 1
+          },
+          {
+            "stint_number": 2,
+            "compound": "MEDIUM",
+            "lap_start": 15,
+            "lap_end": 34,
+            "tyre_age_at_start": 0,
+            "total_laps": 20,
+            "clean_laps": 18,
+            "mean_fuel_corrected_s": 88.132,
+            "median_fuel_corrected_s": 88.04,
+            "best_fuel_corrected_s": 86.757,
+            "degradation_slope_s_per_lap": 0.1621,
+            "anomaly_count": 3
+          },
+          {
+            "stint_number": 3,
+            "compound": "SOFT",
+            "lap_start": 35,
+            "lap_end": 58,
+            "tyre_age_at_start": 0,
+            "total_laps": 24,
+            "clean_laps": 20,
+            "mean_fuel_corrected_s": 87.617,
+            "median_fuel_corrected_s": 87.787,
+            "best_fuel_corrected_s": 86.246,
+            "degradation_slope_s_per_lap": 0.0997,
+            "anomaly_count": 3
+          }
+        ],
+        "warnings": []
+      },
+      {
+        "driver": {
+          "driver_number": 1,
+          "name_acronym": "NOR",
+          "full_name": "Lando NORRIS",
+          "broadcast_name": "L NORRIS",
+          "team_name": "McLaren",
+          "team_colour": "F47600",
+          "country_code": null,
+          "is_tracked": true
+        },
+        "completed_laps": 58,
+        "clean_laps": 51,
+        "gated_laps": 7,
+        "is_likely_dnf": false,
+        "best_raw_lap_s": 87.949,
+        "best_fuel_corrected_s": 86.712,
+        "mean_fuel_corrected_s": 88.151,
+        "gating_summary": {
+          "naive_anomaly_count": 6,
+          "gated_anomaly_count": 8,
+          "suppressed_count": 2
+        },
+        "stints": [
+          {
+            "stint_number": 1,
+            "compound": "SOFT",
+            "lap_start": 1,
+            "lap_end": 31,
+            "tyre_age_at_start": 3,
+            "total_laps": 31,
+            "clean_laps": 28,
+            "mean_fuel_corrected_s": 88.036,
+            "median_fuel_corrected_s": 88.234,
+            "best_fuel_corrected_s": 86.808,
+            "degradation_slope_s_per_lap": 0.0688,
+            "anomaly_count": 6
+          },
+          {
+            "stint_number": 2,
+            "compound": "MEDIUM",
+            "lap_start": 32,
+            "lap_end": 58,
+            "tyre_age_at_start": 0,
+            "total_laps": 27,
+            "clean_laps": 23,
+            "mean_fuel_corrected_s": 88.291,
+            "median_fuel_corrected_s": 88.097,
+            "best_fuel_corrected_s": 86.712,
+            "degradation_slope_s_per_lap": 0.1326,
+            "anomaly_count": 2
+          }
+        ],
+        "warnings": []
+      }
+    ],
+    "top_anomalies": [
+      {
+        "driver_number": 44,
+        "name_acronym": "HAM",
+        "team_name": "Ferrari",
+        "lap_number": 51,
+        "stint_number": 3,
+        "compound": "SOFT",
+        "raw_lap_duration_s": 90.211,
+        "fuel_corrected_s": 89.865,
+        "ewma_s": 88.36,
+        "ewma_residual_s": 2.149,
+        "z_score": 19.3,
+        "direction": "SLOW",
+        "date_start": "2026-12-06T14:19:38Z",
+        "nearest_weather": {
+          "recorded_at": "2026-12-06T14:19:08Z",
+          "air_temperature_c": 25.5,
+          "track_temperature_c": 28.7,
+          "humidity_pct": 69.5,
+          "wind_speed_ms": 1.2,
+          "rainfall": 0
+        }
+      },
+      {
+        "driver_number": 63,
+        "name_acronym": "RUS",
+        "team_name": "Mercedes",
+        "lap_number": 16,
+        "stint_number": 1,
+        "compound": "SOFT",
+        "raw_lap_duration_s": 89.574,
+        "fuel_corrected_s": 87.495,
+        "ewma_s": 87.729,
+        "ewma_residual_s": -0.334,
+        "z_score": -5.51,
+        "direction": "FAST",
+        "date_start": "2026-12-06T13:27:42Z",
+        "nearest_weather": {
+          "recorded_at": "2026-12-06T13:27:08Z",
+          "air_temperature_c": 26.1,
+          "track_temperature_c": 30.1,
+          "humidity_pct": 67.8,
+          "wind_speed_ms": 1.6,
+          "rainfall": 0
+        }
+      }
+    ],
+    "key_incidents": [
+      {
+        "recorded_at": "2026-12-06T13:05:28Z",
+        "lap_number": 2,
+        "category": "SafetyCar",
+        "flag": null,
+        "scope": null,
+        "sector": null,
+        "driver_number": null,
+        "driver_acronym": null,
+        "message": "VSC DEPLOYED"
+      },
+      {
+        "recorded_at": "2026-12-06T14:00:43Z",
+        "lap_number": 38,
+        "category": "SafetyCar",
+        "flag": null,
+        "scope": null,
+        "sector": null,
+        "driver_number": null,
+        "driver_acronym": null,
+        "message": "VSC DEPLOYED"
+      }
+    ],
+    "telemetry_highlight": {
+      "driver_a": {
+        "driver_number": 3,
+        "name_acronym": "VER",
+        "full_name": "Max VERSTAPPEN",
+        "broadcast_name": "M VERSTAPPEN",
+        "team_name": "Red Bull Racing",
+        "team_colour": "4781D7",
+        "country_code": null,
+        "is_tracked": true
+      },
+      "lap_a": 10,
+      "driver_b": {
+        "driver_number": 1,
+        "name_acronym": "NOR",
+        "full_name": "Lando NORRIS",
+        "broadcast_name": "L NORRIS",
+        "team_name": "McLaren",
+        "team_colour": "F47600",
+        "country_code": null,
+        "is_tracked": true
+      },
+      "lap_b": 10,
+      "normalization_mode": "sector_anchored",
+      "reference_distance_m": 5281.0,
+      "raw_integrated_distance_a_m": 5195.49,
+      "raw_integrated_distance_b_m": 5191.15,
+      "sample_count_a": 329,
+      "sample_count_b": 333,
+      "point_count": 500,
+      "delta_start_s": 0.058,
+      "delta_mid_s": -0.3537,
+      "delta_end_s": 0.298,
+      "delta_min_s": -0.4181,
+      "delta_max_s": 0.5392,
+      "max_speed_a_kmh": 315.8,
+      "max_speed_b_kmh": 327.0,
+      "warnings": []
+    },
+    "dnf_or_incomplete_drivers": [],
+    "warnings": ["WEATHER_SENSOR_DROPOUT_FILTERED"],
+    "manual_notes_workflow": "V1 workflow: write and edit your personal race-engineering commentary directly in this Git-versioned Markdown file."
+  },
+  "debriefMarkdown": "# Race Debrief Draft: 2026 United Arab Emirates (Race)\n\n## Session Metadata & Analytics Configuration\n\n| Field | Value |\n| --- | --- |\n| Session Key | `11436` |\n| Circuit | Yas Marina Circuit |\n| Total Race Laps | 58 |\n\n## 3. Context-Gating Efficiency & Top Pace Anomalies\n\n- Naive: 41 | Suppressed: 20 | Gated: 50\n"
+}
