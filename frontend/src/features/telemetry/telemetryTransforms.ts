@@ -1,0 +1,991 @@
+import type { EChartsCoreOption } from "echarts";
+
+import type {
+  DriverInfo,
+  DriverPace,
+  EvaluatedLap,
+  TelemetryAlignedPoint,
+  TelemetryCompareResponse,
+} from "@/api/client";
+import { escapeHtml, toFiniteNumber } from "@/features/pace/paceTransforms";
+import { PIT_WALL_CHART_DEFAULTS, normalizeTeamColor } from "@/lib/f1Theme";
+import {
+  formatDistanceM,
+  formatPercent,
+  formatSignedDelta,
+  formatSpeedKph,
+  isFiniteNumber,
+} from "@/lib/utils";
+
+export const TELEMETRY_SYNC_GROUP = "telemetry-workbench-sync";
+
+export interface TelemetryKpiSummary {
+  readonly deltaStartS: number | null;
+  readonly deltaMidS: number | null;
+  readonly deltaEndS: number | null;
+  readonly minDeltaS: number | null;
+  readonly minDeltaDistanceM: number | null;
+  readonly maxDeltaS: number | null;
+  readonly maxDeltaDistanceM: number | null;
+  readonly peakSpeedAKph: number | null;
+  readonly peakSpeedADistanceM: number | null;
+  readonly peakSpeedBKph: number | null;
+  readonly peakSpeedBDistanceM: number | null;
+  readonly fullThrottlePctA: number | null;
+  readonly fullThrottlePctB: number | null;
+  readonly brakingPctA: number | null;
+  readonly brakingPctB: number | null;
+  readonly allDrsNull: boolean;
+  readonly distanceDiscrepancyAPct: number | null;
+  readonly distanceDiscrepancyBPct: number | null;
+}
+
+export interface SectorBoundaryMarker {
+  readonly label: string;
+  readonly distanceM: number;
+}
+
+export interface TelemetryTraceStyles {
+  readonly labelA: string;
+  readonly labelB: string;
+  readonly colorA: string;
+  readonly colorB: string;
+  readonly lineTypeA: "solid";
+  readonly lineTypeB: "solid" | "dashed";
+  readonly isSelfComparison: boolean;
+  readonly isTeammateComparison: boolean;
+}
+
+export interface TelemetryPanelOptions {
+  readonly deltaOption: EChartsCoreOption;
+  readonly speedOption: EChartsCoreOption;
+  readonly throttleOption: EChartsCoreOption;
+  readonly brakeOption: EChartsCoreOption;
+  readonly gearOption: EChartsCoreOption;
+}
+
+export interface ResolvedTelemetrySelection {
+  readonly driverA: number;
+  readonly lapA: number;
+  readonly driverB: number;
+  readonly lapB: number;
+}
+
+const SHARED_GRID = {
+  left: 64,
+  right: 24,
+  top: 30,
+  bottom: 24,
+} as const;
+
+const GEAR_GRID_WITH_SLIDER = {
+  left: 64,
+  right: 24,
+  top: 30,
+  bottom: 62,
+} as const;
+
+/**
+ * Determine clean visual trace colors and dash patterns for Driver A vs Driver B.
+ * Differentiates self-comparisons (e.g. HAM L51 vs HAM L50) and teammates sharing a team hex.
+ */
+export function resolveTelemetryTraceStyles(
+  driverA: DriverInfo,
+  lapA: number,
+  driverB: DriverInfo,
+  lapB: number,
+): TelemetryTraceStyles {
+  const colorA = normalizeTeamColor(driverA.team_colour);
+  const rawColorB = normalizeTeamColor(driverB.team_colour);
+  const isSelfComparison = driverA.driver_number === driverB.driver_number;
+  const isTeammateComparison = !isSelfComparison && colorA === rawColorB;
+
+  let colorB = rawColorB;
+  if (isSelfComparison) {
+    // Use high-contrast sky cyan or warm amber for self-comparison baseline trace.
+    colorB =
+      colorA === "#38BDF8" || colorA === "#00D7B6" || colorA === "#4781D7" ? "#F59E0B" : "#38BDF8";
+  }
+
+  return {
+    labelA: `${driverA.name_acronym} L${lapA}`,
+    labelB: `${driverB.name_acronym} L${lapB}`,
+    colorA,
+    colorB,
+    lineTypeA: "solid",
+    lineTypeB: isSelfComparison || isTeammateComparison ? "dashed" : "solid",
+    isSelfComparison,
+    isTeammateComparison,
+  };
+}
+
+/**
+ * Compute deterministic pit-wall telemetry summary KPIs from aligned comparison points.
+ */
+export function computeTelemetrySummary(comparison: TelemetryCompareResponse): TelemetryKpiSummary {
+  const points = comparison.points;
+  const refDist = comparison.reference_distance_m;
+
+  const distanceDiscrepancyAPct =
+    isFiniteNumber(refDist) && refDist > 0 && isFiniteNumber(comparison.raw_integrated_distance_a_m)
+      ? (Math.abs(comparison.raw_integrated_distance_a_m - refDist) / refDist) * 100
+      : null;
+  const distanceDiscrepancyBPct =
+    isFiniteNumber(refDist) && refDist > 0 && isFiniteNumber(comparison.raw_integrated_distance_b_m)
+      ? (Math.abs(comparison.raw_integrated_distance_b_m - refDist) / refDist) * 100
+      : null;
+
+  if (points.length === 0) {
+    return {
+      deltaStartS: null,
+      deltaMidS: null,
+      deltaEndS: null,
+      minDeltaS: null,
+      minDeltaDistanceM: null,
+      maxDeltaS: null,
+      maxDeltaDistanceM: null,
+      peakSpeedAKph: null,
+      peakSpeedADistanceM: null,
+      peakSpeedBKph: null,
+      peakSpeedBDistanceM: null,
+      fullThrottlePctA: null,
+      fullThrottlePctB: null,
+      brakingPctA: null,
+      brakingPctB: null,
+      allDrsNull: true,
+      distanceDiscrepancyAPct,
+      distanceDiscrepancyBPct,
+    };
+  }
+
+  const first = points[0];
+  const mid = points[Math.floor(points.length / 2)];
+  const last = points[points.length - 1];
+
+  let minDeltaS: number | null = null;
+  let minDeltaDistanceM: number | null = null;
+  let maxDeltaS: number | null = null;
+  let maxDeltaDistanceM: number | null = null;
+
+  let peakSpeedAKph: number | null = null;
+  let peakSpeedADistanceM: number | null = null;
+  let peakSpeedBKph: number | null = null;
+  let peakSpeedBDistanceM: number | null = null;
+
+  let throttleValidA = 0;
+  let fullThrottleA = 0;
+  let throttleValidB = 0;
+  let fullThrottleB = 0;
+
+  let brakeValidA = 0;
+  let brakingA = 0;
+  let brakeValidB = 0;
+  let brakingB = 0;
+
+  let allDrsNull = true;
+
+  for (const pt of points) {
+    const dist = toFiniteNumber(pt.distance_m);
+    const delta = toFiniteNumber(pt.delta_s);
+    if (delta !== null && dist !== null) {
+      if (minDeltaS === null || delta < minDeltaS) {
+        minDeltaS = delta;
+        minDeltaDistanceM = dist;
+      }
+      if (maxDeltaS === null || delta > maxDeltaS) {
+        maxDeltaS = delta;
+        maxDeltaDistanceM = dist;
+      }
+    }
+
+    const spdA = toFiniteNumber(pt.speed_a);
+    if (spdA !== null && dist !== null && (peakSpeedAKph === null || spdA > peakSpeedAKph)) {
+      peakSpeedAKph = spdA;
+      peakSpeedADistanceM = dist;
+    }
+
+    const spdB = toFiniteNumber(pt.speed_b);
+    if (spdB !== null && dist !== null && (peakSpeedBKph === null || spdB > peakSpeedBKph)) {
+      peakSpeedBKph = spdB;
+      peakSpeedBDistanceM = dist;
+    }
+
+    const thrA = toFiniteNumber(pt.throttle_a);
+    if (thrA !== null) {
+      throttleValidA += 1;
+      if (thrA >= 98) {
+        fullThrottleA += 1;
+      }
+    }
+    const thrB = toFiniteNumber(pt.throttle_b);
+    if (thrB !== null) {
+      throttleValidB += 1;
+      if (thrB >= 98) {
+        fullThrottleB += 1;
+      }
+    }
+
+    const brkA = toFiniteNumber(pt.brake_a);
+    if (brkA !== null) {
+      brakeValidA += 1;
+      if (brkA > 0) {
+        brakingA += 1;
+      }
+    }
+    const brkB = toFiniteNumber(pt.brake_b);
+    if (brkB !== null) {
+      brakeValidB += 1;
+      if (brkB > 0) {
+        brakingB += 1;
+      }
+    }
+
+    if (pt.drs_a !== null || pt.drs_b !== null) {
+      allDrsNull = false;
+    }
+  }
+
+  return {
+    deltaStartS: toFiniteNumber(first?.delta_s),
+    deltaMidS: toFiniteNumber(mid?.delta_s),
+    deltaEndS: toFiniteNumber(last?.delta_s),
+    minDeltaS,
+    minDeltaDistanceM,
+    maxDeltaS,
+    maxDeltaDistanceM,
+    peakSpeedAKph,
+    peakSpeedADistanceM,
+    peakSpeedBKph,
+    peakSpeedBDistanceM,
+    fullThrottlePctA: throttleValidA > 0 ? (fullThrottleA / throttleValidA) * 100 : null,
+    fullThrottlePctB: throttleValidB > 0 ? (fullThrottleB / throttleValidB) * 100 : null,
+    brakingPctA: brakeValidA > 0 ? (brakingA / brakeValidA) * 100 : null,
+    brakingPctB: brakeValidB > 0 ? (brakingB / brakeValidB) * 100 : null,
+    allDrsNull,
+    distanceDiscrepancyAPct,
+    distanceDiscrepancyBPct,
+  };
+}
+
+function interpolateDistanceAtElapsedA(
+  points: readonly TelemetryAlignedPoint[],
+  targetElapsedS: number,
+): number | null {
+  if (points.length < 2 || !Number.isFinite(targetElapsedS) || targetElapsedS <= 0) {
+    return null;
+  }
+  for (let i = 1; i < points.length; i += 1) {
+    const prev = points[i - 1];
+    const curr = points[i];
+    if (!prev || !curr) {
+      continue;
+    }
+    const t0 = toFiniteNumber(prev.elapsed_time_a_s);
+    const t1 = toFiniteNumber(curr.elapsed_time_a_s);
+    const d0 = toFiniteNumber(prev.distance_m);
+    const d1 = toFiniteNumber(curr.distance_m);
+    if (t0 === null || t1 === null || d0 === null || d1 === null) {
+      continue;
+    }
+    if (t0 <= targetElapsedS && targetElapsedS <= t1) {
+      const span = t1 - t0;
+      const frac = span > 1e-9 ? (targetElapsedS - t0) / span : 0;
+      return d0 + frac * (d1 - d0);
+    }
+  }
+  return null;
+}
+
+/**
+ * Derive S1/S2 and S2/S3 distance boundaries from Driver A's sector split times when available.
+ * Returns an empty array cleanly when sector metadata is unavailable.
+ */
+export function computeSectorBoundaries(
+  points: readonly TelemetryAlignedPoint[],
+  referenceDistanceM: number,
+  lapAMetadata?: EvaluatedLap | null,
+): SectorBoundaryMarker[] {
+  if (!lapAMetadata || points.length < 2 || !isFiniteNumber(referenceDistanceM)) {
+    return [];
+  }
+  const s1 = toFiniteNumber(lapAMetadata.sector_1_s);
+  const s2 = toFiniteNumber(lapAMetadata.sector_2_s);
+  if (s1 === null || s2 === null || s1 <= 0 || s2 <= 0) {
+    return [];
+  }
+
+  const markers: SectorBoundaryMarker[] = [];
+  const d1 = interpolateDistanceAtElapsedA(points, s1);
+  if (d1 !== null && d1 > 0 && d1 < referenceDistanceM) {
+    markers.push({ label: "S1 / S2", distanceM: Math.round(d1) });
+  }
+  const d2 = interpolateDistanceAtElapsedA(points, s1 + s2);
+  if (d2 !== null && d2 > (d1 ?? 0) && d2 < referenceDistanceM) {
+    markers.push({ label: "S2 / S3", distanceM: Math.round(d2) });
+  }
+  return markers;
+}
+
+function buildSectorMarkLine(
+  boundaries: readonly SectorBoundaryMarker[],
+  extraData: Record<string, unknown>[] = [],
+): Record<string, unknown> | undefined {
+  const sectorLines: Record<string, unknown>[] = boundaries.map((b) => ({
+    xAxis: b.distanceM,
+    name: b.label,
+    lineStyle: { color: "#475569", type: "dashed", width: 1 },
+    label: {
+      formatter: b.label,
+      color: "#94A3B8",
+      fontSize: 10,
+      position: "insideEndTop",
+    },
+  }));
+
+  const combined = [...extraData, ...sectorLines];
+  if (combined.length === 0) {
+    return undefined;
+  }
+  return {
+    silent: true,
+    symbol: "none",
+    data: combined,
+  };
+}
+
+function renderDualChannelTooltip(
+  params: unknown,
+  config: {
+    readonly channelName: string;
+    readonly formatValue: (val: number | null) => string;
+    readonly showDiff?: boolean;
+    readonly formatDiff?: (diff: number) => string;
+  },
+): string {
+  const items = Array.isArray(params) ? params : [params];
+  let distanceM: number | null = null;
+  const rows: Array<{ name: string; color: string; val: number | null }> = [];
+
+  for (const raw of items) {
+    if (typeof raw !== "object" || raw === null) {
+      continue;
+    }
+    const entry = raw as {
+      seriesName?: string;
+      color?: string;
+      value?: [number, number | null];
+    };
+    const tuple = entry.value;
+    if (!Array.isArray(tuple) || tuple.length < 2) {
+      continue;
+    }
+    const dist = toFiniteNumber(tuple[0]);
+    const yVal = toFiniteNumber(tuple[1]);
+    if (distanceM === null && dist !== null) {
+      distanceM = dist;
+    }
+    rows.push({
+      name: String(entry.seriesName ?? ""),
+      color: String(entry.color ?? "#38BDF8"),
+      val: yVal,
+    });
+  }
+
+  if (rows.length === 0) {
+    return "";
+  }
+
+  const lines = rows.map(
+    (r) =>
+      `<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:3px;">` +
+      `<span style="color:#CBD5E1;"><span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${escapeHtml(r.color)};margin-right:6px;"></span>${escapeHtml(r.name)}</span>` +
+      `<b style="color:#F8FAFC;">${escapeHtml(config.formatValue(r.val))}</b>` +
+      `</div>`,
+  );
+
+  let diffHtml = "";
+  if (
+    config.showDiff &&
+    config.formatDiff &&
+    rows.length >= 2 &&
+    rows[0] !== undefined &&
+    rows[1] !== undefined &&
+    rows[0].val !== null &&
+    rows[1].val !== null
+  ) {
+    const diff = rows[1].val - rows[0].val;
+    diffHtml =
+      `<div style="margin-top:5px;padding-top:4px;border-top:1px solid #1E293B;display:flex;justify-content:space-between;gap:12px;color:#94A3B8;">` +
+      `<span>B - A</span>` +
+      `<b style="color:#38BDF8;">${escapeHtml(config.formatDiff(diff))}</b>` +
+      `</div>`;
+  }
+
+  return (
+    `<div style="min-width:185px;font-family:JetBrains Mono,ui-monospace,monospace;font-size:11px;font-variant-numeric:tabular-nums;">` +
+    `<div style="font-weight:700;color:#F8FAFC;">${escapeHtml(config.channelName)} @ ${escapeHtml(formatDistanceM(distanceM))}</div>` +
+    `${lines.join("")}` +
+    `${diffHtml}` +
+    `</div>`
+  );
+}
+
+function renderDeltaTooltip(params: unknown, labelA: string, labelB: string): string {
+  const items = Array.isArray(params) ? params : [params];
+  const first = items[0];
+  if (typeof first !== "object" || first === null) {
+    return "";
+  }
+  const entry = first as { value?: [number, number | null] };
+  const tuple = entry.value;
+  if (!Array.isArray(tuple) || tuple.length < 2) {
+    return "";
+  }
+  const dist = toFiniteNumber(tuple[0]);
+  const delta = toFiniteNumber(tuple[1]);
+  if (delta === null) {
+    return "";
+  }
+
+  const aheadText =
+    Math.abs(delta) < 0.0005
+      ? "Dead even"
+      : delta > 0
+        ? `${labelA} ahead by ${delta.toFixed(3)}s`
+        : `${labelB} ahead by ${Math.abs(delta).toFixed(3)}s`;
+  const deltaColor = delta >= 0 ? "#10B981" : "#F59E0B";
+
+  return (
+    `<div style="min-width:210px;font-family:JetBrains Mono,ui-monospace,monospace;font-size:11px;font-variant-numeric:tabular-nums;">` +
+    `<div style="font-weight:700;color:#F8FAFC;">Delta (B - A) @ ${escapeHtml(formatDistanceM(dist))}</div>` +
+    `<div style="margin-top:4px;font-size:13px;font-weight:700;color:${deltaColor};">${escapeHtml(formatSignedDelta(delta, 4))}</div>` +
+    `<div style="margin-top:2px;color:#CBD5E1;">${escapeHtml(aheadText)}</div>` +
+    `</div>`
+  );
+}
+
+function createDistanceXAxis(
+  maxDistanceM: number,
+  showAxisLabels: boolean,
+): Record<string, unknown> {
+  return {
+    type: "value",
+    min: 0,
+    max: Math.ceil(maxDistanceM),
+    name: showAxisLabels ? "Distance (m)" : undefined,
+    nameLocation: "middle",
+    nameGap: 22,
+    axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
+    axisTick: { show: showAxisLabels },
+    axisLabel: {
+      show: showAxisLabels,
+      color: PIT_WALL_CHART_DEFAULTS.axisLabelColor,
+      formatter: (value: number) => `${Math.round(value)}m`,
+    },
+    splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor, type: "dashed" } },
+  };
+}
+
+/**
+ * Build all 5 synchronized ECharts options (Delta, Speed, Throttle, Brake, Gear) aligned on
+ * normalized distance_m for use with EChartBox group synchronization.
+ */
+export function buildTelemetryPanelOptions(params: {
+  readonly comparison: TelemetryCompareResponse;
+  readonly sectorBoundaries: readonly SectorBoundaryMarker[];
+}): TelemetryPanelOptions {
+  const { comparison, sectorBoundaries } = params;
+  const styles = resolveTelemetryTraceStyles(
+    comparison.driver_a,
+    comparison.lap_a,
+    comparison.driver_b,
+    comparison.lap_b,
+  );
+  const maxDist = Math.max(
+    100,
+    toFiniteNumber(comparison.reference_distance_m) ?? 5281,
+    ...comparison.points.map((p) => toFiniteNumber(p.distance_m) ?? 0),
+  );
+
+  const deltaData: Array<[number, number | null]> = [];
+  const speedAData: Array<[number, number | null]> = [];
+  const speedBData: Array<[number, number | null]> = [];
+  const throttleAData: Array<[number, number | null]> = [];
+  const throttleBData: Array<[number, number | null]> = [];
+  const brakeAData: Array<[number, number | null]> = [];
+  const brakeBData: Array<[number, number | null]> = [];
+  const gearAData: Array<[number, number | null]> = [];
+  const gearBData: Array<[number, number | null]> = [];
+
+  let maxBrakeRaw = 0;
+
+  for (const pt of comparison.points) {
+    const d = toFiniteNumber(pt.distance_m);
+    if (d === null) {
+      continue;
+    }
+    deltaData.push([d, toFiniteNumber(pt.delta_s)]);
+    speedAData.push([d, toFiniteNumber(pt.speed_a)]);
+    speedBData.push([d, toFiniteNumber(pt.speed_b)]);
+    throttleAData.push([d, toFiniteNumber(pt.throttle_a)]);
+    throttleBData.push([d, toFiniteNumber(pt.throttle_b)]);
+
+    const brkA = toFiniteNumber(pt.brake_a);
+    const brkB = toFiniteNumber(pt.brake_b);
+    if (brkA !== null && brkA > maxBrakeRaw) maxBrakeRaw = brkA;
+    if (brkB !== null && brkB > maxBrakeRaw) maxBrakeRaw = brkB;
+    brakeAData.push([d, brkA]);
+    brakeBData.push([d, brkB]);
+
+    gearAData.push([d, toFiniteNumber(pt.n_gear_a)]);
+    gearBData.push([d, toFiniteNumber(pt.n_gear_b)]);
+  }
+
+  const brakeScaleMax = maxBrakeRaw <= 1 ? 1.1 : 105;
+  const brakeIsPercent = maxBrakeRaw > 1;
+
+  const sharedTooltipBase = {
+    trigger: "axis" as const,
+    axisPointer: {
+      type: "line" as const,
+      lineStyle: { color: "#64748B", type: "dashed" as const, width: 1 },
+    },
+    backgroundColor: PIT_WALL_CHART_DEFAULTS.tooltipBg,
+    borderColor: PIT_WALL_CHART_DEFAULTS.tooltipBorder,
+    borderWidth: 1,
+    textStyle: { color: "#F1F5F9" },
+  };
+
+  const sharedInsideZoom = [
+    {
+      type: "inside" as const,
+      xAxisIndex: 0,
+      filterMode: "none" as const,
+    },
+  ];
+
+  const deltaMarkLine = buildSectorMarkLine(sectorBoundaries, [
+    {
+      yAxis: 0,
+      name: "Zero",
+      lineStyle: { color: "#64748B", type: "solid", width: 1.2 },
+      label: { show: false },
+    },
+  ]);
+
+  const sectorMarkLine = buildSectorMarkLine(sectorBoundaries);
+
+  // 1. Delta Time Panel (delta_s = B - A)
+  const deltaOption: EChartsCoreOption = {
+    animation: false,
+    tooltip: {
+      ...sharedTooltipBase,
+      formatter: (p: unknown) => renderDeltaTooltip(p, styles.labelA, styles.labelB),
+    },
+    grid: SHARED_GRID,
+    xAxis: createDistanceXAxis(maxDist, false),
+    yAxis: {
+      type: "value",
+      name: "Delta (s)",
+      nameTextStyle: { color: "#94A3B8", fontSize: 11 },
+      axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
+      axisLabel: {
+        color: PIT_WALL_CHART_DEFAULTS.axisLabelColor,
+        formatter: (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(2)}s`,
+      },
+      splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor } },
+    },
+    visualMap: {
+      show: false,
+      dimension: 1,
+      pieces: [
+        { gte: 0, color: "#10B981" },
+        { lt: 0, color: "#F59E0B" },
+      ],
+    },
+    dataZoom: sharedInsideZoom,
+    series: [
+      {
+        name: `Delta (${styles.labelB} - ${styles.labelA})`,
+        type: "line",
+        showSymbol: false,
+        connectNulls: false,
+        lineStyle: { width: 2 },
+        areaStyle: { opacity: 0.16 },
+        markLine: deltaMarkLine,
+        data: deltaData,
+      },
+    ],
+  };
+
+  // 2. Speed Panel (km/h)
+  const speedOption: EChartsCoreOption = {
+    animation: false,
+    tooltip: {
+      ...sharedTooltipBase,
+      formatter: (p: unknown) =>
+        renderDualChannelTooltip(p, {
+          channelName: "Speed",
+          formatValue: formatSpeedKph,
+          showDiff: true,
+          formatDiff: (diff) => `${diff >= 0 ? "+" : ""}${diff.toFixed(1)} km/h`,
+        }),
+    },
+    legend: {
+      top: 2,
+      right: 24,
+      textStyle: { color: "#CBD5E1", fontSize: 11 },
+      data: [styles.labelA, styles.labelB],
+    },
+    grid: SHARED_GRID,
+    xAxis: createDistanceXAxis(maxDist, false),
+    yAxis: {
+      type: "value",
+      name: "Speed (km/h)",
+      nameTextStyle: { color: "#94A3B8", fontSize: 11 },
+      min: (val: { min: number }) => Math.max(0, Math.floor((val.min - 15) / 10) * 10),
+      max: (val: { max: number }) => Math.ceil((val.max + 15) / 10) * 10,
+      axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
+      axisLabel: { color: PIT_WALL_CHART_DEFAULTS.axisLabelColor },
+      splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor } },
+    },
+    dataZoom: sharedInsideZoom,
+    series: [
+      {
+        name: styles.labelA,
+        type: "line",
+        showSymbol: false,
+        connectNulls: false,
+        lineStyle: { width: 2, color: styles.colorA, type: styles.lineTypeA },
+        itemStyle: { color: styles.colorA },
+        markLine: sectorMarkLine,
+        data: speedAData,
+      },
+      {
+        name: styles.labelB,
+        type: "line",
+        showSymbol: false,
+        connectNulls: false,
+        lineStyle: { width: 2, color: styles.colorB, type: styles.lineTypeB },
+        itemStyle: { color: styles.colorB },
+        data: speedBData,
+      },
+    ],
+  };
+
+  // 3. Throttle Panel (%)
+  const throttleOption: EChartsCoreOption = {
+    animation: false,
+    tooltip: {
+      ...sharedTooltipBase,
+      formatter: (p: unknown) =>
+        renderDualChannelTooltip(p, {
+          channelName: "Throttle",
+          formatValue: (v) => formatPercent(v, 1),
+        }),
+    },
+    grid: SHARED_GRID,
+    xAxis: createDistanceXAxis(maxDist, false),
+    yAxis: {
+      type: "value",
+      name: "Throttle (%)",
+      nameTextStyle: { color: "#94A3B8", fontSize: 11 },
+      min: 0,
+      max: 105,
+      interval: 50,
+      axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
+      axisLabel: {
+        color: PIT_WALL_CHART_DEFAULTS.axisLabelColor,
+        formatter: (value: number) => (value <= 100 ? `${value}%` : ""),
+      },
+      splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor } },
+    },
+    dataZoom: sharedInsideZoom,
+    series: [
+      {
+        name: styles.labelA,
+        type: "line",
+        showSymbol: false,
+        connectNulls: false,
+        lineStyle: { width: 1.8, color: styles.colorA, type: styles.lineTypeA },
+        itemStyle: { color: styles.colorA },
+        markLine: sectorMarkLine,
+        data: throttleAData,
+      },
+      {
+        name: styles.labelB,
+        type: "line",
+        showSymbol: false,
+        connectNulls: false,
+        lineStyle: { width: 1.8, color: styles.colorB, type: styles.lineTypeB },
+        itemStyle: { color: styles.colorB },
+        data: throttleBData,
+      },
+    ],
+  };
+
+  // 4. Brake Panel (step: 'end' matching discrete backend resampling)
+  const brakeOption: EChartsCoreOption = {
+    animation: false,
+    tooltip: {
+      ...sharedTooltipBase,
+      formatter: (p: unknown) =>
+        renderDualChannelTooltip(p, {
+          channelName: "Brake",
+          formatValue: (v) =>
+            v === null ? "-" : brakeIsPercent ? `${Math.round(v)}%` : v > 0 ? "ON" : "OFF",
+        }),
+    },
+    grid: SHARED_GRID,
+    xAxis: createDistanceXAxis(maxDist, false),
+    yAxis: {
+      type: "value",
+      name: "Brake",
+      nameTextStyle: { color: "#94A3B8", fontSize: 11 },
+      min: 0,
+      max: brakeScaleMax,
+      interval: brakeIsPercent ? 50 : 1,
+      axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
+      axisLabel: {
+        color: PIT_WALL_CHART_DEFAULTS.axisLabelColor,
+        formatter: (value: number) => {
+          if (brakeIsPercent) {
+            return value <= 100 ? `${value}%` : "";
+          }
+          return value === 0 ? "OFF" : value === 1 ? "ON" : "";
+        },
+      },
+      splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor } },
+    },
+    dataZoom: sharedInsideZoom,
+    series: [
+      {
+        name: styles.labelA,
+        type: "line",
+        step: "end",
+        showSymbol: false,
+        connectNulls: false,
+        lineStyle: { width: 1.8, color: styles.colorA, type: styles.lineTypeA },
+        itemStyle: { color: styles.colorA },
+        areaStyle: { color: styles.colorA, opacity: 0.1 },
+        markLine: sectorMarkLine,
+        data: brakeAData,
+      },
+      {
+        name: styles.labelB,
+        type: "line",
+        step: "end",
+        showSymbol: false,
+        connectNulls: false,
+        lineStyle: { width: 1.8, color: styles.colorB, type: styles.lineTypeB },
+        itemStyle: { color: styles.colorB },
+        markLine: undefined,
+        data: brakeBData,
+      },
+    ],
+  };
+
+  // 5. Gear Panel (step: 'end', 1-8 + master horizontal distance slider)
+  const gearOption: EChartsCoreOption = {
+    animation: false,
+    tooltip: {
+      ...sharedTooltipBase,
+      formatter: (p: unknown) =>
+        renderDualChannelTooltip(p, {
+          channelName: "Gear",
+          formatValue: (v) => (v === null ? "-" : `G${Math.round(v)}`),
+        }),
+    },
+    grid: GEAR_GRID_WITH_SLIDER,
+    xAxis: createDistanceXAxis(maxDist, true),
+    yAxis: {
+      type: "value",
+      name: "Gear",
+      nameTextStyle: { color: "#94A3B8", fontSize: 11 },
+      min: 1,
+      max: 8,
+      interval: 1,
+      axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
+      axisLabel: { color: PIT_WALL_CHART_DEFAULTS.axisLabelColor },
+      splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor } },
+    },
+    dataZoom: [
+      {
+        type: "inside",
+        xAxisIndex: 0,
+        filterMode: "none",
+      },
+      {
+        type: "slider",
+        xAxisIndex: 0,
+        height: 20,
+        bottom: 6,
+        borderColor: "#243042",
+        backgroundColor: "#0D1118",
+        fillerColor: "rgba(56, 189, 248, 0.16)",
+        handleStyle: { color: "#38BDF8", borderColor: "#0EA5E9" },
+        textStyle: { color: "#94A3B8", fontSize: 10 },
+      },
+    ],
+    series: [
+      {
+        name: styles.labelA,
+        type: "line",
+        step: "end",
+        showSymbol: false,
+        connectNulls: false,
+        lineStyle: { width: 1.8, color: styles.colorA, type: styles.lineTypeA },
+        itemStyle: { color: styles.colorA },
+        markLine: sectorMarkLine,
+        data: gearAData,
+      },
+      {
+        name: styles.labelB,
+        type: "line",
+        step: "end",
+        showSymbol: false,
+        connectNulls: false,
+        lineStyle: { width: 1.8, color: styles.colorB, type: styles.lineTypeB },
+        itemStyle: { color: styles.colorB },
+        data: gearBData,
+      },
+    ],
+  };
+
+  return {
+    deltaOption,
+    speedOption,
+    throttleOption,
+    brakeOption,
+    gearOption,
+  };
+}
+
+/**
+ * Find the nearest preceding clean lap for a driver (ideal self-comparison baseline for an
+ * anomalous lap such as HAM L51 -> HAM L50), with safe fallbacks.
+ */
+export function findPreviousCleanLap(driverPace: DriverPace, targetLap: number): number {
+  const sortedLaps = [...driverPace.laps].sort((a, b) => a.lap_number - b.lap_number);
+  const precedingClean = sortedLaps.filter((l) => l.lap_number < targetLap && l.is_clean);
+  const nearestPrevClean = precedingClean[precedingClean.length - 1];
+  if (nearestPrevClean) {
+    return nearestPrevClean.lap_number;
+  }
+
+  const precedingAny = sortedLaps.filter((l) => l.lap_number < targetLap);
+  const nearestPrevAny = precedingAny[precedingAny.length - 1];
+  if (nearestPrevAny) {
+    return nearestPrevAny.lap_number;
+  }
+
+  const nextClean = sortedLaps.find((l) => l.lap_number > targetLap && l.is_clean);
+  if (nextClean) {
+    return nextClean.lap_number;
+  }
+
+  return targetLap > 1 ? targetLap - 1 : targetLap;
+}
+
+/**
+ * Resolve initial or deep-linked driver/lap selection cleanly from URL params and loaded session
+ * pace drivers.
+ */
+export function resolveTelemetrySelection(
+  drivers: readonly DriverPace[],
+  urlParams: {
+    readonly driverA: number | null;
+    readonly lapA: number | null;
+    readonly driverB: number | null;
+    readonly lapB: number | null;
+  },
+): ResolvedTelemetrySelection | null {
+  if (drivers.length === 0) {
+    return null;
+  }
+
+  const byNumber = new Map<number, DriverPace>();
+  for (const d of drivers) {
+    byNumber.set(d.driver.driver_number, d);
+  }
+
+  // Case 1: Full explicit URL parameters
+  if (
+    urlParams.driverA !== null &&
+    urlParams.lapA !== null &&
+    urlParams.driverB !== null &&
+    urlParams.lapB !== null
+  ) {
+    return {
+      driverA: urlParams.driverA,
+      lapA: urlParams.lapA,
+      driverB: urlParams.driverB,
+      lapB: urlParams.lapB,
+    };
+  }
+
+  // Case 2: Deep-link from Anomaly Inspector ("Inspect Lap" sets driverA + lapA only)
+  if (urlParams.driverA !== null && urlParams.lapA !== null) {
+    const matchedA = byNumber.get(urlParams.driverA);
+    const baselineLapB = matchedA
+      ? findPreviousCleanLap(matchedA, urlParams.lapA)
+      : Math.max(1, urlParams.lapA - 1);
+    return {
+      driverA: urlParams.driverA,
+      lapA: urlParams.lapA,
+      driverB: urlParams.driverB ?? urlParams.driverA,
+      lapB: urlParams.lapB ?? baselineLapB,
+    };
+  }
+
+  // Case 3: Direct visit with no URL params -> prefer VER L10 vs NOR L10 if present
+  const ver = drivers.find((d) => d.driver.name_acronym === "VER");
+  const nor = drivers.find((d) => d.driver.name_acronym === "NOR");
+  if (
+    ver &&
+    nor &&
+    ver.laps.some((l) => l.lap_number === 10) &&
+    nor.laps.some((l) => l.lap_number === 10)
+  ) {
+    return {
+      driverA: ver.driver.driver_number,
+      lapA: 10,
+      driverB: nor.driver.driver_number,
+      lapB: 10,
+    };
+  }
+
+  // Otherwise pick first two drivers on their first shared clean lap (or first available lap)
+  const firstDriver = drivers[0];
+  if (!firstDriver) {
+    return null;
+  }
+  const secondDriver = drivers[1] ?? firstDriver;
+
+  const firstCleanSet = new Set(
+    firstDriver.laps.filter((l) => l.is_clean).map((l) => l.lap_number),
+  );
+  const sharedCleanLap = secondDriver.laps.find(
+    (l) => l.is_clean && firstCleanSet.has(l.lap_number),
+  )?.lap_number;
+
+  const fallbackLapA =
+    sharedCleanLap ??
+    firstDriver.laps.find((l) => l.is_clean)?.lap_number ??
+    firstDriver.laps[0]?.lap_number ??
+    1;
+  const fallbackLapB =
+    sharedCleanLap ??
+    (secondDriver.driver.driver_number === firstDriver.driver.driver_number
+      ? findPreviousCleanLap(firstDriver, fallbackLapA)
+      : (secondDriver.laps.find((l) => l.is_clean)?.lap_number ??
+        secondDriver.laps[0]?.lap_number ??
+        fallbackLapA));
+
+  return {
+    driverA: firstDriver.driver.driver_number,
+    lapA: fallbackLapA,
+    driverB: secondDriver.driver.driver_number,
+    lapB: fallbackLapB,
+  };
+}
