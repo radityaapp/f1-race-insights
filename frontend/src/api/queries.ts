@@ -4,9 +4,16 @@ import {
   ApiError,
   fetchHealth,
   fetchReady,
+  fetchSessionAnomalies,
   fetchSessionDetail,
+  fetchSessionLaps,
   fetchSessionPace,
+  fetchSessionRaceControl,
   fetchSessions,
+  type RaceControlQueryParams,
+  type SessionAnomaliesQueryParams,
+  type SessionLapsQueryParams,
+  type SessionPaceQueryParams,
 } from "@/api/client";
 
 export const queryKeys = {
@@ -14,7 +21,57 @@ export const queryKeys = {
   ready: ["ops", "ready"] as const,
   sessions: (year?: number) => ["sessions", "list", { year: year ?? null }] as const,
   sessionDetail: (sessionKey: number) => ["sessions", "detail", sessionKey] as const,
-  sessionPace: (sessionKey: number) => ["sessions", "pace", sessionKey] as const,
+  sessionPace: (sessionKey: number, params?: SessionPaceQueryParams) =>
+    [
+      "sessions",
+      "pace",
+      sessionKey,
+      {
+        drivers: params?.drivers ?? null,
+        fuel_effect_s_per_kg: params?.fuel_effect_s_per_kg ?? null,
+        fuel_burn_kg_per_lap: params?.fuel_burn_kg_per_lap ?? null,
+        ewma_alpha: params?.ewma_alpha ?? null,
+        zscore_window: params?.zscore_window ?? null,
+        min_window_samples: params?.min_window_samples ?? null,
+        z_threshold: params?.z_threshold ?? null,
+      },
+    ] as const,
+  sessionLaps: (sessionKey: number, params?: SessionLapsQueryParams) =>
+    [
+      "sessions",
+      "laps",
+      sessionKey,
+      {
+        driver: params?.driver ?? null,
+        stint_number: params?.stint_number ?? null,
+        include_gated: params?.include_gated ?? true,
+      },
+    ] as const,
+  sessionAnomalies: (sessionKey: number, params?: SessionAnomaliesQueryParams) =>
+    [
+      "sessions",
+      "anomalies",
+      sessionKey,
+      {
+        drivers: params?.drivers ?? null,
+        z_threshold: params?.z_threshold ?? null,
+        zscore_window: params?.zscore_window ?? null,
+        min_window_samples: params?.min_window_samples ?? null,
+        direction: params?.direction ?? null,
+      },
+    ] as const,
+  sessionRaceControl: (sessionKey: number, params?: RaceControlQueryParams) =>
+    [
+      "sessions",
+      "race-control",
+      sessionKey,
+      {
+        category: params?.category ?? null,
+        flag: params?.flag ?? null,
+        lap_start: params?.lap_start ?? null,
+        lap_end: params?.lap_end ?? null,
+      },
+    ] as const,
 };
 
 export function shouldRetryApiQuery(failureCount: number, error: unknown): boolean {
@@ -88,15 +145,71 @@ export function useSessionDetail(sessionKey: number | null) {
   });
 }
 
-export function useSessionPace(sessionKey: number | null) {
+export function useSessionPace(sessionKey: number | null, params?: SessionPaceQueryParams) {
   return useQuery({
     queryKey:
-      sessionKey !== null ? queryKeys.sessionPace(sessionKey) : ["sessions", "pace", "none"],
+      sessionKey !== null
+        ? queryKeys.sessionPace(sessionKey, params)
+        : ["sessions", "pace", "none"],
     queryFn: ({ signal }) => {
       if (sessionKey === null) {
         throw new Error("Session key is required.");
       }
-      return fetchSessionPace(sessionKey, signal);
+      return fetchSessionPace(sessionKey, params, signal);
+    },
+    enabled: sessionKey !== null,
+    staleTime: 60_000,
+  });
+}
+
+export function useSessionLaps(sessionKey: number | null, params?: SessionLapsQueryParams) {
+  return useQuery({
+    queryKey:
+      sessionKey !== null
+        ? queryKeys.sessionLaps(sessionKey, params)
+        : ["sessions", "laps", "none"],
+    queryFn: ({ signal }) => {
+      if (sessionKey === null) {
+        throw new Error("Session key is required.");
+      }
+      return fetchSessionLaps(sessionKey, params, signal);
+    },
+    enabled: sessionKey !== null,
+    staleTime: 60_000,
+  });
+}
+
+export function useSessionAnomalies(
+  sessionKey: number | null,
+  params?: SessionAnomaliesQueryParams,
+) {
+  return useQuery({
+    queryKey:
+      sessionKey !== null
+        ? queryKeys.sessionAnomalies(sessionKey, params)
+        : ["sessions", "anomalies", "none"],
+    queryFn: ({ signal }) => {
+      if (sessionKey === null) {
+        throw new Error("Session key is required.");
+      }
+      return fetchSessionAnomalies(sessionKey, params, signal);
+    },
+    enabled: sessionKey !== null,
+    staleTime: 60_000,
+  });
+}
+
+export function useSessionRaceControl(sessionKey: number | null, params?: RaceControlQueryParams) {
+  return useQuery({
+    queryKey:
+      sessionKey !== null
+        ? queryKeys.sessionRaceControl(sessionKey, params)
+        : ["sessions", "race-control", "none"],
+    queryFn: ({ signal }) => {
+      if (sessionKey === null) {
+        throw new Error("Session key is required.");
+      }
+      return fetchSessionRaceControl(sessionKey, params, signal);
     },
     enabled: sessionKey !== null,
     staleTime: 60_000,

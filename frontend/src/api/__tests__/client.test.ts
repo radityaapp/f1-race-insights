@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, fetchHealth, fetchReady, fetchSessionDetail, fetchSessions } from "@/api/client";
+import {
+  ApiError,
+  fetchHealth,
+  fetchReady,
+  fetchSessionAnomalies,
+  fetchSessionDetail,
+  fetchSessionLaps,
+  fetchSessionRaceControl,
+  fetchSessions,
+} from "@/api/client";
 import { shouldRetryApiQuery } from "@/api/queries";
 import fixture from "@/test/fixtures/abuDhabi2026.json";
 
@@ -39,6 +48,39 @@ describe("Typed API client", () => {
 
     const secondCallUrl = String(fetchMock.mock.calls[1]?.[0]);
     expect(secondCallUrl).toContain("/api/v1/sessions?year=2026&limit=20&offset=0");
+  });
+
+  it("fetches /laps, /anomalies, and /race-control with typed query params", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        mockJsonResponse({
+          session_key: 11436,
+          total_race_laps: 58,
+          count: 0,
+          gating_summary: fixture.sessionPace.gating_summary,
+          laps: [],
+          warnings: [],
+        }),
+      )
+      .mockResolvedValueOnce(mockJsonResponse(fixture.sessionAnomalies))
+      .mockResolvedValueOnce(mockJsonResponse(fixture.raceControl));
+
+    await fetchSessionLaps(11436, { driver: "VER", include_gated: false });
+    const anomalies = await fetchSessionAnomalies(11436, { direction: "SLOW", z_threshold: 2.5 });
+    const rc = await fetchSessionRaceControl(11436, { category: "SafetyCar", lap_start: 1 });
+
+    expect(anomalies.count).toBe(4);
+    expect(rc.count).toBe(8);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
+      "/api/v1/sessions/11436/laps?driver=VER&include_gated=false",
+    );
+    expect(String(fetchMock.mock.calls[1]?.[0])).toContain(
+      "/api/v1/sessions/11436/anomalies?z_threshold=2.5&direction=SLOW",
+    );
+    expect(String(fetchMock.mock.calls[2]?.[0])).toContain(
+      "/api/v1/sessions/11436/race-control?category=SafetyCar&lap_start=1",
+    );
   });
 
   it("accepts 503 not_ready response from /ready without throwing", async () => {
