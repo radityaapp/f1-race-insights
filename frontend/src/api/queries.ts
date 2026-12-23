@@ -10,10 +10,12 @@ import {
   fetchSessionPace,
   fetchSessionRaceControl,
   fetchSessions,
+  fetchTelemetryCompare,
   type RaceControlQueryParams,
   type SessionAnomaliesQueryParams,
   type SessionLapsQueryParams,
   type SessionPaceQueryParams,
+  type TelemetryCompareQueryParams,
 } from "@/api/client";
 
 export const queryKeys = {
@@ -70,6 +72,20 @@ export const queryKeys = {
         flag: params?.flag ?? null,
         lap_start: params?.lap_start ?? null,
         lap_end: params?.lap_end ?? null,
+      },
+    ] as const,
+  telemetryCompare: (sessionKey: number, params: TelemetryCompareQueryParams) =>
+    [
+      "sessions",
+      "telemetry-compare",
+      sessionKey,
+      {
+        driver_a: String(params.driver_a),
+        lap_a: params.lap_a,
+        driver_b: String(params.driver_b),
+        lap_b: params.lap_b,
+        num_points: params.num_points ?? 500,
+        reference_distance_m: params.reference_distance_m ?? null,
       },
     ] as const,
 };
@@ -212,6 +228,26 @@ export function useSessionRaceControl(sessionKey: number | null, params?: RaceCo
       return fetchSessionRaceControl(sessionKey, params, signal);
     },
     enabled: sessionKey !== null,
+    staleTime: 60_000,
+  });
+}
+
+export function useTelemetryCompare(
+  sessionKey: number | null,
+  params: TelemetryCompareQueryParams | null,
+) {
+  return useQuery({
+    queryKey:
+      sessionKey !== null && params !== null
+        ? queryKeys.telemetryCompare(sessionKey, params)
+        : ["sessions", "telemetry-compare", "none"],
+    queryFn: ({ signal }) => {
+      if (sessionKey === null || params === null) {
+        throw new Error("Session key and lap comparison parameters are required.");
+      }
+      return fetchTelemetryCompare(sessionKey, params, signal);
+    },
+    enabled: sessionKey !== null && params !== null,
     staleTime: 60_000,
   });
 }
