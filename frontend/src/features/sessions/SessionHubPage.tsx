@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Calendar,
+  CloudDownload,
   CloudRain,
   Database,
   Flag,
@@ -22,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { IngestionDrawerContext } from "@/features/ingestion/ingestionDrawerStore";
 import { useSessionSelection } from "@/features/sessions/sessionContextStore";
 import { TYRE_COMPOUND_PALETTE, normalizeTeamColor } from "@/lib/f1Theme";
 import {
@@ -118,6 +120,7 @@ function sortDrivers(drivers: readonly DriverInfo[]): DriverInfo[] {
 }
 
 export function SessionHubPage() {
+  const ingestionDrawer = useContext(IngestionDrawerContext);
   const {
     sessions,
     selectedSessionKey,
@@ -189,10 +192,18 @@ export function SessionHubPage() {
             python -m app.cli ingest --year 2026 --country &quot;United Arab Emirates&quot;
             --session Race
           </pre>
-          <Button variant="secondary" size="sm" onClick={refetchSessions}>
-            <RefreshCw className="h-3.5 w-3.5" />
-            Refresh Sessions
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {ingestionDrawer ? (
+              <Button size="sm" onClick={ingestionDrawer.openDrawer}>
+                <CloudDownload className="h-3.5 w-3.5" />
+                Ingest Session
+              </Button>
+            ) : null}
+            <Button variant="secondary" size="sm" onClick={refetchSessions}>
+              <RefreshCw className="h-3.5 w-3.5" />
+              Refresh Sessions
+            </Button>
+          </div>
         </CardContent>
       </Card>
     );
