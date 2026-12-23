@@ -24,6 +24,9 @@ export type SessionCoverage = components["schemas"]["SessionCoverageDTO"];
 export type WeatherSummary = components["schemas"]["WeatherSummaryDTO"];
 export type WeatherSample = components["schemas"]["WeatherSampleDTO"];
 export type GatingSummary = components["schemas"]["GatingSummaryDTO"];
+export type NormalizationMode = components["schemas"]["NormalizationMode"];
+export type TelemetryAlignedPoint = components["schemas"]["TelemetryAlignedPointDTO"];
+export type TelemetryCompareResponse = components["schemas"]["TelemetryCompareResponse"];
 
 const DEFAULT_API_BASE_URL = "http://127.0.0.1:8000";
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -311,5 +314,32 @@ export async function fetchSessionRaceControl(
           lap_end: params.lap_end,
         }
       : undefined,
+  });
+}
+
+export interface TelemetryCompareQueryParams {
+  driver_a: string | number;
+  lap_a: number;
+  driver_b: string | number;
+  lap_b: number;
+  num_points?: number;
+  reference_distance_m?: number;
+}
+
+export async function fetchTelemetryCompare(
+  sessionKey: number,
+  params: TelemetryCompareQueryParams,
+  signal?: AbortSignal,
+): Promise<TelemetryCompareResponse> {
+  return requestJson<TelemetryCompareResponse>(`/api/v1/sessions/${sessionKey}/telemetry/compare`, {
+    signal,
+    query: {
+      driver_a: params.driver_a,
+      lap_a: params.lap_a,
+      driver_b: params.driver_b,
+      lap_b: params.lap_b,
+      num_points: params.num_points ?? 500,
+      reference_distance_m: params.reference_distance_m,
+    },
   });
 }

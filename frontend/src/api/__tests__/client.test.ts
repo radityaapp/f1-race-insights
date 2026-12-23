@@ -9,9 +9,11 @@ import {
   fetchSessionLaps,
   fetchSessionRaceControl,
   fetchSessions,
+  fetchTelemetryCompare,
 } from "@/api/client";
 import { shouldRetryApiQuery } from "@/api/queries";
 import fixture from "@/test/fixtures/abuDhabi2026.json";
+import telemetryFixture from "@/test/fixtures/telemetryCompareAbuDhabi2026.json";
 
 function mockJsonResponse(
   body: unknown,
@@ -80,6 +82,27 @@ describe("Typed API client", () => {
     );
     expect(String(fetchMock.mock.calls[2]?.[0])).toContain(
       "/api/v1/sessions/11436/race-control?category=SafetyCar&lap_start=1",
+    );
+  });
+
+  it("fetches /telemetry/compare with typed query params", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(mockJsonResponse(telemetryFixture));
+
+    const comp = await fetchTelemetryCompare(11436, {
+      driver_a: 3,
+      lap_a: 10,
+      driver_b: 1,
+      lap_b: 10,
+      num_points: 500,
+    });
+
+    expect(comp.normalization_mode).toBe("sector_anchored");
+    expect(comp.driver_a.name_acronym).toBe("VER");
+    expect(comp.driver_b.name_acronym).toBe("NOR");
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
+      "/api/v1/sessions/11436/telemetry/compare?driver_a=3&lap_a=10&driver_b=1&lap_b=10&num_points=500",
     );
   });
 

@@ -74,6 +74,30 @@ export function formatTempC(value: number | null | undefined): string {
   return `${value.toFixed(1)}°C`;
 }
 
+export function formatDistanceM(meters: number | null | undefined, decimals = 0): string {
+  if (!isFiniteNumber(meters)) {
+    return "-";
+  }
+  return `${new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(meters)} m`;
+}
+
+export function formatSpeedKph(speed: number | null | undefined): string {
+  if (!isFiniteNumber(speed)) {
+    return "-";
+  }
+  return `${speed.toFixed(1)} km/h`;
+}
+
+export function formatPercent(value: number | null | undefined, decimals = 1): string {
+  if (!isFiniteNumber(value)) {
+    return "-";
+  }
+  return `${value.toFixed(decimals)}%`;
+}
+
 export function formatUtcTimestamp(iso: string | null | undefined): string {
   if (!iso) {
     return "-";
@@ -124,6 +148,31 @@ const KNOWN_WARNING_DESCRIPTIONS: Record<string, { title: string; description: s
     title: "Unmapped Stint Fallback",
     description:
       "One or more laps fell outside recorded stint ranges and used safe fallback mapping.",
+  },
+  SECTOR_ANCHOR_FALLBACK: {
+    title: "Lap-Length Alignment Fallback",
+    description:
+      "Sector timestamps were unavailable or inconsistent; distance alignment fell back to full-lap length scaling.",
+  },
+  TELEMETRY_GAP_DETECTED_A: {
+    title: "Telemetry Sampling Gap (Driver A)",
+    description:
+      "A gap exceeding 1.5s was detected in Driver A car_data; interpolated points across the gap may be smoothed.",
+  },
+  TELEMETRY_GAP_DETECTED_B: {
+    title: "Telemetry Sampling Gap (Driver B)",
+    description:
+      "A gap exceeding 1.5s was detected in Driver B car_data; interpolated points across the gap may be smoothed.",
+  },
+  DISTANCE_DISCREPANCY_A: {
+    title: "Integrated Distance Variance (Driver A)",
+    description:
+      "Driver A integrated distance deviated by more than 3% from reference circuit length before normalization.",
+  },
+  DISTANCE_DISCREPANCY_B: {
+    title: "Integrated Distance Variance (Driver B)",
+    description:
+      "Driver B integrated distance deviated by more than 3% from reference circuit length before normalization.",
   },
 };
 
