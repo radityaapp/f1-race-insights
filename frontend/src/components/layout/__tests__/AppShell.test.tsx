@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "@/App";
 import fixture from "@/test/fixtures/abuDhabi2026.json";
+import debriefFixture from "@/test/fixtures/debriefAbuDhabi2026.json";
 import telemetryFixture from "@/test/fixtures/telemetryCompareAbuDhabi2026.json";
 
 vi.mock("echarts", () => {
@@ -61,6 +62,9 @@ describe("AppShell navigation and operational status", () => {
       if (url.endsWith("/ready")) {
         return mockJsonResponse(fixture.readyOk);
       }
+      if (url.includes("/api/v1/sessions/11436/debrief")) {
+        return mockJsonResponse(debriefFixture.debriefJson);
+      }
       if (url.includes("/api/v1/sessions/11436/telemetry/compare")) {
         return mockJsonResponse(telemetryFixture);
       }
@@ -105,10 +109,15 @@ describe("AppShell navigation and operational status", () => {
     });
     expect(screen.getByRole("img", { name: "Telemetry speed trace chart" })).toBeInTheDocument();
 
-    // Navigate to Debrief placeholder
+    // Navigate to live Race Debrief Viewer
     await user.click(screen.getByRole("link", { name: "Debrief" }));
-    expect(screen.getByText("Race Debrief Viewer & Async Ingestion Drawer")).toBeInTheDocument();
-    expect(screen.getByText("Milestone 8")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("1. Executive Pace Summary (Tracked Drivers)")).toBeInTheDocument();
+    });
+
+    // Open global Async Ingestion Drawer from AppShell top bar
+    await user.click(screen.getByRole("button", { name: /Ingest Session/i }));
+    expect(screen.getByRole("dialog", { name: "Ingest OpenF1 Session" })).toBeInTheDocument();
   });
 
   it("shows DB Not Ready badge when /ready returns 503", async () => {
