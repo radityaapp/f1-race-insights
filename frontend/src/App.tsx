@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { MilestonePlaceholder } from "@/components/layout/MilestonePlaceholder";
+import { PaceAnomaliesPage } from "@/features/pace/PaceAnomaliesPage";
 import { SessionProvider } from "@/features/sessions/SessionContext";
 import { SessionHubPage } from "@/features/sessions/SessionHubPage";
 
@@ -11,28 +12,7 @@ export function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<SessionHubPage />} />
-          <Route
-            path="pace"
-            element={
-              <MilestonePlaceholder
-                title="Pace & Context-Gating Explorer + Anomaly Inspector"
-                milestone="Milestone 6"
-                description="Interactive fuel-corrected lap pace, EWMA trend curves, stint tyre degradation, context-gating overlays, and filterable anomaly drill-down."
-                endpoints={[
-                  "GET /api/v1/sessions/{session_key}/pace",
-                  "GET /api/v1/sessions/{session_key}/laps",
-                  "GET /api/v1/sessions/{session_key}/anomalies",
-                  "GET /api/v1/sessions/{session_key}/race-control",
-                ]}
-                deliverables={[
-                  "Multi-driver fuel-corrected lap & EWMA comparison chart with VSC/SC/Flag overlays",
-                  "Stint strategy matrix styled with official F1 tyre compound colors",
-                  "Context-gating efficiency panel (naive vs suppressed vs clean anomalies)",
-                  "Sortable Anomaly Inspector table with one-click deep link to Telemetry Compare",
-                ]}
-              />
-            }
-          />
+          <Route path="pace" element={<PaceAnomaliesPage />} />
           <Route
             path="telemetry"
             element={
