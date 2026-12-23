@@ -1,8 +1,9 @@
-import { Activity, FileText, Gauge, LayoutDashboard, LineChart } from "lucide-react";
+import { Activity, CloudDownload, FileText, Gauge, LayoutDashboard, LineChart } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 
-import { getApiBaseUrl } from "@/api/client";
+import { getDisplayApiTarget } from "@/api/client";
 import { ApiStatusBadge } from "@/components/layout/ApiStatusBadge";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -11,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useIngestionDrawer } from "@/features/ingestion/ingestionDrawerStore";
 import { useSessionSelection } from "@/features/sessions/sessionContextStore";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +24,7 @@ const NAV_ITEMS = [
 ] as const;
 
 export function AppShell() {
+  const { openDrawer } = useIngestionDrawer();
   const {
     sessions,
     selectedSessionKey,
@@ -103,6 +106,11 @@ export function AppShell() {
               )}
             </div>
 
+            <Button variant="secondary" size="sm" onClick={openDrawer}>
+              <CloudDownload className="h-3.5 w-3.5 text-sky-400" />
+              <span>Ingest Session</span>
+            </Button>
+
             <ApiStatusBadge />
           </div>
         </div>
@@ -140,8 +148,8 @@ export function AppShell() {
 
       <footer className="border-t border-[#1D2738] bg-[#0B0F16] py-3">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 text-[11px] text-slate-500 sm:px-6">
-          <span>f1-race-insights V2 Workbench (V1 API Contract)</span>
-          <span className="telemetry-num">API: {getApiBaseUrl()}</span>
+          <span>f1-race-insights V2.0 Telemetry Workbench</span>
+          <span className="telemetry-num">API: {getDisplayApiTarget()}</span>
         </div>
       </footer>
     </div>
