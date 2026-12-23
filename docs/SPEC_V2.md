@@ -181,12 +181,12 @@ To eliminate schema drift between FastAPI and TypeScript:
 
 ## 6. Milestone Delivery Plan (V2.0: Milestones 5-8)
 
-| Milestone | Branch | Core Deliverables |
-| --- | --- | --- |
-| **Milestone 5** | `feat/v2-frontend-foundation` | `docs/SPEC_V2.md`, `GEMINI.md` frontend contract, backend CORS + OpenAPI CLI export + unit tests, Vite/React/TS/Tailwind/shadcn/ECharts/TanStack Query scaffold, `schema.d.ts` + typed API client, `EChartBox`, App Shell, Session Hub / Overview, offline Vitest/RTL suite, CI `frontend-quality` job |
-| **Milestone 6** | `feat/v2-pace-anomalies` | Pace & Context-Gating Explorer (fuel-corrected + EWMA charts, race control overlays, stint degradation matrix) + Anomaly Inspector with gating KPIs and telemetry deep-link |
-| **Milestone 7** | `feat/v2-telemetry-workbench` | 5-panel synchronized distance-aligned Telemetry Workbench (`echarts.connect`), driver/lap comparison controls, sector-anchor metadata & warnings UI |
-| **Milestone 8** | `feat/v2-debrief-ingestion` | Race Debrief Viewer (structured + Markdown export), Async `202 Accepted` Ingestion Drawer with polling & cache invalidation, V2.0 end-to-end polish and release tag (`v2.0.0`) |
+| Milestone | Branch | Status | Core Deliverables |
+| --- | --- | --- | --- |
+| **Milestone 5** | `feat/v2-frontend-foundation` | Completed | `docs/SPEC_V2.md`, `GEMINI.md` frontend contract, backend CORS + OpenAPI CLI export + unit tests, Vite/React/TS/Tailwind/shadcn/ECharts/TanStack Query scaffold, `schema.d.ts` + typed API client, `EChartBox`, App Shell, Session Hub / Overview, offline Vitest/RTL suite, CI `frontend-quality` job |
+| **Milestone 6** | `feat/v2-pace-anomalies-ui` | Completed | Pace & Context-Gating Explorer (fuel-corrected + EWMA charts, race control overlays, Gated vs Naive toggle, stint degradation matrix) + Anomaly Inspector with gating KPIs and telemetry deep-link |
+| **Milestone 7** | `feat/v2-telemetry-workbench` | Completed | 5-panel synchronized distance-aligned Telemetry Workbench (`echarts.connect`), driver/lap comparison controls, Swap A/B, Self Prev Clean Lap, sector-anchor metadata & warnings UI |
+| **Milestone 8** | `feat/v2-debrief-docker-release` | Completed | Race Debrief Viewer (structured + Markdown export), Async `202 Accepted` Ingestion Drawer with polling & cache invalidation, full-stack Dockerfiles + Nginx reverse proxy + `docker-compose.yml`, and V2.0 release documentation |
 
 ---
 
