@@ -7,9 +7,22 @@ export type SessionSummary = components["schemas"]["SessionSummaryDTO"];
 export type SessionListResponse = components["schemas"]["SessionListResponse"];
 export type SessionDetailResponse = components["schemas"]["SessionDetailResponse"];
 export type SessionPaceResponse = components["schemas"]["SessionPaceResponse"];
+export type SessionLapsResponse = components["schemas"]["SessionLapsResponse"];
+export type SessionAnomaliesResponse = components["schemas"]["SessionAnomaliesResponse"];
+export type RaceControlListResponse = components["schemas"]["RaceControlListResponse"];
 export type DriverInfo = components["schemas"]["DriverDTO"];
+export type DriverPace = components["schemas"]["DriverPaceDTO"];
+export type EvaluatedLap = components["schemas"]["EvaluatedLapDTO"];
+export type StintSummary = components["schemas"]["StintSummaryDTO"];
+export type AnomalyRecord = components["schemas"]["AnomalyRecordDTO"];
+export type AnomalyDirection = components["schemas"]["AnomalyDirection"];
+export type AnomalyStatus = components["schemas"]["AnomalyStatus"];
+export type AnalyticsConfig = components["schemas"]["AnalyticsConfigDTO"];
+export type GateReason = components["schemas"]["GateReason"];
+export type RaceControlEvent = components["schemas"]["RaceControlEventDTO"];
 export type SessionCoverage = components["schemas"]["SessionCoverageDTO"];
 export type WeatherSummary = components["schemas"]["WeatherSummaryDTO"];
+export type WeatherSample = components["schemas"]["WeatherSampleDTO"];
 export type GatingSummary = components["schemas"]["GatingSummaryDTO"];
 
 const DEFAULT_API_BASE_URL = "http://127.0.0.1:8000";
@@ -195,9 +208,108 @@ export async function fetchSessionDetail(
   return requestJson<SessionDetailResponse>(`/api/v1/sessions/${sessionKey}`, { signal });
 }
 
+export interface SessionPaceQueryParams {
+  drivers?: string;
+  fuel_effect_s_per_kg?: number;
+  fuel_burn_kg_per_lap?: number;
+  ewma_alpha?: number;
+  zscore_window?: number;
+  min_window_samples?: number;
+  z_threshold?: number;
+}
+
 export async function fetchSessionPace(
   sessionKey: number,
+  params?: SessionPaceQueryParams,
   signal?: AbortSignal,
 ): Promise<SessionPaceResponse> {
-  return requestJson<SessionPaceResponse>(`/api/v1/sessions/${sessionKey}/pace`, { signal });
+  return requestJson<SessionPaceResponse>(`/api/v1/sessions/${sessionKey}/pace`, {
+    signal,
+    query: params
+      ? {
+          drivers: params.drivers,
+          fuel_effect_s_per_kg: params.fuel_effect_s_per_kg,
+          fuel_burn_kg_per_lap: params.fuel_burn_kg_per_lap,
+          ewma_alpha: params.ewma_alpha,
+          zscore_window: params.zscore_window,
+          min_window_samples: params.min_window_samples,
+          z_threshold: params.z_threshold,
+        }
+      : undefined,
+  });
+}
+
+export interface SessionLapsQueryParams {
+  driver?: string;
+  stint_number?: number;
+  include_gated?: boolean;
+}
+
+export async function fetchSessionLaps(
+  sessionKey: number,
+  params?: SessionLapsQueryParams,
+  signal?: AbortSignal,
+): Promise<SessionLapsResponse> {
+  return requestJson<SessionLapsResponse>(`/api/v1/sessions/${sessionKey}/laps`, {
+    signal,
+    query: params
+      ? {
+          driver: params.driver,
+          stint_number: params.stint_number,
+          include_gated: params.include_gated,
+        }
+      : undefined,
+  });
+}
+
+export interface SessionAnomaliesQueryParams {
+  drivers?: string;
+  z_threshold?: number;
+  zscore_window?: number;
+  min_window_samples?: number;
+  direction?: AnomalyDirection;
+}
+
+export async function fetchSessionAnomalies(
+  sessionKey: number,
+  params?: SessionAnomaliesQueryParams,
+  signal?: AbortSignal,
+): Promise<SessionAnomaliesResponse> {
+  return requestJson<SessionAnomaliesResponse>(`/api/v1/sessions/${sessionKey}/anomalies`, {
+    signal,
+    query: params
+      ? {
+          drivers: params.drivers,
+          z_threshold: params.z_threshold,
+          zscore_window: params.zscore_window,
+          min_window_samples: params.min_window_samples,
+          direction: params.direction,
+        }
+      : undefined,
+  });
+}
+
+export interface RaceControlQueryParams {
+  category?: string;
+  flag?: string;
+  lap_start?: number;
+  lap_end?: number;
+}
+
+export async function fetchSessionRaceControl(
+  sessionKey: number,
+  params?: RaceControlQueryParams,
+  signal?: AbortSignal,
+): Promise<RaceControlListResponse> {
+  return requestJson<RaceControlListResponse>(`/api/v1/sessions/${sessionKey}/race-control`, {
+    signal,
+    query: params
+      ? {
+          category: params.category,
+          flag: params.flag,
+          lap_start: params.lap_start,
+          lap_end: params.lap_end,
+        }
+      : undefined,
+  });
 }

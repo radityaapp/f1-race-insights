@@ -5,22 +5,70 @@ export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
 }
 
+export function isFiniteNumber(value: number | null | undefined): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
 export function formatInteger(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
+  if (!isFiniteNumber(value)) {
     return "-";
   }
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value);
 }
 
 export function formatNumber(value: number | null | undefined, decimals = 2): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
+  if (!isFiniteNumber(value)) {
     return "-";
   }
   return value.toFixed(decimals);
 }
 
+export function formatLapTime(seconds: number | null | undefined): string {
+  if (!isFiniteNumber(seconds) || seconds <= 0) {
+    return "-";
+  }
+  const mins = Math.floor(seconds / 60);
+  const rem = seconds - mins * 60;
+  if (mins === 0) {
+    return `${rem.toFixed(3)}s`;
+  }
+  const paddedRem = rem < 10 ? `0${rem.toFixed(3)}` : rem.toFixed(3);
+  return `${mins}:${paddedRem}`;
+}
+
+export function formatSeconds(seconds: number | null | undefined, decimals = 3): string {
+  if (!isFiniteNumber(seconds)) {
+    return "-";
+  }
+  return `${seconds.toFixed(decimals)}s`;
+}
+
+export function formatSignedDelta(seconds: number | null | undefined, decimals = 3): string {
+  if (!isFiniteNumber(seconds)) {
+    return "-";
+  }
+  const sign = seconds > 0 ? "+" : "";
+  return `${sign}${seconds.toFixed(decimals)}s`;
+}
+
+export function formatZScore(value: number | null | undefined): string {
+  if (!isFiniteNumber(value)) {
+    return "-";
+  }
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${value.toFixed(2)}`;
+}
+
+export function formatDegradationSlope(slope: number | null | undefined): string {
+  if (!isFiniteNumber(slope)) {
+    return "-";
+  }
+  const sign = slope > 0 ? "+" : "";
+  return `${sign}${slope.toFixed(4)} s/lap`;
+}
+
 export function formatTempC(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
+  if (!isFiniteNumber(value)) {
     return "-";
   }
   return `${value.toFixed(1)}°C`;
@@ -40,6 +88,20 @@ export function formatUtcTimestamp(iso: string | null | undefined): string {
   const hh = String(date.getUTCHours()).padStart(2, "0");
   const min = String(date.getUTCMinutes()).padStart(2, "0");
   return `${yyyy}-${mm}-${dd} ${hh}:${min} UTC`;
+}
+
+export function formatUtcTimeOnly(iso: string | null | undefined): string {
+  if (!iso) {
+    return "-";
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  const hh = String(date.getUTCHours()).padStart(2, "0");
+  const min = String(date.getUTCMinutes()).padStart(2, "0");
+  const ss = String(date.getUTCSeconds()).padStart(2, "0");
+  return `${hh}:${min}:${ss}`;
 }
 
 export interface WarningCopy {
