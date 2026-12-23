@@ -24,6 +24,76 @@ services:
     networks:
       - f1_insights_net
 
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: f1-race-insights-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_NAME: ${APP_NAME:-f1-race-insights}
+      APP_ENV: ${APP_ENV:-development}
+      APP_VERSION: ${APP_VERSION:-0.1.0}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-f1_insights}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-f1_race_insights}
+      OPENF1_BASE_URL: ${OPENF1_BASE_URL:-https://api.openf1.org/v1}
+      OPENF1_RATE_LIMIT_PER_SECOND: ${OPENF1_RATE_LIMIT_PER_SECOND:-3}
+      OPENF1_RATE_LIMIT_PER_MINUTE: ${OPENF1_RATE_LIMIT_PER_MINUTE:-30}
+      OPENF1_CAR_DATA_CHUNK_MINUTES: ${OPENF1_CAR_DATA_CHUNK_MINUTES:-15}
+      DEFAULT_SEASON_YEAR: ${DEFAULT_SEASON_YEAR:-2026}
+      DEFAULT_COUNTRY_NAME: ${DEFAULT_COUNTRY_NAME:-United Arab Emirates}
+      DEFAULT_SESSION_NAME: ${DEFAULT_SESSION_NAME:-Race}
+      DEFAULT_TARGET_DRIVERS: ${DEFAULT_TARGET_DRIVERS:-VER,HAD,PIA,NOR,ANT,RUS,HAM,LEC}
+      ANALYTICS_FUEL_EFFECT_SECONDS_PER_KG: ${ANALYTICS_FUEL_EFFECT_SECONDS_PER_KG:-0.03}
+      ANALYTICS_FUEL_BURN_KG_PER_LAP: ${ANALYTICS_FUEL_BURN_KG_PER_LAP:-1.65}
+      ANALYTICS_ZSCORE_THRESHOLD: ${ANALYTICS_ZSCORE_THRESHOLD:-2.0}
+      ANALYTICS_ZSCORE_WINDOW: ${ANALYTICS_ZSCORE_WINDOW:-6}
+      ANALYTICS_MIN_WINDOW_SAMPLES: ${ANALYTICS_MIN_WINDOW_SAMPLES:-4}
+      ANALYTICS_EWMA_ALPHA: ${ANALYTICS_EWMA_ALPHA:-0.3}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - f1_insights_net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: "/"
+    container_name: f1-race-insights-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/ > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - f1_insights_net
+
 volumes:
   timescaledb_data:
     name: f1_race_insights_timescaledb_data
