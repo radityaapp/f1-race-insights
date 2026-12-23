@@ -1,0 +1,77 @@
+{
+  "accepted202": {
+    "run_id": "11111111-2222-4333-8444-555555555555",
+    "status": "queued",
+    "session_key": 11436,
+    "created_at": "2026-12-23T10:00:00Z",
+    "status_url": "/api/v1/ingest/runs/11111111-2222-4333-8444-555555555555"
+  },
+  "runRunning": {
+    "run_id": "11111111-2222-4333-8444-555555555555",
+    "session_key": 11436,
+    "requested_year": null,
+    "requested_country": null,
+    "requested_session_name": null,
+    "target_drivers": ["VER", "HAD", "PIA", "NOR", "ANT", "RUS", "HAM", "LEC"],
+    "include_car_data": true,
+    "status": "running",
+    "created_at": "2026-12-23T10:00:00Z",
+    "started_at": "2026-12-23T10:00:01Z",
+    "finished_at": null,
+    "duration_ms": null,
+    "row_counts": {
+      "drivers": 22,
+      "laps": 464
+    },
+    "retry_count": 0,
+    "rate_limit_wait_ms": 3200,
+    "error_code": null,
+    "error_message": null
+  },
+  "runSucceeded": {
+    "run_id": "11111111-2222-4333-8444-555555555555",
+    "session_key": 11436,
+    "requested_year": null,
+    "requested_country": null,
+    "requested_session_name": null,
+    "target_drivers": ["VER", "HAD", "PIA", "NOR", "ANT", "RUS", "HAM", "LEC"],
+    "include_car_data": true,
+    "status": "succeeded",
+    "created_at": "2026-12-23T10:00:00Z",
+    "started_at": "2026-12-23T10:00:01Z",
+    "finished_at": "2026-12-23T10:03:36Z",
+    "duration_ms": 215400,
+    "row_counts": {
+      "drivers": 22,
+      "laps": 464,
+      "stints": 22,
+      "pit_stops": 14,
+      "car_data": 181240,
+      "race_control": 163,
+      "weather": 151
+    },
+    "retry_count": 0,
+    "rate_limit_wait_ms": 14200,
+    "error_code": null,
+    "error_message": null
+  },
+  "runFailed": {
+    "run_id": "11111111-2222-4333-8444-555555555555",
+    "session_key": 11436,
+    "requested_year": null,
+    "requested_country": null,
+    "requested_session_name": null,
+    "target_drivers": ["VER", "NOR"],
+    "include_car_data": true,
+    "status": "failed",
+    "created_at": "2026-12-23T10:00:00Z",
+    "started_at": "2026-12-23T10:00:01Z",
+    "finished_at": "2026-12-23T10:00:03Z",
+    "duration_ms": 2100,
+    "row_counts": {},
+    "retry_count": 0,
+    "rate_limit_wait_ms": 0,
+    "error_code": "PROVIDER_AUTH_OR_LIVE_RESTRICTED",
+    "error_message": "OpenF1 free tier restricts live or in-progress sessions."
+  }
+}

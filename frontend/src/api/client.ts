@@ -27,6 +27,14 @@ export type GatingSummary = components["schemas"]["GatingSummaryDTO"];
 export type NormalizationMode = components["schemas"]["NormalizationMode"];
 export type TelemetryAlignedPoint = components["schemas"]["TelemetryAlignedPointDTO"];
 export type TelemetryCompareResponse = components["schemas"]["TelemetryCompareResponse"];
+export type RaceDebriefResponse = components["schemas"]["RaceDebriefResponse"];
+export type DebriefDriverSummary = components["schemas"]["DebriefDriverSummaryDTO"];
+export type DebriefIncident = components["schemas"]["DebriefIncidentDTO"];
+export type DebriefTelemetryHighlight = components["schemas"]["DebriefTelemetryHighlightDTO"];
+export type IngestSessionRequest = components["schemas"]["IngestSessionRequest"];
+export type IngestAcceptedResponse = components["schemas"]["IngestAcceptedResponse"];
+export type IngestionRunResponse = components["schemas"]["IngestionRunResponse"];
+export type IngestionStatus = components["schemas"]["IngestionStatus"];
 
 const DEFAULT_API_BASE_URL = "http://127.0.0.1:8000";
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -58,10 +66,24 @@ export class ApiError extends Error {
 
 export function getApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_BASE_URL;
-  if (typeof configured === "string" && configured.trim().length > 0) {
-    return configured.trim().replace(/\/+$/, "");
+  if (typeof configured === "string") {
+    const trimmed = configured.trim();
+    if (trimmed === "/") {
+      return "";
+    }
+    if (trimmed.length > 0) {
+      return trimmed.replace(/\/+$/, "");
+    }
   }
   return DEFAULT_API_BASE_URL;
+}
+
+export function getDisplayApiTarget(): string {
+  const base = getApiBaseUrl();
+  if (base === "") {
+    return typeof window !== "undefined" ? `${window.location.origin} (proxy)` : "same-origin";
+  }
+  return base;
 }
 
 function isErrorEnvelope(payload: unknown): payload is ErrorEnvelope {
@@ -85,7 +107,12 @@ function buildUrl(
 ): string {
   const base = getApiBaseUrl();
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  const url = new URL(`${base}${normalizedPath}`);
+  const originFallback =
+    typeof window !== "undefined" && window.location?.origin
+      ? window.location.origin
+      : DEFAULT_API_BASE_URL;
+  const url =
+    base === "" ? new URL(normalizedPath, originFallback) : new URL(`${base}${normalizedPath}`);
   if (query) {
     for (const [key, value] of Object.entries(query)) {
       if (value !== undefined) {
@@ -93,18 +120,32 @@ function buildUrl(
       }
     }
   }
-  return url.toString();
+  return base === "" ? `${url.pathname}${url.search}` : url.toString();
 }
 
 export interface RequestOptions {
+  method?: "GET" | "POST";
+  body?: unknown;
+  accept?: string;
+  responseMode?: "json" | "text";
   signal?: AbortSignal;
   timeoutMs?: number;
   query?: Record<string, string | number | boolean | undefined>;
   acceptedErrorStatuses?: readonly number[];
 }
 
-export async function requestJson<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { signal, timeoutMs = DEFAULT_TIMEOUT_MS, query, acceptedErrorStatuses = [] } = options;
+export async function requestApi<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const {
+    method = "GET",
+    body: requestBody,
+    accept = "application/json",
+    responseMode = "json",
+    signal,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    query,
+    acceptedErrorStatuses = [],
+  } = options;
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -118,31 +159,44 @@ export async function requestJson<T>(path: string, options: RequestOptions = {})
     }
   }
 
+  const headers: Record<string, string> = {
+    Accept: accept,
+  };
+  let serializedBody: string | undefined;
+  if (requestBody !== undefined) {
+    headers["Content-Type"] = "application/json";
+    serializedBody = JSON.stringify(requestBody);
+  }
+
   const url = buildUrl(path, query);
   try {
     const response = await fetch(url, {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-      },
+      method,
+      headers,
+      body: serializedBody,
       signal: controller.signal,
     });
 
     const contentType = response.headers.get("content-type") ?? "";
     const isJson = contentType.includes("application/json");
-    const body: unknown = isJson ? await response.json() : await response.text();
+    const parsedBody: unknown =
+      responseMode === "text" && response.ok
+        ? await response.text()
+        : isJson
+          ? await response.json()
+          : await response.text();
 
     if (response.ok || acceptedErrorStatuses.includes(response.status)) {
-      return body as T;
+      return parsedBody as T;
     }
 
-    if (isErrorEnvelope(body)) {
+    if (isErrorEnvelope(parsedBody)) {
       throw new ApiError({
         status: response.status,
-        code: body.error.code,
-        message: body.error.message,
-        requestId: body.error.request_id ?? response.headers.get("x-request-id"),
-        details: body.error.details ?? {},
+        code: parsedBody.error.code,
+        message: parsedBody.error.message,
+        requestId: parsedBody.error.request_id ?? response.headers.get("x-request-id"),
+        details: parsedBody.error.details ?? {},
       });
     }
 
@@ -167,7 +221,7 @@ export async function requestJson<T>(path: string, options: RequestOptions = {})
     throw new ApiError({
       status: 0,
       code: "NETWORK_ERROR",
-      message: `Unable to reach backend API at ${getApiBaseUrl()}.`,
+      message: `Unable to reach backend API at ${getDisplayApiTarget()}.`,
       isNetworkError: true,
     });
   } finally {
@@ -176,6 +230,10 @@ export async function requestJson<T>(path: string, options: RequestOptions = {})
       signal.removeEventListener("abort", onExternalAbort);
     }
   }
+}
+
+export async function requestJson<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  return requestApi<T>(path, { ...options, responseMode: "json" });
 }
 
 export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponse> {
@@ -342,4 +400,44 @@ export async function fetchTelemetryCompare(
       reference_distance_m: params.reference_distance_m,
     },
   });
+}
+
+export async function fetchSessionDebriefJson(
+  sessionKey: number,
+  signal?: AbortSignal,
+): Promise<RaceDebriefResponse> {
+  return requestJson<RaceDebriefResponse>(`/api/v1/sessions/${sessionKey}/debrief`, {
+    signal,
+    query: { format: "json" },
+  });
+}
+
+export async function fetchSessionDebriefMarkdown(
+  sessionKey: number,
+  signal?: AbortSignal,
+): Promise<string> {
+  return requestApi<string>(`/api/v1/sessions/${sessionKey}/debrief`, {
+    signal,
+    accept: "text/markdown, application/json",
+    responseMode: "text",
+    query: { format: "markdown" },
+  });
+}
+
+export async function triggerSessionIngestion(
+  payload: IngestSessionRequest,
+  signal?: AbortSignal,
+): Promise<IngestAcceptedResponse> {
+  return requestJson<IngestAcceptedResponse>("/api/v1/ingest/sessions", {
+    method: "POST",
+    body: payload,
+    signal,
+  });
+}
+
+export async function fetchIngestionRun(
+  runId: string,
+  signal?: AbortSignal,
+): Promise<IngestionRunResponse> {
+  return requestJson<IngestionRunResponse>(`/api/v1/ingest/runs/${runId}`, { signal });
 }

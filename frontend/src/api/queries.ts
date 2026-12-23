@@ -1,16 +1,23 @@
-import { QueryClient, useQuery } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   ApiError,
   fetchHealth,
+  fetchIngestionRun,
   fetchReady,
   fetchSessionAnomalies,
+  fetchSessionDebriefJson,
+  fetchSessionDebriefMarkdown,
   fetchSessionDetail,
   fetchSessionLaps,
   fetchSessionPace,
   fetchSessionRaceControl,
   fetchSessions,
   fetchTelemetryCompare,
+  triggerSessionIngestion,
+  type IngestSessionRequest,
+  type IngestionStatus,
   type RaceControlQueryParams,
   type SessionAnomaliesQueryParams,
   type SessionLapsQueryParams,
@@ -21,6 +28,7 @@ import {
 export const queryKeys = {
   health: ["ops", "health"] as const,
   ready: ["ops", "ready"] as const,
+  sessionsRoot: ["sessions"] as const,
   sessions: (year?: number) => ["sessions", "list", { year: year ?? null }] as const,
   sessionDetail: (sessionKey: number) => ["sessions", "detail", sessionKey] as const,
   sessionPace: (sessionKey: number, params?: SessionPaceQueryParams) =>
@@ -88,7 +96,15 @@ export const queryKeys = {
         reference_distance_m: params.reference_distance_m ?? null,
       },
     ] as const,
+  sessionDebriefJson: (sessionKey: number) => ["sessions", "debrief", sessionKey, "json"] as const,
+  sessionDebriefMarkdown: (sessionKey: number) =>
+    ["sessions", "debrief", sessionKey, "markdown"] as const,
+  ingestionRun: (runId: string) => ["ingestion", "run", runId] as const,
 };
+
+export function isTerminalIngestionStatus(status: IngestionStatus | undefined): boolean {
+  return status === "succeeded" || status === "failed";
+}
 
 export function shouldRetryApiQuery(failureCount: number, error: unknown): boolean {
   if (failureCount >= 2) {
@@ -250,4 +266,78 @@ export function useTelemetryCompare(
     enabled: sessionKey !== null && params !== null,
     staleTime: 60_000,
   });
+}
+
+export function useSessionDebriefJson(sessionKey: number | null) {
+  return useQuery({
+    queryKey:
+      sessionKey !== null
+        ? queryKeys.sessionDebriefJson(sessionKey)
+        : ["sessions", "debrief", "none", "json"],
+    queryFn: ({ signal }) => {
+      if (sessionKey === null) {
+        throw new Error("Session key is required.");
+      }
+      return fetchSessionDebriefJson(sessionKey, signal);
+    },
+    enabled: sessionKey !== null,
+    staleTime: 60_000,
+  });
+}
+
+export function useSessionDebriefMarkdown(sessionKey: number | null, enabled = true) {
+  return useQuery({
+    queryKey:
+      sessionKey !== null
+        ? queryKeys.sessionDebriefMarkdown(sessionKey)
+        : ["sessions", "debrief", "none", "markdown"],
+    queryFn: ({ signal }) => {
+      if (sessionKey === null) {
+        throw new Error("Session key is required.");
+      }
+      return fetchSessionDebriefMarkdown(sessionKey, signal);
+    },
+    enabled: sessionKey !== null && enabled,
+    staleTime: 60_000,
+  });
+}
+
+export function useTriggerIngestion() {
+  return useMutation({
+    mutationFn: (payload: IngestSessionRequest) => triggerSessionIngestion(payload),
+  });
+}
+
+export function useIngestionRun(runId: string | null, pollIntervalMs = 2_000) {
+  const queryClient = useQueryClient();
+  const invalidatedRunIdRef = useRef<string | null>(null);
+
+  const query = useQuery({
+    queryKey: runId !== null ? queryKeys.ingestionRun(runId) : ["ingestion", "run", "none"],
+    queryFn: ({ signal }) => {
+      if (runId === null) {
+        throw new Error("Ingestion run ID is required.");
+      }
+      return fetchIngestionRun(runId, signal);
+    },
+    enabled: runId !== null,
+    staleTime: 0,
+    refetchInterval: (currentQuery) => {
+      const status = currentQuery.state.data?.status;
+      return isTerminalIngestionStatus(status) ? false : pollIntervalMs;
+    },
+  });
+
+  useEffect(() => {
+    if (
+      runId !== null &&
+      query.data?.status === "succeeded" &&
+      invalidatedRunIdRef.current !== runId
+    ) {
+      invalidatedRunIdRef.current = runId;
+      void queryClient.invalidateQueries({ queryKey: queryKeys.sessionsRoot });
+    }
+  }, [query.data?.status, queryClient, runId]);
+
+  return query;
 }
