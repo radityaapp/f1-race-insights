@@ -5,6 +5,7 @@ import { MilestonePlaceholder } from "@/components/layout/MilestonePlaceholder";
 import { PaceAnomaliesPage } from "@/features/pace/PaceAnomaliesPage";
 import { SessionProvider } from "@/features/sessions/SessionContext";
 import { SessionHubPage } from "@/features/sessions/SessionHubPage";
+import { TelemetryWorkbenchPage } from "@/features/telemetry/TelemetryWorkbenchPage";
 
 export function App() {
   return (
@@ -13,23 +14,7 @@ export function App() {
         <Route element={<AppShell />}>
           <Route index element={<SessionHubPage />} />
           <Route path="pace" element={<PaceAnomaliesPage />} />
-          <Route
-            path="telemetry"
-            element={
-              <MilestonePlaceholder
-                title="5-Panel Synchronized Distance-Aligned Telemetry Workbench"
-                milestone="Milestone 7"
-                description="High-density lap-to-lap comparison across normalized circuit distance with synchronized crosshairs via Apache ECharts connect groups."
-                endpoints={["GET /api/v1/sessions/{session_key}/telemetry/compare"]}
-                deliverables={[
-                  "5 stacked EChartBox panels: Speed, Delta-T (delta_s), Throttle, Brake, and Gear/RPM",
-                  "Shared distance crosshair and zoom synchronized via echarts.connect()",
-                  "Driver/lap pair selectors and sector_anchored vs lap_length alignment badges",
-                  "Corner-phase delta inspection and alignment warning telemetry diagnostics",
-                ]}
-              />
-            }
-          />
+          <Route path="telemetry" element={<TelemetryWorkbenchPage />} />
           <Route
             path="debrief"
             element={

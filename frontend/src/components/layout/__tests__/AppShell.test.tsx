@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "@/App";
 import fixture from "@/test/fixtures/abuDhabi2026.json";
+import telemetryFixture from "@/test/fixtures/telemetryCompareAbuDhabi2026.json";
 
 vi.mock("echarts", () => {
   const mockChart = {
@@ -13,6 +14,7 @@ vi.mock("echarts", () => {
     setOption: vi.fn(),
     resize: vi.fn(),
     dispose: vi.fn(),
+    dispatchAction: vi.fn(),
     showLoading: vi.fn(),
     hideLoading: vi.fn(),
     isDisposed: vi.fn(() => false),
@@ -59,6 +61,9 @@ describe("AppShell navigation and operational status", () => {
       if (url.endsWith("/ready")) {
         return mockJsonResponse(fixture.readyOk);
       }
+      if (url.includes("/api/v1/sessions/11436/telemetry/compare")) {
+        return mockJsonResponse(telemetryFixture);
+      }
       if (url.includes("/api/v1/sessions/11436/pace")) {
         return mockJsonResponse(fixture.sessionPace);
       }
@@ -93,12 +98,12 @@ describe("AppShell navigation and operational status", () => {
     });
     expect(screen.getByText("Context-Gating Efficiency")).toBeInTheDocument();
 
-    // Navigate to Telemetry placeholder
+    // Navigate to live Telemetry Workbench
     await user.click(screen.getByRole("link", { name: "Telemetry" }));
-    expect(
-      screen.getByText("5-Panel Synchronized Distance-Aligned Telemetry Workbench"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Milestone 7")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("5-Panel Synchronized Telemetry Workbench")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("img", { name: "Telemetry speed trace chart" })).toBeInTheDocument();
 
     // Navigate to Debrief placeholder
     await user.click(screen.getByRole("link", { name: "Debrief" }));
