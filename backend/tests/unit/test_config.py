@@ -42,7 +42,12 @@ def test_settings_loads_defaults_and_normalizes_values(monkeypatch: pytest.Monke
     assert settings.analytics_min_window_samples == 4
     assert settings.openf1_rate_limit_per_second == 3
     assert settings.openf1_rate_limit_per_minute == 30
-    assert settings.cors_allow_origins == ("http://localhost:5173", "http://127.0.0.1:5173")
+    assert settings.cors_allow_origins == (
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    )
 
 
 @pytest.mark.unit
