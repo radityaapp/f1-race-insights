@@ -194,7 +194,7 @@ export function extractTrackStatusIntervals(
     const isVscEnd = msg.includes("VSC ENDING") || msg.includes("VIRTUAL SAFETY CAR ENDING");
     const isScStart = msg.includes("SAFETY CAR DEPLOYED") && !msg.includes("VIRTUAL SAFETY CAR");
     const isScEnd = msg.includes("SAFETY CAR IN THIS LAP") || msg.includes("SAFETY CAR ENDING");
-    const isRedStart = flag === "RED" || msg.includes("RED FLAG");
+    const isRedStart = flag === "RED" || /\bRED FLAG\b/.test(msg);
     const isClear = flag === "CLEAR" || flag === "GREEN" || msg.includes("TRACK CLEAR");
 
     if (isRedStart) {
@@ -338,6 +338,91 @@ export function detectNaiveFalseAlarms(
   return flagged;
 }
 
+export interface PositionedTrackStatusBand {
+  readonly band: TrackStatusInterval;
+  readonly displayLabel: string;
+  readonly xStart: number;
+  readonly xEnd: number;
+  readonly labelTier: number;
+  readonly labelDistancePx: number;
+  readonly labelAlign: "left" | "center" | "right";
+}
+
+const COMPACT_TRACK_STATUS_LABEL: Record<TrackStatusKind, string> = {
+  RED: "RED",
+  SC: "SC",
+  VSC: "VSC",
+  YELLOW: "YEL",
+};
+
+/**
+ * Compute deterministic non-overlapping vertical label tiers and horizontal alignments for
+ * track status markArea bands so adjacent early-lap events (e.g. YELLOW L1 + VSC L2) never
+ * collide into unreadable text like "YELLOWSC".
+ */
+export function layoutTrackStatusMarkArea(
+  intervals: readonly TrackStatusInterval[],
+  maxLap: number,
+): PositionedTrackStatusBand[] {
+  const safeMaxLap = Math.max(1, maxLap);
+  const sorted = [...intervals].sort((a, b) => a.startLap - b.startLap || a.endLap - b.endLap);
+
+  // Track rightmost occupied horizontal lap coordinate per vertical tier.
+  const tierRightmostLap: number[] = [];
+  const minGapLaps = Math.max(1.2, safeMaxLap * 0.025);
+
+  return sorted.map((band, idx) => {
+    const xStart = Math.max(1, band.startLap - 0.35);
+    const xEnd = Math.min(safeMaxLap + 0.35, band.endLap + 0.35);
+    const centerLap = (xStart + xEnd) / 2;
+    const prevBand = idx > 0 ? sorted[idx - 1] : undefined;
+    const nextBand = idx + 1 < sorted.length ? sorted[idx + 1] : undefined;
+
+    const isNarrow = band.endLap - band.startLap < 1;
+    const isCrowded =
+      (prevBand !== undefined && band.startLap - prevBand.endLap <= 3) ||
+      (nextBand !== undefined && nextBand.startLap - band.endLap <= 3);
+
+    const displayLabel = isNarrow || isCrowded ? COMPACT_TRACK_STATUS_LABEL[band.kind] : band.label;
+
+    const estimatedWidthLaps = Math.max(
+      3.4,
+      (displayLabel.length * safeMaxLap) / 68 + safeMaxLap * 0.03,
+    );
+
+    const labelAlign: "left" | "center" | "right" =
+      xStart <= 1.5 ? "left" : xEnd >= safeMaxLap - 1.0 ? "right" : "center";
+
+    const occupiedStart =
+      labelAlign === "left"
+        ? xStart
+        : labelAlign === "right"
+          ? xEnd - estimatedWidthLaps
+          : centerLap - estimatedWidthLaps / 2;
+    const occupiedEnd = occupiedStart + estimatedWidthLaps;
+
+    let assignedTier = 0;
+    while (assignedTier < tierRightmostLap.length) {
+      const tierEnd = tierRightmostLap[assignedTier];
+      if (tierEnd === undefined || occupiedStart >= tierEnd + minGapLaps) {
+        break;
+      }
+      assignedTier += 1;
+    }
+    tierRightmostLap[assignedTier] = occupiedEnd;
+
+    return {
+      band,
+      displayLabel,
+      xStart,
+      xEnd,
+      labelTier: assignedTier,
+      labelDistancePx: 6 + assignedTier * 20,
+      labelAlign,
+    };
+  });
+}
+
 export interface BuildPaceChartParams {
   readonly drivers: readonly DriverPace[];
   readonly selectedDriverNumbers: readonly number[];
@@ -384,17 +469,17 @@ function renderPaceTooltip(params: unknown): string {
         : "";
 
     validRows.push(
-      `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #1E293B;">` +
+      `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #222227;">` +
         `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">` +
-        `<span style="font-weight:600;color:#F8FAFC;"><span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${escapeHtml(String(entry.color ?? "#38BDF8"))};margin-right:6px;"></span>${escapeHtml(meta.driverAcronym)}</span>` +
+        `<span style="font-weight:600;color:#F4F4F5;"><span style="display:inline-block;width:8px;height:8px;border-radius:1px;background:${escapeHtml(String(entry.color ?? "#38BDF8"))};margin-right:6px;"></span>${escapeHtml(meta.driverAcronym)}</span>` +
         `<span style="color:${badgeColor};font-size:10px;font-weight:600;">S${meta.stintNumber ?? "-"} ${escapeHtml(compoundStyle.label)}</span>` +
         `</div>` +
         `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;margin-top:3px;font-variant-numeric:tabular-nums;">` +
-        `<span style="color:#94A3B8;">Raw: <b style="color:#E2E8F0;">${escapeHtml(formatLapTime(meta.rawLapS))}</b></span>` +
-        `<span style="color:#94A3B8;">FC: <b style="color:#E2E8F0;">${escapeHtml(formatLapTime(meta.fuelCorrectedS))}</b></span>` +
-        `<span style="color:#94A3B8;">EWMA: <b style="color:#CBD5E1;">${escapeHtml(formatLapTime(meta.ewmaS))}</b></span>` +
-        `<span style="color:#94A3B8;">Res: <b style="color:#CBD5E1;">${escapeHtml(formatSignedDelta(meta.residualS))}</b></span>` +
-        `<span style="color:#94A3B8;">Z: <b style="color:#CBD5E1;">${escapeHtml(formatZScore(meta.zScore))}</b></span>` +
+        `<span style="color:#A1A1AA;">Raw: <b style="color:#F4F4F5;">${escapeHtml(formatLapTime(meta.rawLapS))}</b></span>` +
+        `<span style="color:#A1A1AA;">FC: <b style="color:#F4F4F5;">${escapeHtml(formatLapTime(meta.fuelCorrectedS))}</b></span>` +
+        `<span style="color:#A1A1AA;">EWMA: <b style="color:#D4D4D8;">${escapeHtml(formatLapTime(meta.ewmaS))}</b></span>` +
+        `<span style="color:#A1A1AA;">Res: <b style="color:#D4D4D8;">${escapeHtml(formatSignedDelta(meta.residualS))}</b></span>` +
+        `<span style="color:#A1A1AA;">Z: <b style="color:#D4D4D8;">${escapeHtml(formatZScore(meta.zScore))}</b></span>` +
         `</div>` +
         `${anomalyHtml}${gateHtml}` +
         `</div>`,
@@ -406,7 +491,7 @@ function renderPaceTooltip(params: unknown): string {
   }
   return (
     `<div style="min-width:220px;font-family:JetBrains Mono,ui-monospace,monospace;font-size:11px;font-variant-numeric:tabular-nums;">` +
-    `<div style="font-weight:700;color:#F8FAFC;">Lap ${headerLap ?? "-"}</div>` +
+    `<div style="font-weight:700;color:#F4F4F5;">Lap ${headerLap ?? "-"}</div>` +
     `${validRows.join("")}` +
     `</div>`
   );
@@ -446,8 +531,10 @@ export function buildPaceChartOption(params: BuildPaceChartParams): EChartsCoreO
   const plottedValues: number[] = [];
   const usedTeamColorCounts = new Map<string, number>();
 
-  // Dedicated invisible series holding VSC/SC/RED/YELLOW vertical markArea bands.
+  // Dedicated invisible series holding VSC/SC/RED/YELLOW vertical markArea bands with
+  // deterministic anti-overlap vertical label tiers.
   if (intervals.length > 0) {
+    const positionedBands = layoutTrackStatusMarkArea(intervals, maxLap);
     series.push({
       name: "Track Status",
       type: "line",
@@ -457,26 +544,34 @@ export function buildPaceChartOption(params: BuildPaceChartParams): EChartsCoreO
       data: [],
       markArea: {
         silent: true,
-        label: {
-          show: true,
-          position: "insideTop",
-          color: "#CBD5E1",
-          fontSize: 10,
-          fontWeight: 600,
-        },
-        data: intervals.map((band) => [
+        data: positionedBands.map((item) => [
           {
-            name: band.label,
-            xAxis: Math.max(1, band.startLap - 0.35),
+            name: item.displayLabel,
+            xAxis: item.xStart,
             itemStyle: {
-              color: band.fillColor,
-              borderColor: band.borderColor,
+              color: item.band.fillColor,
+              borderColor: item.band.borderColor,
               borderWidth: 1,
               borderType: "dashed",
             },
+            label: {
+              show: true,
+              position: "insideTop",
+              distance: item.labelDistancePx,
+              align: item.labelAlign,
+              color: item.band.borderColor,
+              backgroundColor: "rgba(9, 9, 11, 0.88)",
+              borderColor: item.band.borderColor,
+              borderWidth: 1,
+              borderRadius: 2,
+              padding: [2, 4],
+              fontFamily: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+              fontSize: 9,
+              fontWeight: 600,
+            },
           },
           {
-            xAxis: Math.min(maxLap + 0.35, band.endLap + 0.35),
+            xAxis: item.xEnd,
           },
         ]),
       },
@@ -662,20 +757,20 @@ export function buildPaceChartOption(params: BuildPaceChartParams): EChartsCoreO
       trigger: "axis",
       axisPointer: {
         type: "cross",
-        lineStyle: { color: "#475569", type: "dashed" },
-        crossStyle: { color: "#475569" },
+        lineStyle: { color: "#52525B", type: "dashed" },
+        crossStyle: { color: "#52525B" },
       },
       backgroundColor: PIT_WALL_CHART_DEFAULTS.tooltipBg,
       borderColor: PIT_WALL_CHART_DEFAULTS.tooltipBorder,
       borderWidth: 1,
-      textStyle: { color: "#F1F5F9" },
+      textStyle: { color: "#F4F4F5" },
       formatter: renderPaceTooltip,
     },
     legend: {
       top: 4,
       type: "scroll",
-      textStyle: { color: "#CBD5E1", fontSize: 11 },
-      pageTextStyle: { color: "#94A3B8" },
+      textStyle: { color: "#D4D4D8", fontSize: 11 },
+      pageTextStyle: { color: "#71717A" },
       data: series
         .map((s) => String(s.name ?? ""))
         .filter((name) => name.length > 0 && name !== "Track Status" && !name.endsWith(" EWMA")),
@@ -701,7 +796,7 @@ export function buildPaceChartOption(params: BuildPaceChartParams): EChartsCoreO
     yAxis: {
       type: "value",
       name: metric === "fuel_corrected" ? "Fuel-Corrected (s)" : "Raw Lap (s)",
-      nameTextStyle: { color: "#94A3B8", fontSize: 11 },
+      nameTextStyle: { color: "#A1A1AA", fontSize: 11 },
       min: yMin,
       max: yMax,
       axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
@@ -722,11 +817,11 @@ export function buildPaceChartOption(params: BuildPaceChartParams): EChartsCoreO
         xAxisIndex: 0,
         height: 20,
         bottom: 10,
-        borderColor: "#243042",
-        backgroundColor: "#0D1118",
-        fillerColor: "rgba(56, 189, 248, 0.16)",
-        handleStyle: { color: "#38BDF8", borderColor: "#0EA5E9" },
-        textStyle: { color: "#94A3B8", fontSize: 10 },
+        borderColor: "#222227",
+        backgroundColor: "#09090B",
+        fillerColor: "rgba(225, 6, 0, 0.14)",
+        handleStyle: { color: "#E10600", borderColor: "#E10600" },
+        textStyle: { color: "#A1A1AA", fontSize: 10 },
       },
     ],
     series,
@@ -838,20 +933,20 @@ function renderAnomalyTooltip(params: unknown): string {
     return "";
   }
   const compoundStyle = getTyreCompoundStyle(meta.compound);
-  const dirColor = meta.direction === "SLOW" ? "#EF4444" : "#38BDF8";
+  const dirColor = meta.direction === "SLOW" ? "#E10600" : "#38BDF8";
   return (
     `<div style="min-width:210px;font-family:JetBrains Mono,ui-monospace,monospace;font-size:11px;font-variant-numeric:tabular-nums;">` +
     `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">` +
-    `<span style="font-weight:700;color:#F8FAFC;">${escapeHtml(meta.driverAcronym)} - Lap ${meta.lapNumber}</span>` +
+    `<span style="font-weight:700;color:#F4F4F5;">${escapeHtml(meta.driverAcronym)} - Lap ${meta.lapNumber}</span>` +
     `<span style="color:${dirColor};font-weight:700;">${escapeHtml(meta.direction)}</span>` +
     `</div>` +
     `<div style="margin-top:4px;color:${compoundStyle.hex};font-size:10px;font-weight:600;">Stint ${meta.stintNumber ?? "-"} (${escapeHtml(compoundStyle.label)})</div>` +
     `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;margin-top:5px;">` +
-    `<span style="color:#94A3B8;">Z-Score: <b style="color:${dirColor};">${escapeHtml(formatZScore(meta.zScore))}</b></span>` +
-    `<span style="color:#94A3B8;">Residual: <b style="color:#F1F5F9;">${escapeHtml(formatSignedDelta(meta.residualS))}</b></span>` +
-    `<span style="color:#94A3B8;">FC: <b style="color:#E2E8F0;">${escapeHtml(formatLapTime(meta.fuelCorrectedS))}</b></span>` +
-    `<span style="color:#94A3B8;">EWMA: <b style="color:#E2E8F0;">${escapeHtml(formatLapTime(meta.ewmaS))}</b></span>` +
-    `<span style="color:#94A3B8;">Track: <b style="color:#FBBF24;">${escapeHtml(formatTempC(meta.trackTempC))}</b></span>` +
+    `<span style="color:#A1A1AA;">Z-Score: <b style="color:${dirColor};">${escapeHtml(formatZScore(meta.zScore))}</b></span>` +
+    `<span style="color:#A1A1AA;">Residual: <b style="color:#F4F4F5;">${escapeHtml(formatSignedDelta(meta.residualS))}</b></span>` +
+    `<span style="color:#A1A1AA;">FC: <b style="color:#D4D4D8;">${escapeHtml(formatLapTime(meta.fuelCorrectedS))}</b></span>` +
+    `<span style="color:#A1A1AA;">EWMA: <b style="color:#D4D4D8;">${escapeHtml(formatLapTime(meta.ewmaS))}</b></span>` +
+    `<span style="color:#A1A1AA;">Track: <b style="color:#FBBF24;">${escapeHtml(formatTempC(meta.trackTempC))}</b></span>` +
     `</div>` +
     `</div>`
   );
@@ -920,10 +1015,10 @@ export function buildAnomalyChartOption(params: {
             {
               yAxis: threshold,
               name: `+${threshold.toFixed(1)}`,
-              lineStyle: { color: "#EF4444" },
+              lineStyle: { color: "#E10600" },
               label: {
                 formatter: `+${threshold.toFixed(1)} sigma`,
-                color: "#FCA5A5",
+                color: "#FF6B66",
                 fontSize: 10,
               },
             },
@@ -939,7 +1034,7 @@ export function buildAnomalyChartOption(params: {
             },
             {
               yAxis: 0,
-              lineStyle: { color: "#334155", type: "solid" },
+              lineStyle: { color: "#3F3F46", type: "solid" },
               label: { show: false },
             },
           ],
@@ -950,7 +1045,7 @@ export function buildAnomalyChartOption(params: {
           data: [
             {
               yAxis: 0,
-              lineStyle: { color: "#475569", type: "solid" },
+              lineStyle: { color: "#3F3F46", type: "solid" },
               label: { show: false },
             },
           ],
@@ -963,12 +1058,12 @@ export function buildAnomalyChartOption(params: {
       backgroundColor: PIT_WALL_CHART_DEFAULTS.tooltipBg,
       borderColor: PIT_WALL_CHART_DEFAULTS.tooltipBorder,
       borderWidth: 1,
-      textStyle: { color: "#F1F5F9" },
+      textStyle: { color: "#F4F4F5" },
       formatter: renderAnomalyTooltip,
     },
     legend: {
       top: 4,
-      textStyle: { color: "#CBD5E1", fontSize: 11 },
+      textStyle: { color: "#D4D4D8", fontSize: 11 },
       data: ["SLOW Anomaly", "FAST Anomaly"],
     },
     grid: {
@@ -992,7 +1087,7 @@ export function buildAnomalyChartOption(params: {
     yAxis: {
       type: "value",
       name: metric === "z_score" ? "Rolling Z-Score" : "EWMA Residual (s)",
-      nameTextStyle: { color: "#94A3B8", fontSize: 11 },
+      nameTextStyle: { color: "#A1A1AA", fontSize: 11 },
       axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
       axisLabel: {
         color: PIT_WALL_CHART_DEFAULTS.axisLabelColor,
@@ -1006,7 +1101,7 @@ export function buildAnomalyChartOption(params: {
         name: "SLOW Anomaly",
         type: "scatter",
         itemStyle: {
-          color: "rgba(239, 68, 68, 0.85)",
+          color: "rgba(225, 6, 0, 0.85)",
           borderColor: "#FCA5A5",
           borderWidth: 1,
         },
