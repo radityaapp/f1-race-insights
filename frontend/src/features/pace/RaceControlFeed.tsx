@@ -1,10 +1,9 @@
 import { useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, Flag } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 
 import type { RaceControlEvent } from "@/api/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { filterRaceControlEvents } from "@/features/pace/paceTransforms";
 import { formatUtcTimeOnly } from "@/lib/utils";
 
@@ -65,29 +64,45 @@ export function RaceControlFeed({ events, isLoading }: RaceControlFeedProps) {
   );
 
   return (
-    <Card>
-      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
-          <CardTitle className="flex items-center gap-2">
-            <Flag className="h-4 w-4 text-amber-400" />
-            <span>Race Control Feed</span>
-            <Badge variant="secondary" className="telemetry-num">
+    <section
+      aria-label="Race Control Feed"
+      className="rounded-sm border border-[#222227] bg-[#111114]"
+    >
+      <div className="flex flex-col gap-3 border-b border-[#222227] px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex items-center gap-2">
+            <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+              <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
+                /
+              </span>
+              Race Control Feed
+            </h2>
+            <span className="telemetry-num rounded-sm border border-[#222227] bg-[#09090B] px-1.5 py-0.5 text-[10px] text-[#A1A1AA]">
               {visibleEvents.length} / {events.length}
-            </Badge>
-          </CardTitle>
-          <CardDescription>
+            </span>
+          </div>
+          <p className="mt-0.5 text-[11px] text-[#71717A]">
             Full-session flags, VSC/SC deployments, and steward notices aligned with pace gating
-          </CardDescription>
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant={keyOnly ? "default" : "secondary"}
-            size="sm"
+          <button
+            type="button"
+            aria-pressed={keyOnly}
             onClick={() => setKeyOnly((prev) => !prev)}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-sm border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#E10600] ${
+              keyOnly
+                ? "border-[#2E2E35] bg-[#18181C] text-[#F4F4F5]"
+                : "border-[#222227] bg-[#09090B] text-[#A1A1AA] hover:text-[#F4F4F5]"
+            }`}
           >
-            {keyOnly ? "Key Events Only" : "All Events"}
-          </Button>
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${keyOnly ? "bg-[#E10600]" : "bg-[#52525B]"}`}
+            />
+            <span>{keyOnly ? "Key Events Only" : "All Events"}</span>
+          </button>
+
           <Button
             variant="outline"
             size="sm"
@@ -107,11 +122,11 @@ export function RaceControlFeed({ events, isLoading }: RaceControlFeedProps) {
             )}
           </Button>
         </div>
-      </CardHeader>
+      </div>
 
       {expanded ? (
-        <CardContent className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
+        <div>
+          <div className="flex flex-wrap items-center gap-2 border-b border-[#222227] bg-[#0D0D10] px-5 py-2.5">
             <label htmlFor="rc-category-filter" className="sr-only">
               Filter race control by category
             </label>
@@ -120,7 +135,7 @@ export function RaceControlFeed({ events, isLoading }: RaceControlFeedProps) {
               aria-label="Filter race control by category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="h-8 rounded-md border border-[#334155] bg-[#161D29] px-2.5 text-xs text-slate-100 focus:ring-2 focus:ring-sky-500/60 focus:outline-none"
+              className="h-8 rounded-sm border border-[#2E2E35] bg-[#09090B] px-2.5 text-xs text-[#F4F4F5] transition-colors hover:border-[#3F3F46] focus:outline-none focus-visible:border-[#71717A]"
             >
               <option value="ALL">All Categories</option>
               {categories.map((cat) => (
@@ -138,7 +153,7 @@ export function RaceControlFeed({ events, isLoading }: RaceControlFeedProps) {
               aria-label="Filter race control by flag"
               value={flagFilter}
               onChange={(e) => setFlagFilter(e.target.value)}
-              className="h-8 rounded-md border border-[#334155] bg-[#161D29] px-2.5 text-xs text-slate-100 focus:ring-2 focus:ring-sky-500/60 focus:outline-none"
+              className="h-8 rounded-sm border border-[#2E2E35] bg-[#09090B] px-2.5 text-xs text-[#F4F4F5] transition-colors hover:border-[#3F3F46] focus:outline-none focus-visible:border-[#71717A]"
             >
               <option value="ALL">All Flags</option>
               {flags.map((flg) => (
@@ -150,60 +165,61 @@ export function RaceControlFeed({ events, isLoading }: RaceControlFeedProps) {
           </div>
 
           {isLoading ? (
-            <div className="rounded-md border border-[#243042] bg-[#0D1118] px-4 py-5 text-xs text-slate-400">
-              Loading race control timeline...
-            </div>
+            <div className="px-5 py-6 text-xs text-[#71717A]">Loading race control timeline...</div>
           ) : visibleEvents.length === 0 ? (
-            <div className="rounded-md border border-[#243042] bg-[#0D1118] px-4 py-5 text-center text-xs text-slate-400">
+            <div className="px-5 py-6 text-center text-xs text-[#71717A]">
               No race control events match the active filters.
             </div>
           ) : (
-            <div className="max-h-72 overflow-y-auto rounded-md border border-[#243042]">
+            <div className="max-h-72 overflow-y-auto">
               <table className="w-full border-collapse text-left text-xs">
-                <thead className="sticky top-0 bg-[#0D1118]">
-                  <tr className="border-b border-[#243042] text-[11px] font-medium tracking-wider text-slate-400 uppercase">
-                    <th className="px-3.5 py-2">UTC</th>
+                <thead className="sticky top-0 bg-[#0D0D10]">
+                  <tr className="telemetry-num border-b border-[#222227] text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+                    <th className="px-5 py-2">UTC</th>
                     <th className="px-3 py-2 text-right">Lap</th>
                     <th className="px-3 py-2">Category</th>
                     <th className="px-3 py-2">Flag</th>
                     <th className="px-3 py-2">Scope</th>
-                    <th className="px-3.5 py-2">Message</th>
+                    <th className="px-5 py-2">Message</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1D2738]">
+                <tbody className="divide-y divide-[#222227]">
                   {visibleEvents.map((ev) => (
-                    <tr key={ev.event_hash} className="hover:bg-[#161D29]/60">
-                      <td className="telemetry-num px-3.5 py-2 whitespace-nowrap text-slate-400">
+                    <tr key={ev.event_hash} className="transition-colors hover:bg-[#18181C]/70">
+                      <td className="telemetry-num px-5 py-2 whitespace-nowrap text-[#71717A]">
                         {formatUtcTimeOnly(ev.recorded_at)}
                       </td>
-                      <td className="telemetry-num px-3 py-2 text-right whitespace-nowrap text-slate-200">
+                      <td className="telemetry-num px-3 py-2 text-right whitespace-nowrap font-medium text-[#F4F4F5]">
                         {ev.lap_number !== null ? `L${ev.lap_number}` : "-"}
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap text-slate-300">
+                      <td className="px-3 py-2 whitespace-nowrap text-[#A1A1AA]">
                         {ev.category ?? "-"}
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap">
                         {ev.flag ? (
-                          <Badge variant={getFlagBadgeVariant(ev.flag, ev.category)}>
+                          <Badge
+                            variant={getFlagBadgeVariant(ev.flag, ev.category)}
+                            className="telemetry-num text-[10px]"
+                          >
                             {ev.flag}
                           </Badge>
                         ) : (
-                          <span className="text-slate-500">-</span>
+                          <span className="text-[#52525B]">-</span>
                         )}
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap text-slate-400">
+                      <td className="telemetry-num px-3 py-2 whitespace-nowrap text-[#A1A1AA]">
                         {ev.scope ?? "-"}
                         {ev.sector !== null ? ` S${ev.sector}` : ""}
                       </td>
-                      <td className="px-3.5 py-2 text-slate-200">{ev.message}</td>
+                      <td className="px-5 py-2 text-[#D4D4D8]">{ev.message}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
-        </CardContent>
+        </div>
       ) : null}
-    </Card>
+    </section>
   );
 }
