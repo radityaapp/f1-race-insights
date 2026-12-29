@@ -1,7 +1,21 @@
-import { Activity, AlertTriangle, Database, WifiOff } from "lucide-react";
-
 import { useApiHealth, useApiReady } from "@/api/queries";
-import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+
+type OperationalTone = "checking" | "ready" | "degraded" | "offline";
+
+const TONE_DOT_CLASS: Record<OperationalTone, string> = {
+  checking: "bg-[#A1A1AA] animate-pulse",
+  ready: "bg-emerald-400",
+  degraded: "bg-amber-400",
+  offline: "bg-[#E10600]",
+};
+
+const TONE_TEXT_CLASS: Record<OperationalTone, string> = {
+  checking: "text-[#A1A1AA]",
+  ready: "text-[#A1A1AA]",
+  degraded: "text-amber-300",
+  offline: "text-red-300",
+};
 
 export function ApiStatusBadge() {
   const healthQuery = useApiHealth();
@@ -9,74 +23,52 @@ export function ApiStatusBadge() {
 
   const hasHealthData = healthQuery.data !== undefined;
   const hasReadyData = readyQuery.data !== undefined;
+  const serviceName = healthQuery.data?.service ?? "f1-race-insights";
+  const versionLabel = healthQuery.data?.version ? ` v${healthQuery.data.version}` : "";
+
+  let tone: OperationalTone = "ready";
+  let label = "API READY";
+  let ariaLabel = "API Ready";
+  let title = `Service: ${serviceName}${versionLabel} | DB: ok`;
 
   if ((!hasHealthData && healthQuery.isPending) || (!hasReadyData && readyQuery.isPending)) {
-    return (
-      <Badge variant="secondary" className="gap-1.5" aria-label="Checking API status">
-        <Activity className="h-3 w-3 animate-pulse text-sky-400" />
-        <span>API Checking</span>
-      </Badge>
-    );
+    tone = "checking";
+    label = "CHECKING";
+    ariaLabel = "Checking API status";
+    title = "Checking backend /health and /ready probes";
+  } else if (healthQuery.isError && readyQuery.isError) {
+    tone = "offline";
+    label = "OFFLINE";
+    ariaLabel = "API Offline";
+    title = "Backend /health and /ready probes are unreachable";
+  } else if (
+    hasReadyData &&
+    (readyQuery.data.status !== "ready" || readyQuery.data.checks.database !== "ok")
+  ) {
+    tone = "degraded";
+    label = "DEGRADED";
+    ariaLabel = "API Degraded";
+    title = `Service: ${serviceName}${versionLabel} | DB: not ready (${readyQuery.data.checks.database})`;
+  } else if (healthQuery.isError || readyQuery.isError) {
+    tone = "degraded";
+    label = "DEGRADED";
+    ariaLabel = "API Degraded";
+    title = `Service: ${serviceName}${versionLabel} | One operational health probe failed`;
   }
-
-  if (healthQuery.isError && readyQuery.isError) {
-    return (
-      <Badge
-        variant="destructive"
-        className="gap-1.5"
-        title="Backend /health and /ready probes are unreachable"
-        aria-label="API Offline"
-      >
-        <WifiOff className="h-3 w-3" />
-        <span>API Offline</span>
-      </Badge>
-    );
-  }
-
-  if (hasReadyData) {
-    const dbReady = readyQuery.data.status === "ready" && readyQuery.data.checks.database === "ok";
-    if (!dbReady) {
-      return (
-        <Badge
-          variant="warning"
-          className="gap-1.5"
-          title="Backend is reachable, but database readiness probe reported not ready"
-          aria-label="API Degraded"
-        >
-          <AlertTriangle className="h-3 w-3" />
-          <span>DB Not Ready</span>
-        </Badge>
-      );
-    }
-  }
-
-  if (healthQuery.isError || readyQuery.isError) {
-    return (
-      <Badge
-        variant="warning"
-        className="gap-1.5"
-        title="One operational health probe failed while the backend remains partially reachable"
-        aria-label="API Degraded"
-      >
-        <AlertTriangle className="h-3 w-3" />
-        <span>API Degraded</span>
-      </Badge>
-    );
-  }
-
-  const version = healthQuery.data?.version;
 
   return (
-    <Badge
-      variant="success"
-      className="gap-1.5"
-      title={`Service: ${healthQuery.data?.service ?? "f1-race-insights"} | DB: ok`}
-      aria-label="API Ready"
+    <span
+      role="status"
+      aria-label={ariaLabel}
+      title={title}
+      data-status={tone}
+      className={cn(
+        "telemetry-num inline-flex h-8 shrink-0 items-center gap-2 rounded-sm border border-[#222227] bg-[#111114] px-2.5 text-[10px] font-medium tracking-[0.08em] uppercase select-none",
+        TONE_TEXT_CLASS[tone],
+      )}
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-      <Database className="h-3 w-3" />
-      <span>API Ready</span>
-      {version ? <span className="telemetry-num text-emerald-200/80">v{version}</span> : null}
-    </Badge>
+      <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", TONE_DOT_CLASS[tone])} />
+      <span>{label}</span>
+    </span>
   );
 }

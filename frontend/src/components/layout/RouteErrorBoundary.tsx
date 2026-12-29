@@ -85,16 +85,16 @@ export class RouteErrorBoundary extends Component<
     return (
       <Card
         data-testid="route-error-boundary"
-        className="border-red-500/40 bg-[#111621]"
+        className="border-[#2E2E35] border-t-2 border-t-[#E10600] bg-[#111114]"
         role="alert"
       >
         <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="flex items-center gap-2 text-base text-red-200">
-              <AlertTriangle className="h-4 w-4 text-red-400" />
+            <CardTitle className="flex items-center gap-2 text-base text-[#F4F4F5]">
+              <AlertTriangle className="h-4 w-4 text-[#E10600]" />
               <span>Workbench View Render Error</span>
             </CardTitle>
-            <CardDescription className="text-slate-400">
+            <CardDescription className="text-[#A1A1AA]">
               The active view encountered a runtime rendering error. Navigation and session controls
               remain active so you can switch tabs or retry.
             </CardDescription>
@@ -116,7 +116,7 @@ export class RouteErrorBoundary extends Component<
           </Alert>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" size="sm" onClick={this.handleRetry}>
+            <Button variant="default" size="sm" onClick={this.handleRetry}>
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Retry</span>
             </Button>

@@ -90,10 +90,22 @@ describe("AppShell navigation and operational status", () => {
     renderApp();
 
     await waitFor(() => {
-      expect(screen.getByText("API Ready")).toBeInTheDocument();
+      expect(screen.getByText("API READY")).toBeInTheDocument();
     });
-    expect(screen.getByText("f1-race-insights")).toBeInTheDocument();
+    expect(screen.getByText("F1 RACE INSIGHTS")).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Select race session" })).toBeInTheDocument();
+
+    // Primary navigation renders pure typographic links without inline icons or scrollbars
+    const nav = screen.getByRole("navigation", { name: "Primary workbench navigation" });
+    expect(nav.querySelectorAll("svg")).toHaveLength(0);
+    expect(nav.className).toContain("overflow-y-hidden");
+    expect(nav.className).toContain("lg:overflow-visible");
+    expect(nav.className).toContain("[scrollbar-width:none]");
+
+    // Session selector uses calm neutral border without red focus ring
+    const selector = screen.getByRole("combobox", { name: "Select race session" });
+    expect(selector.className).toContain("border-[#2E2E35]");
+    expect(selector.className).not.toContain("ring-[#E10600]");
 
     // Navigate to live Pace & Anomalies workbench
     await user.click(screen.getByRole("link", { name: "Pace & Anomalies" }));
@@ -120,7 +132,7 @@ describe("AppShell navigation and operational status", () => {
     expect(screen.getByRole("dialog", { name: "Ingest OpenF1 Session" })).toBeInTheDocument();
   });
 
-  it("shows DB Not Ready badge when /ready returns 503", async () => {
+  it("shows DEGRADED indicator when /ready returns 503", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
       if (url.endsWith("/health")) {
@@ -135,7 +147,8 @@ describe("AppShell navigation and operational status", () => {
     renderApp();
 
     await waitFor(() => {
-      expect(screen.getByText("DB Not Ready")).toBeInTheDocument();
+      expect(screen.getByText("DEGRADED")).toBeInTheDocument();
     });
+    expect(screen.getByLabelText("API Degraded")).toBeInTheDocument();
   });
 });

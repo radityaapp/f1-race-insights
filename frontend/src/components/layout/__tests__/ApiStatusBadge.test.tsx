@@ -33,7 +33,7 @@ describe("ApiStatusBadge operational health states", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders API Checking while probes are pending and API Ready once healthy", async () => {
+  it("renders CHECKING while probes are pending and API READY with version tooltip once healthy", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
       if (url.endsWith("/health")) {
@@ -47,15 +47,19 @@ describe("ApiStatusBadge operational health states", () => {
 
     renderStatusBadge();
 
-    expect(screen.getByText("API Checking")).toBeInTheDocument();
+    expect(screen.getByText("CHECKING")).toBeInTheDocument();
+    expect(screen.getByLabelText("Checking API status")).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByText("API Ready")).toBeInTheDocument();
+      expect(screen.getByText("API READY")).toBeInTheDocument();
     });
-    expect(screen.getByText(`v${fixture.health.version}`)).toBeInTheDocument();
+    const indicator = screen.getByLabelText("API Ready");
+    expect(indicator).toHaveAttribute("data-status", "ready");
+    expect(indicator.getAttribute("title")).toContain(`v${fixture.health.version}`);
+    expect(indicator.getAttribute("title")).toContain("DB: ok");
   });
 
-  it("recovers from a transient /ready failure via automatic retry without showing API Offline", async () => {
+  it("recovers from a transient /ready failure via automatic retry without showing OFFLINE", async () => {
     let readyAttempts = 0;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
@@ -74,20 +78,20 @@ describe("ApiStatusBadge operational health states", () => {
 
     renderStatusBadge();
 
-    expect(screen.getByText("API Checking")).toBeInTheDocument();
-    expect(screen.queryByText("API Offline")).not.toBeInTheDocument();
+    expect(screen.getByText("CHECKING")).toBeInTheDocument();
+    expect(screen.queryByText("OFFLINE")).not.toBeInTheDocument();
 
     await waitFor(
       () => {
-        expect(screen.getByText("API Ready")).toBeInTheDocument();
+        expect(screen.getByText("API READY")).toBeInTheDocument();
       },
       { timeout: 3_000 },
     );
     expect(readyAttempts).toBe(2);
-    expect(screen.queryByText("API Offline")).not.toBeInTheDocument();
+    expect(screen.queryByText("OFFLINE")).not.toBeInTheDocument();
   });
 
-  it("shows DB Not Ready (degraded) when /ready returns 503", async () => {
+  it("shows DEGRADED when /ready returns 503", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
       if (url.endsWith("/health")) {
@@ -102,12 +106,14 @@ describe("ApiStatusBadge operational health states", () => {
     renderStatusBadge();
 
     await waitFor(() => {
-      expect(screen.getByText("DB Not Ready")).toBeInTheDocument();
+      expect(screen.getByText("DEGRADED")).toBeInTheDocument();
     });
-    expect(screen.getByLabelText("API Degraded")).toBeInTheDocument();
+    const indicator = screen.getByLabelText("API Degraded");
+    expect(indicator).toHaveAttribute("data-status", "degraded");
+    expect(indicator.getAttribute("title")).toContain("DB: not ready");
   });
 
-  it("shows API Degraded (not Offline) when /health is ok but /ready exhausts retries", async () => {
+  it("shows DEGRADED (not OFFLINE) when /health is ok but /ready exhausts retries", async () => {
     let readyAttempts = 0;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
@@ -128,15 +134,15 @@ describe("ApiStatusBadge operational health states", () => {
 
     await waitFor(
       () => {
-        expect(screen.getByText("API Degraded")).toBeInTheDocument();
+        expect(screen.getByText("DEGRADED")).toBeInTheDocument();
       },
       { timeout: 4_000 },
     );
     expect(readyAttempts).toBe(3);
-    expect(screen.queryByText("API Offline")).not.toBeInTheDocument();
+    expect(screen.queryByText("OFFLINE")).not.toBeInTheDocument();
   });
 
-  it("shows API Offline only when both /health and /ready exhaust retries", async () => {
+  it("shows OFFLINE only when both /health and /ready exhaust retries", async () => {
     let healthAttempts = 0;
     let readyAttempts = 0;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
@@ -154,15 +160,16 @@ describe("ApiStatusBadge operational health states", () => {
 
     await waitFor(
       () => {
-        expect(screen.getByText("API Offline")).toBeInTheDocument();
+        expect(screen.getByText("OFFLINE")).toBeInTheDocument();
       },
       { timeout: 4_000 },
     );
+    expect(screen.getByLabelText("API Offline")).toHaveAttribute("data-status", "offline");
     expect(healthAttempts).toBe(3);
     expect(readyAttempts).toBe(3);
   });
 
-  it("keeps API Ready steady during a transient background refetch failure", async () => {
+  it("keeps API READY steady during a transient background refetch failure", async () => {
     let readyCalls = 0;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
@@ -171,7 +178,6 @@ describe("ApiStatusBadge operational health states", () => {
       }
       if (url.endsWith("/ready")) {
         readyCalls += 1;
-        // Call 1 succeeds (initial); Call 2 fails transiently; Call 3 recovers on retry.
         if (readyCalls === 2) {
           throw new TypeError("Temporary timeout under heavy /pace load");
         }
@@ -183,21 +189,19 @@ describe("ApiStatusBadge operational health states", () => {
     const { queryClient } = renderStatusBadge();
 
     await waitFor(() => {
-      expect(screen.getByText("API Ready")).toBeInTheDocument();
+      expect(screen.getByText("API READY")).toBeInTheDocument();
     });
 
-    // Trigger background refetch while badge is already healthy
     void queryClient.invalidateQueries({ queryKey: ["ops", "ready"] });
 
-    // Badge remains API Ready during transient retry and recovers cleanly
-    expect(screen.queryByText("API Offline")).not.toBeInTheDocument();
+    expect(screen.queryByText("OFFLINE")).not.toBeInTheDocument();
     await waitFor(
       () => {
         expect(readyCalls).toBe(3);
       },
       { timeout: 3_000 },
     );
-    expect(screen.getByText("API Ready")).toBeInTheDocument();
-    expect(screen.queryByText("API Offline")).not.toBeInTheDocument();
+    expect(screen.getByText("API READY")).toBeInTheDocument();
+    expect(screen.queryByText("OFFLINE")).not.toBeInTheDocument();
   });
 });
