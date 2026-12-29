@@ -12,6 +12,7 @@ import {
   extractTrackStatusIntervals,
   filterAndSortAnomalies,
   filterRaceControlEvents,
+  layoutTrackStatusMarkArea,
 } from "@/features/pace/paceTransforms";
 import fixture from "@/test/fixtures/abuDhabi2026.json";
 
@@ -414,5 +415,78 @@ describe("paceTransforms pure helpers", () => {
         totalRaceLaps: 58,
       }),
     );
+  });
+
+  it("staggers adjacent track status markArea labels onto distinct vertical tiers to prevent YELLOW/VSC/SC overlap", () => {
+    const intervals = extractTrackStatusIntervals(FIXTURE_RC, 58);
+    const positioned = layoutTrackStatusMarkArea(intervals, 58);
+
+    // Abu Dhabi 2026: Lap 1 YELLOW + Lap 2 VSC are adjacent; Lap 38-39 VSC is distant
+    // CHEQUERED FLAG on Lap 58 must NOT trigger a phantom RED flag band.
+    expect(intervals.some((b) => b.kind === "RED")).toBe(false);
+    expect(positioned).toHaveLength(3);
+    expect(positioned[0]?.displayLabel).toBe("YEL");
+    expect(positioned[0]?.labelTier).toBe(0);
+    expect(positioned[1]?.displayLabel).toBe("VSC");
+    expect(positioned[1]?.labelTier).toBe(1);
+    expect(positioned[1]!.labelDistancePx).toBeGreaterThan(positioned[0]!.labelDistancePx);
+
+    // Distant VSC on Lap 38-39 resets cleanly back to tier 0
+    expect(positioned[2]?.displayLabel).toBe("VSC");
+    expect(positioned[2]?.labelTier).toBe(0);
+
+    // 3 consecutive bands (YELLOW L1, VSC L2, SC L3) occupy 3 distinct vertical tiers
+    const tripleCrowded = layoutTrackStatusMarkArea(
+      [
+        {
+          kind: "YELLOW",
+          label: "YELLOW",
+          startLap: 1,
+          endLap: 1,
+          fillColor: "rgba(250, 204, 21, 0.11)",
+          borderColor: "#FACC15",
+        },
+        {
+          kind: "VSC",
+          label: "VSC",
+          startLap: 2,
+          endLap: 2,
+          fillColor: "rgba(245, 158, 11, 0.18)",
+          borderColor: "#F59E0B",
+        },
+        {
+          kind: "SC",
+          label: "SC",
+          startLap: 3,
+          endLap: 4,
+          fillColor: "rgba(249, 115, 22, 0.18)",
+          borderColor: "#F97316",
+        },
+      ],
+      58,
+    );
+    expect(tripleCrowded.map((b) => b.labelTier)).toEqual([0, 1, 2]);
+    expect(new Set(tripleCrowded.map((b) => b.labelDistancePx)).size).toBe(3);
+
+    // Verify built ECharts option propagates distinct label.distance values and renders cleanly via SVG
+    const paceOption = buildPaceChartOption({
+      drivers: FIXTURE_DRIVERS,
+      selectedDriverNumbers: [3],
+      metric: "fuel_corrected",
+      gatingMode: "gated",
+      showEwma: true,
+      intervals,
+      config: DEFAULT_CONFIG,
+      totalRaceLaps: 58,
+    });
+    const trackSeries = (
+      paceOption.series as Array<{
+        name?: string;
+        markArea?: { data?: Array<[{ name?: string; label?: { distance?: number } }, unknown]> };
+      }>
+    ).find((s) => s.name === "Track Status");
+    const distances = trackSeries?.markArea?.data?.map((pair) => pair[0].label?.distance);
+    expect(distances).toEqual([6, 26, 6]);
+    assertEChartsSvgRender(paceOption);
   });
 });
