@@ -124,8 +124,9 @@ describe("AppShell navigation and operational status", () => {
     // Navigate to live Race Debrief Viewer
     await user.click(screen.getByRole("link", { name: "Debrief" }));
     await waitFor(() => {
-      expect(screen.getByText("1. Executive Pace Summary (Tracked Drivers)")).toBeInTheDocument();
+      expect(screen.getByText("POST-RACE ENGINEERING DEBRIEF")).toBeInTheDocument();
     });
+    expect(screen.getByText("Executive Pace Summary")).toBeInTheDocument();
 
     // Open global Async Ingestion Drawer from AppShell top bar
     await user.click(screen.getByRole("button", { name: /Ingest Session/i }));
