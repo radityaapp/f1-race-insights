@@ -1,14 +1,7 @@
-import { useMemo, useState } from "react";
-import {
-  AlertTriangle,
-  Database,
-  LineChart,
-  RefreshCw,
-  ShieldAlert,
-  SlidersHorizontal,
-} from "lucide-react";
+import { useContext, useMemo, useState } from "react";
+import { AlertTriangle, CloudDownload, Database, RefreshCw, ShieldAlert } from "lucide-react";
 
-import { ApiError, getApiBaseUrl } from "@/api/client";
+import { ApiError, getDisplayApiTarget } from "@/api/client";
 import { useSessionAnomalies, useSessionPace, useSessionRaceControl } from "@/api/queries";
 import { EChartBox } from "@/components/charts/EChartBox";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -18,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AnomalyInspectorPanel } from "@/features/anomalies/AnomalyInspectorPanel";
+import { IngestionDrawerContext } from "@/features/ingestion/ingestionDrawerStore";
 import { ContextGatingStrip } from "@/features/pace/ContextGatingStrip";
 import {
   buildPaceChartOption,
@@ -36,30 +30,26 @@ import { describeDataQualityWarning } from "@/lib/utils";
 function PacePageSkeleton() {
   return (
     <div className="space-y-6" aria-label="Loading pace and anomalies">
-      <Card>
-        <CardContent className="space-y-3 py-4">
-          <Skeleton className="h-5 w-64" />
-          <div className="flex flex-wrap gap-2">
-            <Skeleton className="h-8 w-20" />
-            <Skeleton className="h-8 w-20" />
-            <Skeleton className="h-8 w-20" />
-            <Skeleton className="h-8 w-20" />
-          </div>
-        </CardContent>
-      </Card>
-      <div className="grid gap-3 md:grid-cols-3">
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
+      <div className="rounded-sm border border-[#222227] bg-[#111114] p-5">
+        <Skeleton className="h-5 w-72" />
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Skeleton className="h-8 w-20" />
+          <Skeleton className="h-8 w-20" />
+          <Skeleton className="h-8 w-20" />
+          <Skeleton className="h-8 w-20" />
+        </div>
       </div>
-      <Card>
-        <CardHeader>
-          <Skeleton className="h-4 w-56" />
-        </CardHeader>
-        <CardContent>
-          <Skeleton className="h-80 w-full" />
-        </CardContent>
-      </Card>
+      <div className="rounded-sm border border-[#222227] bg-[#111114] p-5">
+        <div className="grid gap-3 md:grid-cols-3">
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
+        </div>
+      </div>
+      <div className="rounded-sm border border-[#222227] bg-[#111114] p-5">
+        <Skeleton className="h-4 w-56" />
+        <Skeleton className="mt-4 h-80 w-full" />
+      </div>
     </div>
   );
 }
@@ -79,6 +69,7 @@ function getErrorCopy(error: unknown): { code: string; message: string; requestI
 }
 
 export function PaceAnomaliesPage() {
+  const ingestionDrawer = useContext(IngestionDrawerContext);
   const {
     sessions,
     selectedSessionKey,
@@ -207,7 +198,7 @@ export function PaceAnomaliesPage() {
         <AlertDescription className="space-y-3">
           <p>{info.message}</p>
           <p className="telemetry-num text-[11px] text-red-200/80">
-            Target API: {getApiBaseUrl()}
+            Target API: {getDisplayApiTarget()}
             {info.requestId ? ` | Request ID: ${info.requestId}` : ""}
           </p>
           <Button variant="secondary" size="sm" onClick={refetchSessions}>
@@ -224,7 +215,7 @@ export function PaceAnomaliesPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Database className="h-4 w-4 text-sky-400" />
+            <Database className="h-4 w-4 text-[#E10600]" />
             <span>No Ingested Sessions Available</span>
           </CardTitle>
           <CardDescription>
@@ -232,7 +223,13 @@ export function PaceAnomaliesPage() {
             rolling EWMA anomalies.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-wrap gap-2">
+          {ingestionDrawer ? (
+            <Button size="sm" onClick={ingestionDrawer.openDrawer}>
+              <CloudDownload className="h-3.5 w-3.5" />
+              Ingest Session
+            </Button>
+          ) : null}
           <Button variant="secondary" size="sm" onClick={refetchSessions}>
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh Sessions
@@ -280,19 +277,21 @@ export function PaceAnomaliesPage() {
 
   return (
     <div className="space-y-6">
-      {/* Control Bar & Multi-Driver Selector */}
-      <Card>
-        <CardHeader className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <SlidersHorizontal className="h-4 w-4 text-sky-400" />
-              <span>Pace, Strategy & Context-Gating Explorer</span>
-            </CardTitle>
-            <CardDescription>
+      {/* Unified Pit-Wall Control Bar & Driver Timing Chips */}
+      <section
+        aria-label="Pace Explorer Controls"
+        className="rounded-sm border border-[#222227] border-l-[3px] border-l-[#E10600] bg-[#111114]"
+      >
+        <div className="flex flex-col gap-4 px-5 py-4 xl:flex-row xl:items-center xl:justify-between">
+          <div className="space-y-1">
+            <h1 className="font-display text-xl font-bold tracking-tight text-[#F4F4F5] uppercase sm:text-2xl">
+              Pace, Strategy & Context-Gating Explorer
+            </h1>
+            <p className="telemetry-num text-[11px] text-[#A1A1AA]">
               {selectedSession
-                ? `${selectedSession.year} ${selectedSession.country_name ?? selectedSession.location ?? "Grand Prix"} - ${selectedSession.session_name} (#${selectedSessionKey})`
-                : `Session #${selectedSessionKey}`}
-            </CardDescription>
+                ? `${selectedSession.year} ${selectedSession.country_name ?? selectedSession.location ?? "Grand Prix"} - ${selectedSession.session_name} · SESSION #${selectedSessionKey} · ${totalRaceLaps} LAPS`
+                : `SESSION #${selectedSessionKey} · ${totalRaceLaps} LAPS`}
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -324,36 +323,64 @@ export function PaceAnomaliesPage() {
               </TabsList>
             </Tabs>
 
-            <Button
-              variant={showEwma ? "default" : "secondary"}
-              size="sm"
-              disabled={metric !== "fuel_corrected"}
-              onClick={() => setShowEwma((prev) => !prev)}
-            >
-              {showEwma ? "EWMA On" : "EWMA Off"}
-            </Button>
+            <div className="inline-flex items-center rounded-sm border border-[#222227] bg-[#09090B] p-1">
+              <button
+                type="button"
+                disabled={metric !== "fuel_corrected"}
+                aria-pressed={showEwma}
+                onClick={() => setShowEwma((prev) => !prev)}
+                className={`inline-flex h-7 items-center gap-1.5 rounded-sm border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#E10600] disabled:pointer-events-none disabled:opacity-45 ${
+                  showEwma && metric === "fuel_corrected"
+                    ? "border-[#2E2E35] bg-[#18181C] text-[#F4F4F5]"
+                    : "border-transparent bg-transparent text-[#A1A1AA] hover:text-[#F4F4F5]"
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    showEwma && metric === "fuel_corrected" ? "bg-[#E10600]" : "bg-[#52525B]"
+                  }`}
+                />
+                <span>{showEwma ? "EWMA On" : "EWMA Off"}</span>
+              </button>
+            </div>
           </div>
-        </CardHeader>
+        </div>
 
-        <CardContent className="space-y-3">
+        {/* Driver Timing-Tower Selector Bar */}
+        <div className="space-y-2.5 border-t border-[#222227] bg-[#0D0D10] px-5 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-medium tracking-wider text-slate-400 uppercase">
+            <span className="telemetry-num text-[10px] font-semibold tracking-[0.12em] text-[#71717A] uppercase">
               Tracked Drivers ({selectedDriverNumbers.length}/{orderedDrivers.length})
             </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Button variant="ghost" size="sm" onClick={() => applyPreset("all")}>
+            <div className="flex flex-wrap items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-[11px]"
+                onClick={() => applyPreset("all")}
+              >
                 All Tracked
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => applyPreset("top4")}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-[11px]"
+                onClick={() => applyPreset("top4")}
+              >
                 Top 4
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => applyPreset("focus1")}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-[11px]"
+                onClick={() => applyPreset("focus1")}
+              >
                 Focus 1st
               </Button>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Driver selection">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Driver selection">
             {orderedDrivers.map((d) => {
               const isSelected = selectedDriverSet.has(d.driver.driver_number);
               const teamColor = normalizeTeamColor(d.driver.team_colour);
@@ -363,41 +390,47 @@ export function PaceAnomaliesPage() {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => toggleDriver(d.driver.driver_number)}
-                  className={`inline-flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  className={`inline-flex items-center gap-2 rounded-sm border px-2.5 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#E10600] ${
                     isSelected
-                      ? "border-slate-400 bg-[#1B2434] text-white"
-                      : "border-[#243042] bg-[#0D1118] text-slate-400 opacity-65 hover:opacity-100"
+                      ? "border-[#3F3F46] bg-[#18181C] text-[#F4F4F5]"
+                      : "border-[#222227] bg-[#09090B] text-[#71717A] opacity-60 hover:border-[#2E2E35] hover:opacity-100"
                   }`}
                 >
-                  <span className="h-3.5 w-1 rounded-full" style={{ backgroundColor: teamColor }} />
-                  <span className="telemetry-num font-semibold">{d.driver.name_acronym}</span>
-                  <span className="telemetry-num text-[10px] text-slate-400">
+                  <span
+                    className="h-4 w-[3px] shrink-0"
+                    style={{ backgroundColor: teamColor }}
+                    aria-hidden="true"
+                  />
+                  <span className="font-display text-xs font-bold tracking-wider uppercase">
+                    {d.driver.name_acronym}
+                  </span>
+                  <span className="telemetry-num text-[10px] text-[#71717A]">
                     #{d.driver.driver_number}
                   </span>
                 </button>
               );
             })}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
-      {/* Data quality warning banner */}
+      {/* Data Quality Warning Banner */}
       {paceData.warnings.length > 0 ? (
         <Alert variant="warning">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle className="flex flex-wrap items-center gap-2">
             <span>Session Data-Quality Notes</span>
             {paceData.warnings.map((code) => (
-              <Badge key={code} variant="warning" className="telemetry-num">
+              <Badge key={code} variant="warning" className="telemetry-num text-[10px]">
                 {code}
               </Badge>
             ))}
           </AlertTitle>
-          <AlertDescription className="mt-1 space-y-1">
+          <AlertDescription className="space-y-1 text-amber-100/85">
             {paceData.warnings.map((code) => {
               const info = describeDataQualityWarning(code);
               return (
-                <p key={code} className="text-xs text-amber-100/90">
+                <p key={code} className="text-xs">
                   <span className="font-medium text-amber-200">{info.title}:</span>{" "}
                   {info.description}
                 </p>
@@ -407,7 +440,7 @@ export function PaceAnomaliesPage() {
         </Alert>
       ) : null}
 
-      {/* Context-Gating Efficiency Strip */}
+      {/* Neutral Context-Gating Efficiency Strip */}
       <ContextGatingStrip
         summary={paceData.gating_summary}
         config={paceData.config}
@@ -415,39 +448,47 @@ export function PaceAnomaliesPage() {
       />
 
       {/* Race Pace & EWMA Explorer Chart */}
-      <Card>
-        <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <section
+        aria-label="Race Pace and EWMA Explorer"
+        className="rounded-sm border border-[#222227] bg-[#111114]"
+      >
+        <div className="flex flex-col gap-2 border-b border-[#222227] px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="flex items-center gap-2">
-              <LineChart className="h-4 w-4 text-sky-400" />
-              <span>
-                Race Pace & EWMA Explorer ({metric === "fuel_corrected" ? "Fuel-Corrected" : "Raw"})
+            <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+              <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
+                /
               </span>
-            </CardTitle>
-            <CardDescription>
+              Race Pace & EWMA Explorer ({metric === "fuel_corrected" ? "Fuel-Corrected" : "Raw"})
+            </h2>
+            <p className="mt-0.5 text-[11px] text-[#71717A]">
               {gatingMode === "gated"
                 ? "Clean racing laps with stint pit-stop breaks, EWMA trends, and VSC/SC/Flag overlays"
                 : "Naive un-gated view including Lap 1, pit, and VSC spikes with amber markers for suppressed false alarms"}
-            </CardDescription>
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant={gatingMode === "gated" ? "success" : "warning"}>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="telemetry-num inline-flex items-center gap-1.5 rounded-sm border border-[#222227] bg-[#09090B] px-2.5 py-1 text-[10px] font-medium tracking-wider text-[#D4D4D8] uppercase">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  gatingMode === "gated" ? "bg-emerald-400" : "bg-amber-400"
+                }`}
+              />
               {gatingMode === "gated"
                 ? "Context Gating Active"
                 : `Naive Un-Gated (${visibleNaiveAlarms.length} false alarms highlighted)`}
-            </Badge>
+            </span>
             {trackIntervals.length > 0 ? (
-              <Badge variant="outline" className="telemetry-num">
+              <span className="telemetry-num rounded-sm border border-[#222227] bg-[#09090B] px-2.5 py-1 text-[10px] text-[#A1A1AA]">
                 {trackIntervals.length} Track Status Bands
-              </Badge>
+              </span>
             ) : null}
           </div>
-        </CardHeader>
+        </div>
 
-        <CardContent>
+        <div className="px-4 py-4">
           {selectedDriverNumbers.length === 0 ? (
-            <div className="rounded-md border border-[#243042] bg-[#0D1118] px-4 py-12 text-center text-xs text-slate-400">
+            <div className="rounded-sm border border-[#222227] bg-[#09090B] px-4 py-12 text-center text-xs text-[#71717A]">
               Select one or more drivers above to plot lap-by-lap pace and EWMA curves.
             </div>
           ) : (
@@ -457,8 +498,8 @@ export function PaceAnomaliesPage() {
               ariaLabel="Race pace and EWMA explorer chart"
             />
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       {/* Stint Strategy & Tyre Degradation */}
       <StintStrategyPanel rows={stintRows} totalRaceLaps={totalRaceLaps} />

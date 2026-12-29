@@ -104,7 +104,19 @@ describe("PaceAnomaliesPage", () => {
 
     expect(screen.getByTestId("kpi-suppressed-anomalies")).toHaveTextContent("20");
     expect(screen.getByTestId("kpi-gated-anomalies")).toHaveTextContent("50");
+    expect(screen.getByText("48.8% of naive")).toBeInTheDocument();
     expect(screen.getByText("WEATHER_SENSOR_DROPOUT_FILTERED")).toBeInTheDocument();
+
+    // Unified control bar EWMA toggle uses calm carbon styling (no bright blue fill)
+    const ewmaButton = screen.getByRole("button", { name: "EWMA On" });
+    expect(ewmaButton).toHaveAttribute("aria-pressed", "true");
+    expect(ewmaButton.className).not.toContain("bg-sky-500");
+
+    // Driver presets narrow and restore active driver chips cleanly
+    await user.click(screen.getByRole("button", { name: "Focus 1st" }));
+    expect(screen.getByText("Tracked Drivers (1/4)")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "All Tracked" }));
+    expect(screen.getByText("Tracked Drivers (4/4)")).toBeInTheDocument();
 
     // Stint strategy & degradation slopes present
     expect(screen.getByText("+0.0997 s/lap")).toBeInTheDocument();
