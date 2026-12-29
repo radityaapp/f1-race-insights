@@ -147,7 +147,11 @@ export async function requestApi<T>(path: string, options: RequestOptions = {}):
   } = options;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
 
   const onExternalAbort = () => controller.abort();
   if (signal) {
@@ -211,10 +215,18 @@ export async function requestApi<T>(path: string, options: RequestOptions = {}):
       throw error;
     }
     if (error instanceof DOMException && error.name === "AbortError") {
+      if (timedOut && !signal?.aborted) {
+        throw new ApiError({
+          status: 0,
+          code: "REQUEST_TIMEOUT",
+          message: "API request timed out.",
+          isNetworkError: true,
+        });
+      }
       throw new ApiError({
         status: 0,
         code: "REQUEST_ABORTED",
-        message: "API request timed out or was cancelled.",
+        message: "API request was cancelled.",
         isNetworkError: true,
       });
     }
@@ -237,13 +249,13 @@ export async function requestJson<T>(path: string, options: RequestOptions = {})
 }
 
 export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponse> {
-  return requestJson<HealthResponse>("/health", { signal, timeoutMs: 5_000 });
+  return requestJson<HealthResponse>("/health", { signal, timeoutMs: 8_000 });
 }
 
 export async function fetchReady(signal?: AbortSignal): Promise<ReadyResponse> {
   return requestJson<ReadyResponse>("/ready", {
     signal,
-    timeoutMs: 5_000,
+    timeoutMs: 8_000,
     acceptedErrorStatuses: [503],
   });
 }
