@@ -1,3 +1,5 @@
+import * as echarts from "echarts";
+import type { EChartsCoreOption } from "echarts";
 import { describe, expect, it } from "vitest";
 
 import type { AnalyticsConfig, AnomalyRecord, DriverPace, RaceControlEvent } from "@/api/client";
@@ -17,6 +19,23 @@ const DEFAULT_CONFIG: AnalyticsConfig = fixture.sessionPace.config;
 const FIXTURE_DRIVERS = fixture.sessionPace.drivers as DriverPace[];
 const FIXTURE_ANOMALIES = fixture.sessionAnomalies.anomalies as AnomalyRecord[];
 const FIXTURE_RC = fixture.raceControl.events as RaceControlEvent[];
+
+function assertEChartsSvgRender(option: EChartsCoreOption): void {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const chart = echarts.init(container, undefined, {
+    renderer: "svg",
+    width: 800,
+    height: 240,
+  });
+  try {
+    expect(() => chart.setOption(option, { notMerge: true })).not.toThrow();
+    expect(container.querySelector("svg")).not.toBeNull();
+  } finally {
+    chart.dispose();
+    container.remove();
+  }
+}
 
 describe("paceTransforms pure helpers", () => {
   it("extracts VSC and non-overlapping Yellow intervals from race control events", () => {
@@ -332,5 +351,68 @@ describe("paceTransforms pure helpers", () => {
     expect(html).toBeDefined();
     expect(html).not.toContain("<img");
     expect(html).toContain("&lt;img src=&quot;x&quot; onerror=&#39;1&amp;2&#39;&gt;");
+  });
+
+  it("renders pace and anomaly chart options through real ECharts SVG engine without runtime errors", () => {
+    const intervals = extractTrackStatusIntervals(FIXTURE_RC, 58);
+    const allDriverNumbers = FIXTURE_DRIVERS.map((d) => d.driver.driver_number);
+
+    assertEChartsSvgRender(
+      buildPaceChartOption({
+        drivers: FIXTURE_DRIVERS,
+        selectedDriverNumbers: allDriverNumbers,
+        metric: "fuel_corrected",
+        gatingMode: "gated",
+        showEwma: true,
+        intervals,
+        config: DEFAULT_CONFIG,
+        totalRaceLaps: 58,
+      }),
+    );
+
+    assertEChartsSvgRender(
+      buildPaceChartOption({
+        drivers: FIXTURE_DRIVERS,
+        selectedDriverNumbers: allDriverNumbers,
+        metric: "raw",
+        gatingMode: "naive",
+        showEwma: false,
+        intervals,
+        config: DEFAULT_CONFIG,
+        totalRaceLaps: 58,
+      }),
+    );
+
+    // Empty driver selection with track status markArea bands still renders cleanly
+    assertEChartsSvgRender(
+      buildPaceChartOption({
+        drivers: FIXTURE_DRIVERS,
+        selectedDriverNumbers: [],
+        metric: "fuel_corrected",
+        gatingMode: "gated",
+        showEwma: true,
+        intervals,
+        config: DEFAULT_CONFIG,
+        totalRaceLaps: 58,
+      }),
+    );
+
+    assertEChartsSvgRender(
+      buildAnomalyChartOption({
+        anomalies: FIXTURE_ANOMALIES,
+        metric: "z_score",
+        zThreshold: 2.0,
+        totalRaceLaps: 58,
+      }),
+    );
+
+    assertEChartsSvgRender(
+      buildAnomalyChartOption({
+        anomalies: [],
+        metric: "ewma_residual_s",
+        zThreshold: 2.0,
+        totalRaceLaps: 58,
+      }),
+    );
   });
 });

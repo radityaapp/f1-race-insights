@@ -1,3 +1,5 @@
+import * as echarts from "echarts";
+import type { EChartsCoreOption } from "echarts";
 import { describe, expect, it } from "vitest";
 
 import type { DriverPace, EvaluatedLap, TelemetryCompareResponse } from "@/api/client";
@@ -8,12 +10,30 @@ import {
   findPreviousCleanLap,
   resolveTelemetrySelection,
   resolveTelemetryTraceStyles,
+  splitDeltaPositiveNegative,
 } from "@/features/telemetry/telemetryTransforms";
 import sessionFixture from "@/test/fixtures/abuDhabi2026.json";
 import telemetryFixture from "@/test/fixtures/telemetryCompareAbuDhabi2026.json";
 
 const COMPARISON = telemetryFixture as TelemetryCompareResponse;
 const DRIVERS = sessionFixture.sessionPace.drivers as DriverPace[];
+
+function assertEChartsSvgRender(option: EChartsCoreOption): void {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const chart = echarts.init(container, undefined, {
+    renderer: "svg",
+    width: 800,
+    height: 240,
+  });
+  try {
+    expect(() => chart.setOption(option, { notMerge: true })).not.toThrow();
+    expect(container.querySelector("svg")).not.toBeNull();
+  } finally {
+    chart.dispose();
+    container.remove();
+  }
+}
 
 describe("telemetryTransforms pure helpers", () => {
   it("computes deterministic KPI summary (delta range, peak speeds, throttle/brake duty cycles, DRS null flag)", () => {
@@ -181,5 +201,121 @@ describe("telemetryTransforms pure helpers", () => {
     expect(selfStyles.lineTypeA).toBe("solid");
     expect(selfStyles.lineTypeB).toBe("dashed");
     expect(selfStyles.colorB).not.toBe(selfStyles.colorA);
+  });
+
+  it("splits delta series with exact linear zero-crossing interpolation", () => {
+    const { positiveData, negativeData } = splitDeltaPositiveNegative([
+      [0, 0.2],
+      [1000, -0.2],
+      [2000, null],
+      [3000, -0.1],
+      [4000, 0.3],
+    ]);
+
+    expect(positiveData).toEqual([
+      [0, 0.2],
+      [500, 0],
+      [1000, null],
+      [2000, null],
+      [3000, null],
+      [3250, 0],
+      [4000, 0.3],
+    ]);
+    expect(negativeData).toEqual([
+      [0, null],
+      [500, 0],
+      [1000, -0.2],
+      [2000, null],
+      [3000, -0.1],
+      [3250, 0],
+      [4000, null],
+    ]);
+  });
+
+  it("renders all 5 telemetry panels through real ECharts SVG engine without runtime coord errors", () => {
+    const verDriver = DRIVERS.find((d) => d.driver.name_acronym === "VER");
+    const verLap10 = verDriver?.laps.find((l) => l.lap_number === 10) ?? null;
+    const sectorBoundaries = computeSectorBoundaries(
+      COMPARISON.points,
+      COMPARISON.reference_distance_m,
+      verLap10,
+    );
+
+    const scenarios: Array<{
+      readonly name: string;
+      readonly comparison: TelemetryCompareResponse;
+      readonly boundaries: typeof sectorBoundaries;
+    }> = [
+      {
+        name: "sector_anchored with S1/S2 and S2/S3 boundaries",
+        comparison: COMPARISON,
+        boundaries: sectorBoundaries,
+      },
+      {
+        name: "lap_length fallback without sector boundaries",
+        comparison: { ...COMPARISON, normalization_mode: "lap_length" },
+        boundaries: [],
+      },
+      {
+        name: "all-positive delta trace",
+        comparison: {
+          ...COMPARISON,
+          points: COMPARISON.points.map((pt) => ({ ...pt, delta_s: 0.42 })),
+        },
+        boundaries: sectorBoundaries,
+      },
+      {
+        name: "all-negative delta trace",
+        comparison: {
+          ...COMPARISON,
+          points: COMPARISON.points.map((pt) => ({ ...pt, delta_s: -0.35 })),
+        },
+        boundaries: sectorBoundaries,
+      },
+      {
+        name: "all-zero self-identical delta trace",
+        comparison: {
+          ...COMPARISON,
+          points: COMPARISON.points.map((pt) => ({ ...pt, delta_s: 0 })),
+        },
+        boundaries: [],
+      },
+      {
+        name: "all-null and non-finite channel values",
+        comparison: {
+          ...COMPARISON,
+          points: COMPARISON.points.slice(0, 4).map((pt) => ({
+            ...pt,
+            delta_s: Number.NaN,
+            speed_a: null,
+            speed_b: null,
+            throttle_a: null,
+            throttle_b: null,
+            brake_a: null,
+            brake_b: null,
+            n_gear_a: null,
+            n_gear_b: null,
+          })),
+        },
+        boundaries: [],
+      },
+      {
+        name: "empty telemetry points array",
+        comparison: { ...COMPARISON, points: [] },
+        boundaries: [],
+      },
+    ];
+
+    for (const scenario of scenarios) {
+      const panels = buildTelemetryPanelOptions({
+        comparison: scenario.comparison,
+        sectorBoundaries: scenario.boundaries,
+      });
+      assertEChartsSvgRender(panels.deltaOption);
+      assertEChartsSvgRender(panels.speedOption);
+      assertEChartsSvgRender(panels.throttleOption);
+      assertEChartsSvgRender(panels.brakeOption);
+      assertEChartsSvgRender(panels.gearOption);
+    }
   });
 });

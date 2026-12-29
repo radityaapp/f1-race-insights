@@ -430,19 +430,86 @@ function renderDualChannelTooltip(
   );
 }
 
+/**
+ * Split delta_s samples into non-negative (>= 0) and negative (<= 0) line/area traces with
+ * linear zero-crossing interpolation so positive/negative shading never depends on ECharts
+ * piecewise visualMap gradients (which crash in ECharts 5.6 on open-ended intervals).
+ */
+export function splitDeltaPositiveNegative(deltaData: ReadonlyArray<[number, number | null]>): {
+  readonly positiveData: Array<[number, number | null]>;
+  readonly negativeData: Array<[number, number | null]>;
+} {
+  const positiveData: Array<[number, number | null]> = [];
+  const negativeData: Array<[number, number | null]> = [];
+
+  let prevD: number | null = null;
+  let prevY: number | null = null;
+
+  for (const [d, y] of deltaData) {
+    if (y === null || !Number.isFinite(y)) {
+      positiveData.push([d, null]);
+      negativeData.push([d, null]);
+      prevD = null;
+      prevY = null;
+      continue;
+    }
+
+    if (prevD !== null && prevY !== null && ((prevY > 0 && y < 0) || (prevY < 0 && y > 0))) {
+      const denom = Math.abs(prevY) + Math.abs(y);
+      const frac = denom > 1e-12 ? Math.abs(prevY) / denom : 0.5;
+      const dZero = prevD + frac * (d - prevD);
+      positiveData.push([dZero, 0]);
+      negativeData.push([dZero, 0]);
+    }
+
+    if (y > 0) {
+      positiveData.push([d, y]);
+      negativeData.push([d, null]);
+    } else if (y < 0) {
+      positiveData.push([d, null]);
+      negativeData.push([d, y]);
+    } else {
+      positiveData.push([d, 0]);
+      negativeData.push([d, 0]);
+    }
+
+    prevD = d;
+    prevY = y;
+  }
+
+  return { positiveData, negativeData };
+}
+
 function renderDeltaTooltip(params: unknown, labelA: string, labelB: string): string {
   const items = Array.isArray(params) ? params : [params];
-  const first = items[0];
-  if (typeof first !== "object" || first === null) {
+  let chosenTuple: [number, number | null] | null = null;
+
+  for (const raw of items) {
+    if (typeof raw !== "object" || raw === null) {
+      continue;
+    }
+    const entry = raw as { seriesName?: string; value?: [number, number | null] };
+    const tuple = entry.value;
+    if (!Array.isArray(tuple) || tuple.length < 2) {
+      continue;
+    }
+    if (toFiniteNumber(tuple[1]) === null) {
+      continue;
+    }
+    if (typeof entry.seriesName === "string" && entry.seriesName.startsWith("Delta (")) {
+      chosenTuple = tuple;
+      break;
+    }
+    if (chosenTuple === null) {
+      chosenTuple = tuple;
+    }
+  }
+
+  if (!chosenTuple) {
     return "";
   }
-  const entry = first as { value?: [number, number | null] };
-  const tuple = entry.value;
-  if (!Array.isArray(tuple) || tuple.length < 2) {
-    return "";
-  }
-  const dist = toFiniteNumber(tuple[0]);
-  const delta = toFiniteNumber(tuple[1]);
+  const dist = toFiniteNumber(chosenTuple[0]);
+  const delta = toFiniteNumber(chosenTuple[1]);
   if (delta === null) {
     return "";
   }
@@ -574,6 +641,8 @@ export function buildTelemetryPanelOptions(params: {
   ]);
 
   const sectorMarkLine = buildSectorMarkLine(sectorBoundaries);
+  const { positiveData: deltaPositiveData, negativeData: deltaNegativeData } =
+    splitDeltaPositiveNegative(deltaData);
 
   // 1. Delta Time Panel (delta_s = B - A)
   const deltaOption: EChartsCoreOption = {
@@ -595,14 +664,6 @@ export function buildTelemetryPanelOptions(params: {
       },
       splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor } },
     },
-    visualMap: {
-      show: false,
-      dimension: 1,
-      pieces: [
-        { gte: 0, color: "#10B981" },
-        { lt: 0, color: "#F59E0B" },
-      ],
-    },
     dataZoom: sharedInsideZoom,
     series: [
       {
@@ -610,10 +671,34 @@ export function buildTelemetryPanelOptions(params: {
         type: "line",
         showSymbol: false,
         connectNulls: false,
-        lineStyle: { width: 2 },
-        areaStyle: { opacity: 0.16 },
-        markLine: deltaMarkLine,
+        lineStyle: { width: 0, opacity: 0 },
+        itemStyle: { color: "#38BDF8" },
+        ...(deltaMarkLine ? { markLine: deltaMarkLine } : {}),
         data: deltaData,
+      },
+      {
+        name: "Delta (+)",
+        type: "line",
+        showSymbol: false,
+        connectNulls: false,
+        silent: true,
+        tooltip: { show: false },
+        lineStyle: { width: 2, color: "#10B981" },
+        itemStyle: { color: "#10B981" },
+        areaStyle: { color: "rgba(16, 185, 129, 0.18)" },
+        data: deltaPositiveData,
+      },
+      {
+        name: "Delta (-)",
+        type: "line",
+        showSymbol: false,
+        connectNulls: false,
+        silent: true,
+        tooltip: { show: false },
+        lineStyle: { width: 2, color: "#F59E0B" },
+        itemStyle: { color: "#F59E0B" },
+        areaStyle: { color: "rgba(245, 158, 11, 0.18)" },
+        data: deltaNegativeData,
       },
     ],
   };
@@ -643,8 +728,10 @@ export function buildTelemetryPanelOptions(params: {
       type: "value",
       name: "Speed (km/h)",
       nameTextStyle: { color: "#94A3B8", fontSize: 11 },
-      min: (val: { min: number }) => Math.max(0, Math.floor((val.min - 15) / 10) * 10),
-      max: (val: { max: number }) => Math.ceil((val.max + 15) / 10) * 10,
+      min: (val: { min: number }) =>
+        Number.isFinite(val.min) ? Math.max(0, Math.floor((val.min - 15) / 10) * 10) : 0,
+      max: (val: { max: number }) =>
+        Number.isFinite(val.max) ? Math.ceil((val.max + 15) / 10) * 10 : 340,
       axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
       axisLabel: { color: PIT_WALL_CHART_DEFAULTS.axisLabelColor },
       splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor } },
@@ -658,7 +745,7 @@ export function buildTelemetryPanelOptions(params: {
         connectNulls: false,
         lineStyle: { width: 2, color: styles.colorA, type: styles.lineTypeA },
         itemStyle: { color: styles.colorA },
-        markLine: sectorMarkLine,
+        ...(sectorMarkLine ? { markLine: sectorMarkLine } : {}),
         data: speedAData,
       },
       {
@@ -709,7 +796,7 @@ export function buildTelemetryPanelOptions(params: {
         connectNulls: false,
         lineStyle: { width: 1.8, color: styles.colorA, type: styles.lineTypeA },
         itemStyle: { color: styles.colorA },
-        markLine: sectorMarkLine,
+        ...(sectorMarkLine ? { markLine: sectorMarkLine } : {}),
         data: throttleAData,
       },
       {
@@ -768,7 +855,7 @@ export function buildTelemetryPanelOptions(params: {
         lineStyle: { width: 1.8, color: styles.colorA, type: styles.lineTypeA },
         itemStyle: { color: styles.colorA },
         areaStyle: { color: styles.colorA, opacity: 0.1 },
-        markLine: sectorMarkLine,
+        ...(sectorMarkLine ? { markLine: sectorMarkLine } : {}),
         data: brakeAData,
       },
       {
@@ -779,7 +866,6 @@ export function buildTelemetryPanelOptions(params: {
         connectNulls: false,
         lineStyle: { width: 1.8, color: styles.colorB, type: styles.lineTypeB },
         itemStyle: { color: styles.colorB },
-        markLine: undefined,
         data: brakeBData,
       },
     ],
@@ -836,7 +922,7 @@ export function buildTelemetryPanelOptions(params: {
         connectNulls: false,
         lineStyle: { width: 1.8, color: styles.colorA, type: styles.lineTypeA },
         itemStyle: { color: styles.colorA },
-        markLine: sectorMarkLine,
+        ...(sectorMarkLine ? { markLine: sectorMarkLine } : {}),
         data: gearAData,
       },
       {
