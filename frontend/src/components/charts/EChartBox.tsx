@@ -98,9 +98,9 @@ export function EChartBox({
     if (loading) {
       chart.showLoading("default", {
         text: "Loading telemetry...",
-        color: "#38BDF8",
-        textColor: "#CBD5E1",
-        maskColor: "rgba(9, 11, 15, 0.72)",
+        color: "#E10600",
+        textColor: "#F4F4F5",
+        maskColor: "rgba(9, 9, 11, 0.78)",
       });
     } else {
       chart.hideLoading();

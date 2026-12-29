@@ -14,42 +14,42 @@ export const TYRE_COMPOUND_PALETTE: Record<TyreCompoundKey, TyreCompoundStyle> =
     label: "SOFT",
     shortCode: "S",
     hex: "#E10600",
-    badgeClass: "border-[#E10600]/60 bg-[#E10600]/15 text-[#FF5C57]",
+    badgeClass: "border-[#E10600]/60 bg-[#E10600]/12 text-[#FF6B66]",
   },
   MEDIUM: {
     key: "MEDIUM",
     label: "MEDIUM",
     shortCode: "M",
     hex: "#FACC15",
-    badgeClass: "border-[#FACC15]/60 bg-[#FACC15]/15 text-[#FDE047]",
+    badgeClass: "border-[#FACC15]/55 bg-[#FACC15]/12 text-[#FDE047]",
   },
   HARD: {
     key: "HARD",
     label: "HARD",
     shortCode: "H",
     hex: "#F8FAFC",
-    badgeClass: "border-[#F8FAFC]/50 bg-[#F8FAFC]/15 text-[#F8FAFC]",
+    badgeClass: "border-[#F8FAFC]/45 bg-[#F8FAFC]/10 text-[#F8FAFC]",
   },
   INTERMEDIATE: {
     key: "INTERMEDIATE",
     label: "INTER",
     shortCode: "I",
     hex: "#22C55E",
-    badgeClass: "border-[#22C55E]/60 bg-[#22C55E]/15 text-[#4ADE80]",
+    badgeClass: "border-[#22C55E]/55 bg-[#22C55E]/12 text-[#4ADE80]",
   },
   WET: {
     key: "WET",
     label: "WET",
     shortCode: "W",
     hex: "#3B82F6",
-    badgeClass: "border-[#3B82F6]/60 bg-[#3B82F6]/15 text-[#60A5FA]",
+    badgeClass: "border-[#3B82F6]/55 bg-[#3B82F6]/12 text-[#60A5FA]",
   },
   UNKNOWN: {
     key: "UNKNOWN",
     label: "UNKNOWN",
     shortCode: "?",
-    hex: "#64748B",
-    badgeClass: "border-slate-600/60 bg-slate-800/60 text-slate-300",
+    hex: "#71717A",
+    badgeClass: "border-[#2E2E35] bg-[#18181C] text-[#A1A1AA]",
   },
 };
 
@@ -70,21 +70,21 @@ export function normalizeTeamColor(rawHex: string | null | undefined): string {
   if (/^[0-9a-fA-F]{6}$/.test(cleaned)) {
     return `#${cleaned.toUpperCase()}`;
   }
-  return "#64748B";
+  return "#71717A";
 }
 
 export const PIT_WALL_CHART_DEFAULTS = {
   backgroundColor: "transparent",
   textStyle: {
-    color: "#CBD5E1",
-    fontFamily: "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace",
+    color: "#F4F4F5",
+    fontFamily: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
     fontSize: 11,
   },
-  gridLineColor: "#1E293B",
-  axisLineColor: "#334155",
-  axisLabelColor: "#94A3B8",
-  tooltipBg: "#0D131D",
-  tooltipBorder: "#334155",
+  gridLineColor: "#1D1D22",
+  axisLineColor: "#2E2E35",
+  axisLabelColor: "#A1A1AA",
+  tooltipBg: "#111114",
+  tooltipBorder: "#2E2E35",
   seriesPalette: [
     "#38BDF8",
     "#F97316",
