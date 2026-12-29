@@ -1,9 +1,9 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useContext, useMemo, useRef } from "react";
 import type { ECharts } from "echarts";
 import {
   ArrowLeftRight,
+  CloudDownload,
   Database,
-  Gauge,
   History,
   RefreshCw,
   RotateCcw,
@@ -11,15 +11,15 @@ import {
 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
-import { ApiError, getApiBaseUrl, type DriverPace, type EvaluatedLap } from "@/api/client";
+import { ApiError, getDisplayApiTarget, type DriverPace, type EvaluatedLap } from "@/api/client";
 import { useSessionPace, useTelemetryCompare } from "@/api/queries";
 import { EChartBox } from "@/components/charts/EChartBox";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { IngestionDrawerContext } from "@/features/ingestion/ingestionDrawerStore";
 import { useSessionSelection } from "@/features/sessions/sessionContextStore";
 import { TelemetryKpiStrip } from "@/features/telemetry/TelemetryKpiStrip";
 import {
@@ -31,7 +31,8 @@ import {
   resolveTelemetrySelection,
   resolveTelemetryTraceStyles,
 } from "@/features/telemetry/telemetryTransforms";
-import { formatLapTime } from "@/lib/utils";
+import { normalizeTeamColor } from "@/lib/f1Theme";
+import { formatDistanceM, formatInteger, formatLapTime, formatNumber } from "@/lib/utils";
 
 const RESOLUTION_OPTIONS = [250, 500, 1000] as const;
 type GridResolution = (typeof RESOLUTION_OPTIONS)[number];
@@ -90,37 +91,36 @@ function getErrorCopy(error: unknown): {
 function TelemetryWorkbenchSkeleton() {
   return (
     <div className="space-y-4" aria-label="Loading telemetry workbench">
-      <Card>
-        <CardContent className="space-y-3 py-4">
-          <Skeleton className="h-5 w-72" />
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Skeleton className="h-9 w-full" />
-            <Skeleton className="h-9 w-full" />
-            <Skeleton className="h-9 w-full" />
-            <Skeleton className="h-9 w-full" />
-          </div>
-        </CardContent>
-      </Card>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
+      <div className="rounded-sm border border-[#222227] bg-[#111114] p-5">
+        <Skeleton className="h-5 w-72" />
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Skeleton className="h-8 w-full" />
+          <Skeleton className="h-8 w-full" />
+          <Skeleton className="h-8 w-full" />
+          <Skeleton className="h-8 w-full" />
+        </div>
       </div>
-      <Card>
-        <CardContent className="space-y-3 py-4">
-          <Skeleton className="h-44 w-full" />
-          <Skeleton className="h-56 w-full" />
-          <Skeleton className="h-36 w-full" />
-          <Skeleton className="h-32 w-full" />
-          <Skeleton className="h-44 w-full" />
-        </CardContent>
-      </Card>
+      <div className="rounded-sm border border-[#222227] bg-[#111114] p-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
+        </div>
+      </div>
+      <div className="space-y-3 rounded-sm border border-[#222227] bg-[#111114] p-4">
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-52 w-full" />
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-40 w-full" />
+      </div>
     </div>
   );
 }
 
 export function TelemetryWorkbenchPage() {
+  const ingestionDrawer = useContext(IngestionDrawerContext);
   const [searchParams, setSearchParams] = useSearchParams();
   const {
     sessions,
@@ -289,6 +289,21 @@ export function TelemetryWorkbenchPage() {
     );
   }, [compareQuery.data]);
 
+  const previewStyles = useMemo(() => {
+    if (activeStyles) {
+      return activeStyles;
+    }
+    if (driverAPace && driverBPace && resolvedSelection) {
+      return resolveTelemetryTraceStyles(
+        driverAPace.driver,
+        resolvedSelection.lapA,
+        driverBPace.driver,
+        resolvedSelection.lapB,
+      );
+    }
+    return null;
+  }, [activeStyles, driverAPace, driverBPace, resolvedSelection]);
+
   const handleSwapAB = () => {
     if (!resolvedSelection) return;
     updateTelemetryParams({
@@ -323,7 +338,7 @@ export function TelemetryWorkbenchPage() {
         <AlertDescription className="space-y-3">
           <p>{info.message}</p>
           <p className="telemetry-num text-[11px] text-red-200/80">
-            Target API: {getApiBaseUrl()}
+            Target API: {getDisplayApiTarget()}
             {info.requestId ? ` | Request ID: ${info.requestId}` : ""}
           </p>
           <Button variant="secondary" size="sm" onClick={refetchSessions}>
@@ -340,7 +355,7 @@ export function TelemetryWorkbenchPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Database className="h-4 w-4 text-sky-400" />
+            <Database className="h-4 w-4 text-[#E10600]" />
             <span>No Ingested Sessions Available</span>
           </CardTitle>
           <CardDescription>
@@ -348,7 +363,13 @@ export function TelemetryWorkbenchPage() {
             comparison workbench.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-wrap gap-2">
+          {ingestionDrawer ? (
+            <Button size="sm" onClick={ingestionDrawer.openDrawer}>
+              <CloudDownload className="h-3.5 w-3.5" />
+              Ingest Session
+            </Button>
+          ) : null}
           <Button variant="secondary" size="sm" onClick={refetchSessions}>
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh Sessions
@@ -382,42 +403,50 @@ export function TelemetryWorkbenchPage() {
     compareQuery.error instanceof ApiError &&
     (compareQuery.error.status === 404 || compareQuery.error.status === 422);
 
+  const colorA = previewStyles?.colorA ?? normalizeTeamColor(driverAPace?.driver.team_colour);
+  const colorB = previewStyles?.colorB ?? normalizeTeamColor(driverBPace?.driver.team_colour);
+  const isSectorAnchored = compareQuery.data?.normalization_mode === "sector_anchored";
+
   return (
-    <div className="space-y-5">
-      {/* Control Bar */}
-      <Card>
-        <CardHeader className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Gauge className="h-4 w-4 text-sky-400" />
-              <span>5-Panel Synchronized Telemetry Workbench</span>
-            </CardTitle>
-            <CardDescription>
+    <div className="space-y-4">
+      {/* Compact 3-Row Unified Pit-Wall Control Panel */}
+      <section
+        aria-label="Telemetry Workbench Controls"
+        className="rounded-sm border border-[#222227] border-l-[3px] border-l-[#E10600] bg-[#111114]"
+      >
+        {/* Row 1: Header & Inline Actions */}
+        <div className="flex flex-col gap-3 px-5 py-3.5 xl:flex-row xl:items-center xl:justify-between">
+          <div className="min-w-0">
+            <h1 className="font-display text-xl font-bold tracking-tight text-[#F4F4F5] uppercase sm:text-2xl">
+              5-Panel Telemetry Workbench
+            </h1>
+            <p className="telemetry-num text-[11px] text-[#A1A1AA]">
               {selectedSession
-                ? `${selectedSession.year} ${selectedSession.country_name ?? selectedSession.location ?? "Grand Prix"} - ${selectedSession.session_name} (#${selectedSessionKey})`
-                : `Session #${selectedSessionKey}`}{" "}
-              | Distance-aligned comparison with synchronized crosshairs & zoom
-            </CardDescription>
+                ? `${selectedSession.year} ${selectedSession.country_name ?? selectedSession.location ?? "Grand Prix"} - ${selectedSession.session_name} · SESSION #${selectedSessionKey}`
+                : `SESSION #${selectedSessionKey}`}
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
             <Button
-              variant="secondary"
+              variant="outline"
               size="sm"
               onClick={handleSwapAB}
               disabled={!resolvedSelection}
+              className="h-8 border-[#2E2E35] bg-[#09090B] text-[#F4F4F5] hover:border-[#3F3F46] hover:bg-[#18181C]"
             >
-              <ArrowLeftRight className="h-3.5 w-3.5" />
+              <ArrowLeftRight className="h-3.5 w-3.5 text-[#A1A1AA]" />
               <span>Swap A/B</span>
             </Button>
             <Button
-              variant="secondary"
+              variant="outline"
               size="sm"
               onClick={handleSelfPrevCleanLap}
               disabled={!resolvedSelection || !driverAPace}
               title="Compare Driver A's selected lap against their nearest preceding clean lap"
+              className="h-8 border-[#2E2E35] bg-[#09090B] text-[#F4F4F5] hover:border-[#3F3F46] hover:bg-[#18181C]"
             >
-              <History className="h-3.5 w-3.5" />
+              <History className="h-3.5 w-3.5 text-[#A1A1AA]" />
               <span>Self Prev Clean Lap</span>
             </Button>
             <Button
@@ -425,8 +454,9 @@ export function TelemetryWorkbenchPage() {
               size="sm"
               onClick={handleResetZoom}
               disabled={!compareQuery.data}
+              className="h-8 border-[#2E2E35] bg-[#09090B] text-[#F4F4F5] hover:border-[#3F3F46] hover:bg-[#18181C]"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-3.5 w-3.5 text-[#A1A1AA]" />
               <span>Reset Zoom</span>
             </Button>
 
@@ -439,182 +469,275 @@ export function TelemetryWorkbenchPage() {
             >
               <TabsList aria-label="Grid resolution selector">
                 {RESOLUTION_OPTIONS.map((pts) => (
-                  <TabsTrigger key={pts} value={String(pts)} className="telemetry-num">
+                  <TabsTrigger key={pts} value={String(pts)} className="telemetry-num px-2.5 py-1">
                     {pts} pts
                   </TabsTrigger>
                 ))}
               </TabsList>
             </Tabs>
           </div>
-        </CardHeader>
+        </div>
 
-        <CardContent>
-          {orderedDrivers.length === 0 || !resolvedSelection ? (
-            <div className="rounded-md border border-[#243042] bg-[#0D1118] px-4 py-5 text-center text-xs text-slate-400">
-              No tracked driver laps were found for this session.
-            </div>
-          ) : (
-            <div className="grid gap-3 md:grid-cols-2">
-              {/* Driver A / Lap A Picker */}
-              <div className="rounded-md border border-[#243042] bg-[#0D1118] p-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-[11px] font-semibold tracking-wider text-slate-300 uppercase">
-                    Reference Lap A (Solid)
+        {/* Row 2: Hairline-Split Reference Lap A vs Comparison Lap B */}
+        {orderedDrivers.length === 0 || !resolvedSelection ? (
+          <div className="border-t border-[#222227] px-5 py-4 text-center text-xs text-[#71717A]">
+            No tracked driver laps were found for this session.
+          </div>
+        ) : (
+          <div className="grid divide-y divide-[#222227] border-t border-[#222227] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+            {/* Reference Lap A */}
+            <div className="flex flex-col gap-2 px-5 py-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-4 w-[3px] shrink-0"
+                    style={{ backgroundColor: colorA }}
+                    aria-hidden="true"
+                  />
+                  <span className="telemetry-num text-[10px] font-semibold tracking-[0.12em] text-[#A1A1AA] uppercase">
+                    Reference Lap A
                   </span>
-                  <Badge variant="outline" className="telemetry-num">
+                </div>
+                <span className="telemetry-num inline-flex items-center gap-1.5 text-[10px] tracking-wider text-[#71717A] uppercase">
+                  <span
+                    className="inline-block h-[2px] w-4"
+                    style={{ backgroundColor: colorA }}
+                    aria-hidden="true"
+                  />
+                  <span>SOLID</span>
+                </span>
+              </div>
+
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="telemetry-driver-a" className="sr-only">
                     Driver A
-                  </Badge>
+                  </label>
+                  <select
+                    id="telemetry-driver-a"
+                    aria-label="Driver A"
+                    value={String(resolvedSelection.driverA)}
+                    onChange={(e) => {
+                      const nextDriver = Number.parseInt(e.target.value, 10);
+                      const nextPace = driverMap.get(nextDriver);
+                      const hasCurrentLap = nextPace?.laps.some(
+                        (l) => l.lap_number === resolvedSelection.lapA,
+                      );
+                      const fallbackLap =
+                        nextPace?.laps.find((l) => l.is_clean)?.lap_number ??
+                        nextPace?.laps[0]?.lap_number ??
+                        resolvedSelection.lapA;
+                      updateTelemetryParams({
+                        driverA: nextDriver,
+                        lapA: hasCurrentLap ? resolvedSelection.lapA : fallbackLap,
+                      });
+                    }}
+                    className="h-8 w-full rounded-sm border border-[#2E2E35] bg-[#09090B] px-2.5 text-xs text-[#F4F4F5] transition-colors hover:border-[#3F3F46] focus:outline-none focus-visible:border-[#71717A]"
+                  >
+                    {orderedDrivers.map((d) => (
+                      <option key={d.driver.driver_number} value={String(d.driver.driver_number)}>
+                        {d.driver.name_acronym} (#{d.driver.driver_number}) -{" "}
+                        {d.driver.team_name ?? "Team"}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="telemetry-driver-a" className="sr-only">
-                      Driver A
-                    </label>
-                    <select
-                      id="telemetry-driver-a"
-                      aria-label="Driver A"
-                      value={String(resolvedSelection.driverA)}
-                      onChange={(e) => {
-                        const nextDriver = Number.parseInt(e.target.value, 10);
-                        const nextPace = driverMap.get(nextDriver);
-                        const hasCurrentLap = nextPace?.laps.some(
-                          (l) => l.lap_number === resolvedSelection.lapA,
-                        );
-                        const fallbackLap =
-                          nextPace?.laps.find((l) => l.is_clean)?.lap_number ??
-                          nextPace?.laps[0]?.lap_number ??
-                          resolvedSelection.lapA;
-                        updateTelemetryParams({
-                          driverA: nextDriver,
-                          lapA: hasCurrentLap ? resolvedSelection.lapA : fallbackLap,
-                        });
-                      }}
-                      className="h-9 w-full rounded-md border border-[#334155] bg-[#161D29] px-2.5 text-xs text-slate-100 focus:ring-2 focus:ring-sky-500/60 focus:outline-none"
-                    >
-                      {orderedDrivers.map((d) => (
-                        <option key={d.driver.driver_number} value={String(d.driver.driver_number)}>
-                          {d.driver.name_acronym} (#{d.driver.driver_number}) -{" "}
-                          {d.driver.team_name ?? "Team"}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
 
-                  <div>
-                    <label htmlFor="telemetry-lap-a" className="sr-only">
-                      Lap A
-                    </label>
-                    <select
-                      id="telemetry-lap-a"
-                      aria-label="Lap A"
-                      value={String(resolvedSelection.lapA)}
-                      onChange={(e) => {
-                        const nextLap = Number.parseInt(e.target.value, 10);
-                        if (Number.isInteger(nextLap)) {
-                          updateTelemetryParams({ lapA: nextLap });
-                        }
-                      }}
-                      className="telemetry-num h-9 w-full rounded-md border border-[#334155] bg-[#161D29] px-2.5 text-xs text-slate-100 focus:ring-2 focus:ring-sky-500/60 focus:outline-none"
-                    >
-                      {lapsA.map((lap) => (
-                        <option key={lap.lap_number} value={String(lap.lap_number)}>
-                          {formatLapOptionLabel(lap)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Driver B / Lap B Picker */}
-              <div className="rounded-md border border-[#243042] bg-[#0D1118] p-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-[11px] font-semibold tracking-wider text-slate-300 uppercase">
-                    Comparison Lap B (
-                    {resolvedSelection.driverA === resolvedSelection.driverB
-                      ? "Self Dashed"
-                      : "Overlay"}
-                    )
-                  </span>
-                  <Badge variant="outline" className="telemetry-num">
-                    Driver B
-                  </Badge>
-                </div>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="telemetry-driver-b" className="sr-only">
-                      Driver B
-                    </label>
-                    <select
-                      id="telemetry-driver-b"
-                      aria-label="Driver B"
-                      value={String(resolvedSelection.driverB)}
-                      onChange={(e) => {
-                        const nextDriver = Number.parseInt(e.target.value, 10);
-                        const nextPace = driverMap.get(nextDriver);
-                        const hasCurrentLap = nextPace?.laps.some(
-                          (l) => l.lap_number === resolvedSelection.lapB,
-                        );
-                        const fallbackLap =
-                          nextPace?.laps.find((l) => l.is_clean)?.lap_number ??
-                          nextPace?.laps[0]?.lap_number ??
-                          resolvedSelection.lapB;
-                        updateTelemetryParams({
-                          driverB: nextDriver,
-                          lapB: hasCurrentLap ? resolvedSelection.lapB : fallbackLap,
-                        });
-                      }}
-                      className="h-9 w-full rounded-md border border-[#334155] bg-[#161D29] px-2.5 text-xs text-slate-100 focus:ring-2 focus:ring-sky-500/60 focus:outline-none"
-                    >
-                      {orderedDrivers.map((d) => (
-                        <option key={d.driver.driver_number} value={String(d.driver.driver_number)}>
-                          {d.driver.name_acronym} (#{d.driver.driver_number}) -{" "}
-                          {d.driver.team_name ?? "Team"}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label htmlFor="telemetry-lap-b" className="sr-only">
-                      Lap B
-                    </label>
-                    <select
-                      id="telemetry-lap-b"
-                      aria-label="Lap B"
-                      value={String(resolvedSelection.lapB)}
-                      onChange={(e) => {
-                        const nextLap = Number.parseInt(e.target.value, 10);
-                        if (Number.isInteger(nextLap)) {
-                          updateTelemetryParams({ lapB: nextLap });
-                        }
-                      }}
-                      className="telemetry-num h-9 w-full rounded-md border border-[#334155] bg-[#161D29] px-2.5 text-xs text-slate-100 focus:ring-2 focus:ring-sky-500/60 focus:outline-none"
-                    >
-                      {lapsB.map((lap) => (
-                        <option key={lap.lap_number} value={String(lap.lap_number)}>
-                          {formatLapOptionLabel(lap)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                <div>
+                  <label htmlFor="telemetry-lap-a" className="sr-only">
+                    Lap A
+                  </label>
+                  <select
+                    id="telemetry-lap-a"
+                    aria-label="Lap A"
+                    value={String(resolvedSelection.lapA)}
+                    onChange={(e) => {
+                      const nextLap = Number.parseInt(e.target.value, 10);
+                      if (Number.isInteger(nextLap)) {
+                        updateTelemetryParams({ lapA: nextLap });
+                      }
+                    }}
+                    className="telemetry-num h-8 w-full rounded-sm border border-[#2E2E35] bg-[#09090B] px-2.5 text-xs text-[#F4F4F5] transition-colors hover:border-[#3F3F46] focus:outline-none focus-visible:border-[#71717A]"
+                  >
+                    {lapsA.map((lap) => (
+                      <option key={lap.lap_number} value={String(lap.lap_number)}>
+                        {formatLapOptionLabel(lap)}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
             </div>
-          )}
-        </CardContent>
-      </Card>
+
+            {/* Comparison Lap B */}
+            <div className="flex flex-col gap-2 px-5 py-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-4 w-[3px] shrink-0"
+                    style={{ backgroundColor: colorB }}
+                    aria-hidden="true"
+                  />
+                  <span className="telemetry-num text-[10px] font-semibold tracking-[0.12em] text-[#A1A1AA] uppercase">
+                    Comparison Lap B
+                  </span>
+                </div>
+                <span className="telemetry-num inline-flex items-center gap-1.5 text-[10px] tracking-wider text-[#71717A] uppercase">
+                  <span
+                    className="inline-block w-4 border-t-2"
+                    style={{
+                      borderColor: colorB,
+                      borderStyle: previewStyles?.lineTypeB === "dashed" ? "dashed" : "solid",
+                    }}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {resolvedSelection.driverA === resolvedSelection.driverB
+                      ? "SELF DASHED"
+                      : previewStyles?.lineTypeB === "dashed"
+                        ? "DASHED"
+                        : "OVERLAY"}
+                  </span>
+                </span>
+              </div>
+
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="telemetry-driver-b" className="sr-only">
+                    Driver B
+                  </label>
+                  <select
+                    id="telemetry-driver-b"
+                    aria-label="Driver B"
+                    value={String(resolvedSelection.driverB)}
+                    onChange={(e) => {
+                      const nextDriver = Number.parseInt(e.target.value, 10);
+                      const nextPace = driverMap.get(nextDriver);
+                      const hasCurrentLap = nextPace?.laps.some(
+                        (l) => l.lap_number === resolvedSelection.lapB,
+                      );
+                      const fallbackLap =
+                        nextPace?.laps.find((l) => l.is_clean)?.lap_number ??
+                        nextPace?.laps[0]?.lap_number ??
+                        resolvedSelection.lapB;
+                      updateTelemetryParams({
+                        driverB: nextDriver,
+                        lapB: hasCurrentLap ? resolvedSelection.lapB : fallbackLap,
+                      });
+                    }}
+                    className="h-8 w-full rounded-sm border border-[#2E2E35] bg-[#09090B] px-2.5 text-xs text-[#F4F4F5] transition-colors hover:border-[#3F3F46] focus:outline-none focus-visible:border-[#71717A]"
+                  >
+                    {orderedDrivers.map((d) => (
+                      <option key={d.driver.driver_number} value={String(d.driver.driver_number)}>
+                        {d.driver.name_acronym} (#{d.driver.driver_number}) -{" "}
+                        {d.driver.team_name ?? "Team"}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="telemetry-lap-b" className="sr-only">
+                    Lap B
+                  </label>
+                  <select
+                    id="telemetry-lap-b"
+                    aria-label="Lap B"
+                    value={String(resolvedSelection.lapB)}
+                    onChange={(e) => {
+                      const nextLap = Number.parseInt(e.target.value, 10);
+                      if (Number.isInteger(nextLap)) {
+                        updateTelemetryParams({ lapB: nextLap });
+                      }
+                    }}
+                    className="telemetry-num h-8 w-full rounded-sm border border-[#2E2E35] bg-[#09090B] px-2.5 text-xs text-[#F4F4F5] transition-colors hover:border-[#3F3F46] focus:outline-none focus-visible:border-[#71717A]"
+                  >
+                    {lapsB.map((lap) => (
+                      <option key={lap.lap_number} value={String(lap.lap_number)}>
+                        {formatLapOptionLabel(lap)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Row 3: Integrated Normalization & Active-Aero Metadata Strip */}
+        {compareQuery.data && telemetrySummary ? (
+          <div className="telemetry-num flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-[#222227] bg-[#09090B]/60 px-5 py-2 text-[11px] text-[#A1A1AA]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span
+                className="inline-flex items-center gap-1.5 font-medium text-[#F4F4F5]"
+                data-testid="normalization-mode-badge"
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    isSectorAnchored ? "bg-emerald-400" : "bg-amber-400"
+                  }`}
+                />
+                <span>mode: {compareQuery.data.normalization_mode}</span>
+              </span>
+              <span className="text-[#2E2E35]" aria-hidden="true">
+                |
+              </span>
+              <span>Ref: {formatDistanceM(compareQuery.data.reference_distance_m, 1)}</span>
+              <span className="text-[#2E2E35]" aria-hidden="true">
+                |
+              </span>
+              <span>
+                Raw A: {formatDistanceM(compareQuery.data.raw_integrated_distance_a_m, 1)}
+                {telemetrySummary.distanceDiscrepancyAPct !== null
+                  ? ` (${formatNumber(telemetrySummary.distanceDiscrepancyAPct, 2)}%)`
+                  : ""}
+              </span>
+              <span className="text-[#2E2E35]" aria-hidden="true">
+                |
+              </span>
+              <span>
+                Raw B: {formatDistanceM(compareQuery.data.raw_integrated_distance_b_m, 1)}
+                {telemetrySummary.distanceDiscrepancyBPct !== null
+                  ? ` (${formatNumber(telemetrySummary.distanceDiscrepancyBPct, 2)}%)`
+                  : ""}
+              </span>
+              <span className="text-[#2E2E35]" aria-hidden="true">
+                |
+              </span>
+              <span>
+                Samples: {formatInteger(compareQuery.data.sample_count_a)} /{" "}
+                {formatInteger(compareQuery.data.sample_count_b)}
+              </span>
+              <span className="text-[#2E2E35]" aria-hidden="true">
+                |
+              </span>
+              <span>Grid: {formatInteger(compareQuery.data.point_count)} pts</span>
+            </div>
+
+            {telemetrySummary.allDrsNull ? (
+              <span
+                className="rounded-sm border border-[#222227] bg-[#111114] px-2 py-0.5 text-[10px] text-[#A1A1AA]"
+                data-testid="drs-null-note"
+                title="OpenF1 2026 car_data emits null legacy DRS values under active-aero regulations."
+              >
+                DRS: null (2026 Active-Aero Schema)
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+      </section>
 
       {/* Telemetry Comparison Content */}
       {compareQuery.isLoading ? (
-        <Card>
-          <CardContent className="space-y-3 py-5" aria-label="Loading aligned telemetry traces">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-44 w-full" />
-            <Skeleton className="h-56 w-full" />
-            <Skeleton className="h-36 w-full" />
-          </CardContent>
-        </Card>
+        <div
+          className="space-y-3 rounded-sm border border-[#222227] bg-[#111114] p-5"
+          aria-label="Loading aligned telemetry traces"
+        >
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-40 w-full" />
+          <Skeleton className="h-52 w-full" />
+          <Skeleton className="h-32 w-full" />
+        </div>
       ) : isMissingTelemetryError ? (
         (() => {
           const info = getErrorCopy(compareQuery.error);
@@ -626,7 +749,7 @@ export function TelemetryWorkbenchPage() {
                 <p>{info.message}</p>
                 <p className="text-[11px] text-amber-200/80">
                   This lap pair may lack stored car_data samples (for example, if the session was
-                  ingested with --no-car-data or a driver retired early). Select another lap or
+                  ingested without car_data or a driver retired early). Select another lap or
                   re-ingest with car_data enabled.
                 </p>
                 <Button variant="secondary" size="sm" onClick={() => void compareQuery.refetch()}>
@@ -663,102 +786,127 @@ export function TelemetryWorkbenchPage() {
         <>
           <TelemetryKpiStrip comparison={compareQuery.data} summary={telemetrySummary} />
 
-          {/* 5-Panel Synchronized Chart Stack */}
-          <Card>
-            <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <CardTitle className="text-sm">
-                  Synchronized Distance Traces:{" "}
-                  <span style={{ color: activeStyles.colorA }}>{activeStyles.labelA}</span> vs{" "}
-                  <span style={{ color: activeStyles.colorB }}>{activeStyles.labelB}</span>
-                </CardTitle>
-                <CardDescription>
-                  Hover any panel for synchronized crosshair inspection; scroll or drag the bottom
-                  slider to zoom corner phases
-                </CardDescription>
+          {/* 5-Panel Synchronized Distance Traces Stack */}
+          <section
+            aria-label="Synchronized Distance Traces"
+            className="rounded-sm border border-[#222227] bg-[#111114]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] px-5 py-2.5">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+                  <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
+                    /
+                  </span>
+                  Synchronized Distance Traces
+                </h2>
+                <span className="text-[#2E2E35]" aria-hidden="true">
+                  |
+                </span>
+                <div className="telemetry-num flex items-center gap-2 text-xs font-semibold">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className="inline-block h-[2px] w-3.5"
+                      style={{ backgroundColor: activeStyles.colorA }}
+                    />
+                    <span style={{ color: activeStyles.colorA }}>{activeStyles.labelA}</span>
+                  </span>
+                  <span className="text-[10px] font-normal text-[#52525B]">vs</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className="inline-block w-3.5 border-t-2"
+                      style={{
+                        borderColor: activeStyles.colorB,
+                        borderStyle: activeStyles.lineTypeB === "dashed" ? "dashed" : "solid",
+                      }}
+                    />
+                    <span style={{ color: activeStyles.colorB }}>{activeStyles.labelB}</span>
+                  </span>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+
+              <div className="telemetry-num flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]">
                 <span className="inline-flex items-center gap-1.5 text-emerald-300">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                   +Delta: {activeStyles.labelA} faster
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-amber-300">
-                  <span className="h-2 w-2 rounded-full bg-amber-400" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
                   -Delta: {activeStyles.labelB} faster
                 </span>
+                <span className="hidden text-[#71717A] xl:inline">
+                  SYNC: {TELEMETRY_SYNC_GROUP}
+                </span>
               </div>
-            </CardHeader>
+            </div>
 
-            <CardContent className="divide-y divide-[#1D2738] p-0">
-              <div className="px-4 pt-3 pb-2">
-                <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-slate-400">
-                  <span>1. Cumulative Time Delta (delta_s = B - A)</span>
-                  <span className="telemetry-num text-slate-500">
-                    Sync Group: {TELEMETRY_SYNC_GROUP}
-                  </span>
+            <div className="divide-y divide-[#222227]">
+              <div className="px-3 pt-2 pb-1">
+                <div className="telemetry-num mb-0.5 flex items-center justify-between px-1 text-[10px] font-medium tracking-[0.08em] text-[#71717A] uppercase">
+                  <span>01 / Cumulative Time Delta (delta_s = B - A)</span>
+                  <span>Zero-Crossed Shading</span>
                 </div>
                 <EChartBox
                   option={panelOptions.deltaOption}
-                  height={170}
+                  height={165}
                   group={TELEMETRY_SYNC_GROUP}
                   ariaLabel="Telemetry delta time chart"
                   onChartReady={handleChartReady}
                 />
               </div>
 
-              <div className="px-4 py-2">
-                <div className="mb-1 text-[11px] font-medium text-slate-400">
-                  2. Speed Trace (km/h)
+              <div className="px-3 pt-2 pb-1">
+                <div className="telemetry-num mb-0.5 px-1 text-[10px] font-medium tracking-[0.08em] text-[#71717A] uppercase">
+                  02 / Speed Trace (km/h)
                 </div>
                 <EChartBox
                   option={panelOptions.speedOption}
-                  height={230}
+                  height={225}
                   group={TELEMETRY_SYNC_GROUP}
                   ariaLabel="Telemetry speed trace chart"
                   onChartReady={handleChartReady}
                 />
               </div>
 
-              <div className="px-4 py-2">
-                <div className="mb-1 text-[11px] font-medium text-slate-400">
-                  3. Throttle Application (%)
+              <div className="px-3 pt-2 pb-1">
+                <div className="telemetry-num mb-0.5 px-1 text-[10px] font-medium tracking-[0.08em] text-[#71717A] uppercase">
+                  03 / Throttle Application (%)
                 </div>
                 <EChartBox
                   option={panelOptions.throttleOption}
-                  height={145}
+                  height={135}
                   group={TELEMETRY_SYNC_GROUP}
                   ariaLabel="Telemetry throttle chart"
                   onChartReady={handleChartReady}
                 />
               </div>
 
-              <div className="px-4 py-2">
-                <div className="mb-1 text-[11px] font-medium text-slate-400">
-                  4. Brake Activation (Discrete Step)
+              <div className="px-3 pt-2 pb-1">
+                <div className="telemetry-num mb-0.5 px-1 text-[10px] font-medium tracking-[0.08em] text-[#71717A] uppercase">
+                  04 / Brake Activation (Discrete Step)
                 </div>
                 <EChartBox
                   option={panelOptions.brakeOption}
-                  height={130}
+                  height={120}
                   group={TELEMETRY_SYNC_GROUP}
                   ariaLabel="Telemetry brake step chart"
                   onChartReady={handleChartReady}
                 />
               </div>
 
-              <div className="px-4 pt-2 pb-4">
-                <div className="mb-1 text-[11px] font-medium text-slate-400">
-                  5. Gear Selection (n_gear 1-8, Discrete Step & Distance Zoom)
+              <div className="px-3 pt-2 pb-2.5">
+                <div className="telemetry-num mb-0.5 px-1 text-[10px] font-medium tracking-[0.08em] text-[#71717A] uppercase">
+                  05 / Gear Selection (n_gear 1-8, Discrete Step & Distance Zoom)
                 </div>
                 <EChartBox
                   option={panelOptions.gearOption}
-                  height={185}
+                  height={180}
                   group={TELEMETRY_SYNC_GROUP}
                   ariaLabel="Telemetry gear step chart"
                   onChartReady={handleChartReady}
                 />
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </section>
         </>
       ) : null}
     </div>

@@ -1,9 +1,8 @@
-import { AlertTriangle, CheckCircle2, Gauge, Info, OctagonAlert, Zap } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 
 import type { TelemetryCompareResponse } from "@/api/client";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   resolveTelemetryTraceStyles,
   type TelemetryKpiSummary,
@@ -11,8 +10,6 @@ import {
 import {
   describeDataQualityWarning,
   formatDistanceM,
-  formatInteger,
-  formatNumber,
   formatPercent,
   formatSignedDelta,
   formatSpeedKph,
@@ -31,12 +28,12 @@ export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProp
     comparison.lap_b,
   );
 
-  const isSectorAnchored = comparison.normalization_mode === "sector_anchored";
   const speedDiff =
     summary.peakSpeedAKph !== null && summary.peakSpeedBKph !== null
       ? summary.peakSpeedBKph - summary.peakSpeedAKph
       : null;
 
+  const isDriverAFaster = summary.deltaEndS !== null && summary.deltaEndS >= 0;
   const netLeaderLabel =
     summary.deltaEndS === null
       ? "N/A"
@@ -48,60 +45,6 @@ export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProp
 
   return (
     <div className="space-y-4">
-      {/* Alignment Metadata Strip */}
-      <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge
-              variant={isSectorAnchored ? "success" : "warning"}
-              className="telemetry-num"
-              data-testid="normalization-mode-badge"
-            >
-              {isSectorAnchored ? (
-                <CheckCircle2 className="h-3 w-3" />
-              ) : (
-                <AlertTriangle className="h-3 w-3" />
-              )}
-              <span>mode: {comparison.normalization_mode}</span>
-            </Badge>
-            <Badge variant="secondary" className="telemetry-num">
-              Ref: {formatDistanceM(comparison.reference_distance_m, 1)}
-            </Badge>
-            <Badge variant="outline" className="telemetry-num">
-              Raw A: {formatDistanceM(comparison.raw_integrated_distance_a_m, 1)}
-              {summary.distanceDiscrepancyAPct !== null
-                ? ` (${formatNumber(summary.distanceDiscrepancyAPct, 2)}%)`
-                : ""}
-            </Badge>
-            <Badge variant="outline" className="telemetry-num">
-              Raw B: {formatDistanceM(comparison.raw_integrated_distance_b_m, 1)}
-              {summary.distanceDiscrepancyBPct !== null
-                ? ` (${formatNumber(summary.distanceDiscrepancyBPct, 2)}%)`
-                : ""}
-            </Badge>
-            <Badge variant="outline" className="telemetry-num">
-              Samples: {formatInteger(comparison.sample_count_a)} /{" "}
-              {formatInteger(comparison.sample_count_b)}
-            </Badge>
-            <Badge variant="outline" className="telemetry-num">
-              Grid: {formatInteger(comparison.point_count)} pts
-            </Badge>
-          </div>
-
-          {summary.allDrsNull ? (
-            <Badge
-              variant="secondary"
-              className="gap-1.5 text-slate-300"
-              data-testid="drs-null-note"
-              title="OpenF1 2026 car_data emits null legacy DRS values under active-aero regulations."
-            >
-              <Info className="h-3 w-3 text-sky-400" />
-              <span>DRS: null (2026 Active-Aero Schema)</span>
-            </Badge>
-          ) : null}
-        </CardContent>
-      </Card>
-
       {/* Alignment Warnings Banner */}
       {comparison.warnings.length > 0 ? (
         <Alert variant="warning" data-testid="telemetry-warnings-banner">
@@ -109,16 +52,16 @@ export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProp
           <AlertTitle className="flex flex-wrap items-center gap-2">
             <span>Telemetry Alignment Warnings</span>
             {comparison.warnings.map((code) => (
-              <Badge key={code} variant="warning" className="telemetry-num">
+              <Badge key={code} variant="warning" className="telemetry-num text-[10px]">
                 {code}
               </Badge>
             ))}
           </AlertTitle>
-          <AlertDescription className="mt-1 space-y-1">
+          <AlertDescription className="space-y-1 text-amber-100/85">
             {comparison.warnings.map((code) => {
               const info = describeDataQualityWarning(code);
               return (
-                <p key={code} className="text-xs text-amber-100/90">
+                <p key={code} className="text-xs">
                   <span className="font-medium text-amber-200">{info.title}:</span>{" "}
                   {info.description}
                 </p>
@@ -128,115 +71,117 @@ export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProp
         </Alert>
       ) : null}
 
-      {/* 4 Pit-Wall Telemetry KPI Cards */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-lg border border-[#243042] bg-[#11161F] p-4">
-          <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
-            <span>
-              Net Delta ({styles.labelB} - {styles.labelA})
-            </span>
-            <Badge
-              variant={summary.deltaEndS !== null && summary.deltaEndS >= 0 ? "success" : "warning"}
-            >
-              {netLeaderLabel}
-            </Badge>
-          </div>
-          <div
-            className={`telemetry-num mt-1.5 text-xl font-semibold ${
-              summary.deltaEndS !== null && summary.deltaEndS >= 0
-                ? "text-emerald-300"
-                : "text-amber-300"
-            }`}
-            data-testid="kpi-net-delta"
-          >
-            {formatSignedDelta(summary.deltaEndS, 4)}
-          </div>
-          <div className="telemetry-num mt-1.5 space-y-0.5 text-[11px] text-slate-400">
-            <div>
-              Start {formatSignedDelta(summary.deltaStartS, 3)} | Mid{" "}
-              {formatSignedDelta(summary.deltaMidS, 3)}
-            </div>
-            <div>
-              Range {formatSignedDelta(summary.minDeltaS, 3)} (
-              {formatDistanceM(summary.minDeltaDistanceM)}) to{" "}
-              {formatSignedDelta(summary.maxDeltaS, 3)} (
-              {formatDistanceM(summary.maxDeltaDistanceM)})
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-lg border border-[#243042] bg-[#11161F] p-4">
-          <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
-            <span>Peak Speed (km/h)</span>
-            <Gauge className="h-3.5 w-3.5 text-sky-400" />
-          </div>
-          <div className="telemetry-num mt-1.5 flex items-baseline justify-between gap-2 text-base font-semibold">
-            <span style={{ color: styles.colorA }} data-testid="kpi-peak-speed-a">
-              {formatSpeedKph(summary.peakSpeedAKph)}
-            </span>
-            <span className="text-xs text-slate-500">vs</span>
-            <span style={{ color: styles.colorB }} data-testid="kpi-peak-speed-b">
-              {formatSpeedKph(summary.peakSpeedBKph)}
-            </span>
-          </div>
-          <div className="telemetry-num mt-1.5 space-y-0.5 text-[11px] text-slate-400">
-            <div>
-              {styles.labelA} @ {formatDistanceM(summary.peakSpeedADistanceM)} | {styles.labelB} @{" "}
-              {formatDistanceM(summary.peakSpeedBDistanceM)}
-            </div>
-            <div>
-              Trap delta (B - A):{" "}
-              <span className="text-slate-200">
-                {speedDiff !== null
-                  ? `${speedDiff >= 0 ? "+" : ""}${speedDiff.toFixed(1)} km/h`
-                  : "-"}
+      {/* Unified 4-Column Hairline KPI Strip (Zero Card-Ception, Zero Decorative Icons) */}
+      <section
+        aria-label="Telemetry Summary Metrics"
+        className="overflow-hidden rounded-sm border border-[#222227] bg-[#111114]"
+      >
+        <div className="-mr-px -mb-px grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+          {/* 1. Net Delta */}
+          <div className="border-r border-b border-[#222227] border-t-2 border-t-[#E10600] px-4 py-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="telemetry-num text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+                Net Delta ({styles.labelB} - {styles.labelA})
+              </span>
+              <span
+                className={`telemetry-num text-[10px] font-medium ${
+                  isDriverAFaster ? "text-emerald-300" : "text-amber-300"
+                }`}
+              >
+                {netLeaderLabel}
               </span>
             </div>
+            <div
+              className={`telemetry-num mt-1.5 text-xl font-semibold ${
+                isDriverAFaster ? "text-emerald-300" : "text-amber-300"
+              }`}
+              data-testid="kpi-net-delta"
+            >
+              {formatSignedDelta(summary.deltaEndS, 4)}
+            </div>
+            <div className="telemetry-num mt-1.5 space-y-0.5 text-[11px] text-[#71717A]">
+              <div>
+                Start {formatSignedDelta(summary.deltaStartS, 3)} | Mid{" "}
+                {formatSignedDelta(summary.deltaMidS, 3)}
+              </div>
+              <div>
+                Range {formatSignedDelta(summary.minDeltaS, 3)} (
+                {formatDistanceM(summary.minDeltaDistanceM)}) to{" "}
+                {formatSignedDelta(summary.maxDeltaS, 3)} (
+                {formatDistanceM(summary.maxDeltaDistanceM)})
+              </div>
+            </div>
           </div>
-        </div>
 
-        <div className="rounded-lg border border-[#243042] bg-[#11161F] p-4">
-          <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
-            <span>Full Throttle (&gt;= 98%)</span>
-            <Zap className="h-3.5 w-3.5 text-emerald-400" />
+          {/* 2. Peak Speed */}
+          <div className="border-r border-b border-[#222227] border-t-2 border-t-[#3F3F46] px-4 py-3.5">
+            <div className="telemetry-num text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+              Peak Speed (km/h)
+            </div>
+            <div className="telemetry-num mt-1.5 flex items-baseline justify-between gap-2 text-lg font-semibold">
+              <span style={{ color: styles.colorA }} data-testid="kpi-peak-speed-a">
+                {formatSpeedKph(summary.peakSpeedAKph)}
+              </span>
+              <span className="text-[11px] font-normal text-[#52525B]">vs</span>
+              <span style={{ color: styles.colorB }} data-testid="kpi-peak-speed-b">
+                {formatSpeedKph(summary.peakSpeedBKph)}
+              </span>
+            </div>
+            <div className="telemetry-num mt-1.5 space-y-0.5 text-[11px] text-[#71717A]">
+              <div>
+                {styles.labelA} @ {formatDistanceM(summary.peakSpeedADistanceM)} | {styles.labelB} @{" "}
+                {formatDistanceM(summary.peakSpeedBDistanceM)}
+              </div>
+              <div>
+                Trap delta (B - A):{" "}
+                <span className="text-[#D4D4D8]">
+                  {speedDiff !== null
+                    ? `${speedDiff >= 0 ? "+" : ""}${speedDiff.toFixed(1)} km/h`
+                    : "-"}
+                </span>
+              </div>
+            </div>
           </div>
-          <div className="telemetry-num mt-1.5 flex items-baseline justify-between gap-2 text-base font-semibold">
-            <span style={{ color: styles.colorA }} data-testid="kpi-throttle-a">
-              {formatPercent(summary.fullThrottlePctA, 1)}
-            </span>
-            <span className="text-xs text-slate-500">vs</span>
-            <span style={{ color: styles.colorB }} data-testid="kpi-throttle-b">
-              {formatPercent(summary.fullThrottlePctB, 1)}
-            </span>
-          </div>
-          <div className="telemetry-num mt-1.5 text-[11px] text-slate-400">
-            <div>
+
+          {/* 3. Full Throttle */}
+          <div className="border-r border-b border-[#222227] border-t-2 border-t-[#3F3F46] px-4 py-3.5">
+            <div className="telemetry-num text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+              Full Throttle (&gt;= 98%)
+            </div>
+            <div className="telemetry-num mt-1.5 flex items-baseline justify-between gap-2 text-lg font-semibold">
+              <span style={{ color: styles.colorA }} data-testid="kpi-throttle-a">
+                {formatPercent(summary.fullThrottlePctA, 1)}
+              </span>
+              <span className="text-[11px] font-normal text-[#52525B]">vs</span>
+              <span style={{ color: styles.colorB }} data-testid="kpi-throttle-b">
+                {formatPercent(summary.fullThrottlePctB, 1)}
+              </span>
+            </div>
+            <div className="telemetry-num mt-1.5 text-[11px] text-[#71717A]">
               {styles.labelA} vs {styles.labelB} full-power distance share
             </div>
           </div>
-        </div>
 
-        <div className="rounded-lg border border-[#243042] bg-[#11161F] p-4">
-          <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
-            <span>Braking Duty Cycle (&gt; 0)</span>
-            <OctagonAlert className="h-3.5 w-3.5 text-red-400" />
-          </div>
-          <div className="telemetry-num mt-1.5 flex items-baseline justify-between gap-2 text-base font-semibold">
-            <span style={{ color: styles.colorA }} data-testid="kpi-braking-a">
-              {formatPercent(summary.brakingPctA, 1)}
-            </span>
-            <span className="text-xs text-slate-500">vs</span>
-            <span style={{ color: styles.colorB }} data-testid="kpi-braking-b">
-              {formatPercent(summary.brakingPctB, 1)}
-            </span>
-          </div>
-          <div className="telemetry-num mt-1.5 text-[11px] text-slate-400">
-            <div>
+          {/* 4. Braking Duty Cycle */}
+          <div className="border-r border-b border-[#222227] border-t-2 border-t-[#3F3F46] px-4 py-3.5">
+            <div className="telemetry-num text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+              Braking Duty Cycle (&gt; 0)
+            </div>
+            <div className="telemetry-num mt-1.5 flex items-baseline justify-between gap-2 text-lg font-semibold">
+              <span style={{ color: styles.colorA }} data-testid="kpi-braking-a">
+                {formatPercent(summary.brakingPctA, 1)}
+              </span>
+              <span className="text-[11px] font-normal text-[#52525B]">vs</span>
+              <span style={{ color: styles.colorB }} data-testid="kpi-braking-b">
+                {formatPercent(summary.brakingPctB, 1)}
+              </span>
+            </div>
+            <div className="telemetry-num mt-1.5 text-[11px] text-[#71717A]">
               {styles.labelA} vs {styles.labelB} active-braking distance share
             </div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
