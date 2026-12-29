@@ -15,7 +15,11 @@ import {
   fetchTelemetryCompare,
   triggerSessionIngestion,
 } from "@/api/client";
-import { isTerminalIngestionStatus, shouldRetryApiQuery } from "@/api/queries";
+import {
+  isTerminalIngestionStatus,
+  shouldRetryApiQuery,
+  shouldRetryHealthQuery,
+} from "@/api/queries";
 import fixture from "@/test/fixtures/abuDhabi2026.json";
 import debriefFixture from "@/test/fixtures/debriefAbuDhabi2026.json";
 import ingestionFixture from "@/test/fixtures/ingestionRunFixtures.json";
@@ -198,7 +202,35 @@ describe("Typed API client", () => {
     });
   });
 
-  it("enforces retry rules: skips 4xx errors and retries transient 5xx/network up to 2 times", () => {
+  it("distinguishes internal timeout (REQUEST_TIMEOUT) from caller abort (REQUEST_ABORTED)", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation((_input, init) => {
+      return new Promise<Response>((_resolve, reject) => {
+        const sig = init?.signal;
+        if (sig?.aborted) {
+          reject(new DOMException("Aborted", "AbortError"));
+          return;
+        }
+        sig?.addEventListener("abort", () => {
+          reject(new DOMException("Aborted", "AbortError"));
+        });
+      });
+    });
+
+    const externalController = new AbortController();
+    externalController.abort();
+    await expect(fetchHealth(externalController.signal)).rejects.toMatchObject({
+      code: "REQUEST_ABORTED",
+      isNetworkError: true,
+    });
+
+    const { requestApi } = await import("@/api/client");
+    await expect(requestApi("/health", { timeoutMs: 25 })).rejects.toMatchObject({
+      code: "REQUEST_TIMEOUT",
+      isNetworkError: true,
+    });
+  });
+
+  it("enforces retry rules: skips 4xx/aborted errors and retries transient 5xx/network/timeout up to 2 times", () => {
     const err404 = new ApiError({ status: 404, code: "SESSION_NOT_FOUND", message: "Not found" });
     const err503 = new ApiError({ status: 503, code: "DATABASE_ERROR", message: "Unavailable" });
     const errNet = new ApiError({
@@ -207,10 +239,26 @@ describe("Typed API client", () => {
       message: "Offline",
       isNetworkError: true,
     });
+    const errTimeout = new ApiError({
+      status: 0,
+      code: "REQUEST_TIMEOUT",
+      message: "Timed out",
+      isNetworkError: true,
+    });
+    const errAborted = new ApiError({
+      status: 0,
+      code: "REQUEST_ABORTED",
+      message: "Cancelled",
+      isNetworkError: true,
+    });
 
     expect(shouldRetryApiQuery(0, err404)).toBe(false);
+    expect(shouldRetryApiQuery(0, errAborted)).toBe(false);
     expect(shouldRetryApiQuery(0, err503)).toBe(true);
+    expect(shouldRetryApiQuery(0, errTimeout)).toBe(true);
     expect(shouldRetryApiQuery(1, errNet)).toBe(true);
     expect(shouldRetryApiQuery(2, errNet)).toBe(false);
+    expect(shouldRetryHealthQuery(0, errTimeout)).toBe(true);
+    expect(shouldRetryHealthQuery(2, errTimeout)).toBe(false);
   });
 });

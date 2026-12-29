@@ -7,7 +7,10 @@ export function ApiStatusBadge() {
   const healthQuery = useApiHealth();
   const readyQuery = useApiReady();
 
-  if (healthQuery.isLoading || readyQuery.isLoading) {
+  const hasHealthData = healthQuery.data !== undefined;
+  const hasReadyData = readyQuery.data !== undefined;
+
+  if ((!hasHealthData && healthQuery.isPending) || (!hasReadyData && readyQuery.isPending)) {
     return (
       <Badge variant="secondary" className="gap-1.5" aria-label="Checking API status">
         <Activity className="h-3 w-3 animate-pulse text-sky-400" />
@@ -16,26 +19,52 @@ export function ApiStatusBadge() {
     );
   }
 
-  if (healthQuery.isError || readyQuery.isError) {
+  if (healthQuery.isError && readyQuery.isError) {
     return (
-      <Badge variant="destructive" className="gap-1.5" aria-label="API Offline">
+      <Badge
+        variant="destructive"
+        className="gap-1.5"
+        title="Backend /health and /ready probes are unreachable"
+        aria-label="API Offline"
+      >
         <WifiOff className="h-3 w-3" />
         <span>API Offline</span>
       </Badge>
     );
   }
 
-  const dbReady = readyQuery.data?.status === "ready" && readyQuery.data.checks.database === "ok";
-  const version = healthQuery.data?.version;
+  if (hasReadyData) {
+    const dbReady = readyQuery.data.status === "ready" && readyQuery.data.checks.database === "ok";
+    if (!dbReady) {
+      return (
+        <Badge
+          variant="warning"
+          className="gap-1.5"
+          title="Backend is reachable, but database readiness probe reported not ready"
+          aria-label="API Degraded"
+        >
+          <AlertTriangle className="h-3 w-3" />
+          <span>DB Not Ready</span>
+        </Badge>
+      );
+    }
+  }
 
-  if (!dbReady) {
+  if (healthQuery.isError || readyQuery.isError) {
     return (
-      <Badge variant="warning" className="gap-1.5" aria-label="API Degraded">
+      <Badge
+        variant="warning"
+        className="gap-1.5"
+        title="One operational health probe failed while the backend remains partially reachable"
+        aria-label="API Degraded"
+      >
         <AlertTriangle className="h-3 w-3" />
-        <span>DB Not Ready</span>
+        <span>API Degraded</span>
       </Badge>
     );
   }
+
+  const version = healthQuery.data?.version;
 
   return (
     <Badge

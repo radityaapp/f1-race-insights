@@ -134,13 +134,23 @@ export function createAppQueryClient(): QueryClient {
   });
 }
 
+export function shouldRetryHealthQuery(failureCount: number, error: unknown): boolean {
+  return shouldRetryApiQuery(failureCount, error);
+}
+
+export function getHealthRetryDelayMs(attemptIndex: number): number {
+  return Math.min(300 * 2 ** attemptIndex, 1_500);
+}
+
 export function useApiHealth() {
   return useQuery({
     queryKey: queryKeys.health,
     queryFn: ({ signal }) => fetchHealth(signal),
     staleTime: 30_000,
     refetchInterval: 30_000,
-    retry: 0,
+    refetchIntervalInBackground: false,
+    retry: shouldRetryHealthQuery,
+    retryDelay: getHealthRetryDelayMs,
   });
 }
 
@@ -150,7 +160,9 @@ export function useApiReady() {
     queryFn: ({ signal }) => fetchReady(signal),
     staleTime: 30_000,
     refetchInterval: 30_000,
-    retry: 0,
+    refetchIntervalInBackground: false,
+    retry: shouldRetryHealthQuery,
+    retryDelay: getHealthRetryDelayMs,
   });
 }
 
