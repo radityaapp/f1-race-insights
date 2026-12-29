@@ -69,14 +69,18 @@ describe("DebriefViewerPage", () => {
     expect(screen.getByLabelText("Loading race debrief")).toBeInTheDocument();
   });
 
-  it("renders Structured View, Raw Markdown tab, Copy Markdown, Download .md/.json, and Inspect Lap deep-link", async () => {
+  it("renders Structured Report, omits developer-speak, supports Raw Markdown copy/download, and Inspect Telemetry deep-link", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes("/api/v1/sessions/11436/debrief") && url.includes("format=markdown")) {
         return mockMarkdownResponse(debriefFixture.debriefMarkdown);
       }
       if (url.includes("/api/v1/sessions/11436/debrief")) {
-        return mockJsonResponse(debriefFixture.debriefJson);
+        return mockJsonResponse({
+          ...debriefFixture.debriefJson,
+          manual_notes_workflow:
+            "V1 workflow: debrief_notes persistence is deferred to V2 placeholder.",
+        });
       }
       if (url.includes("/api/v1/sessions")) {
         return mockJsonResponse(sessionFixture.sessionsList);
@@ -112,14 +116,20 @@ describe("DebriefViewerPage", () => {
         expect(screen.getByText("2026 United Arab Emirates - Race")).toBeInTheDocument();
       });
 
-      // Structured view sections + warnings
+      // Editorial hero, warnings, gating hairline strip, and key takeaways
+      expect(screen.getByText("POST-RACE ENGINEERING DEBRIEF")).toBeInTheDocument();
       expect(screen.getByTestId("debrief-warnings-banner")).toBeInTheDocument();
       expect(screen.getByText("WEATHER_SENSOR_DROPOUT_FILTERED")).toBeInTheDocument();
-      expect(screen.getByText("Naive: 41")).toBeInTheDocument();
-      expect(screen.getByText("Suppressed: 20")).toBeInTheDocument();
-      expect(screen.getByText("Gated Clean: 50")).toBeInTheDocument();
+      expect(screen.getByTestId("debrief-gating-naive")).toHaveTextContent("41");
+      expect(screen.getByTestId("debrief-gating-suppressed")).toHaveTextContent("20");
+      expect(screen.getByTestId("debrief-gating-clean")).toHaveTextContent("50");
       expect(screen.getByText("VER Lap 10 vs NOR Lap 10")).toBeInTheDocument();
       expect(screen.getByText("+0.0997 s/lap")).toBeInTheDocument();
+
+      // Zero developer-speak / temporary workflow copy leaks into rendered report
+      expect(document.body.textContent).not.toMatch(/deferred to V2/i);
+      expect(document.body.textContent).not.toMatch(/V1 workflow/i);
+      expect(document.body.textContent).not.toMatch(/placeholder/i);
 
       // Switch to Raw Markdown tab
       await user.click(screen.getByRole("tab", { name: "Raw Markdown" }));
@@ -128,11 +138,12 @@ describe("DebriefViewerPage", () => {
           "# Race Debrief Draft: 2026 United Arab Emirates (Race)",
         );
       });
+      expect(screen.getByText("debrief-session-11436.md")).toBeInTheDocument();
 
-      // Copy Markdown
+      // Copy Markdown from hero bar
       await user.click(screen.getByRole("button", { name: /Copy Markdown/i }));
       await waitFor(() => {
-        expect(screen.getByRole("button", { name: /Copied/i })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /^Copied$/i })).toBeInTheDocument();
       });
       expect(writeTextSpy).toHaveBeenCalledWith(debriefFixture.debriefMarkdown);
 
@@ -143,9 +154,9 @@ describe("DebriefViewerPage", () => {
       expect(anchorClickSpy).toHaveBeenCalledTimes(2);
       expect(revokeObjectURLMock).toHaveBeenCalledTimes(2);
 
-      // Switch back to Structured View and jump via Inspect Lap on HAM L51 (#44)
-      await user.click(screen.getByRole("tab", { name: "Structured View" }));
-      const inspectButtons = screen.getAllByRole("button", { name: /Inspect Lap/i });
+      // Switch back to Structured Report and jump via Inspect Telemetry on HAM L51 (#44)
+      await user.click(screen.getByRole("tab", { name: "Structured Report" }));
+      const inspectButtons = screen.getAllByRole("button", { name: /Inspect Telemetry/i });
       await user.click(inspectButtons[0]!);
 
       await waitFor(() => {

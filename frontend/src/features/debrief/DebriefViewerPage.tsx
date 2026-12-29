@@ -4,18 +4,12 @@ import {
   ArrowUpRight,
   Check,
   CloudDownload,
-  CloudRain,
   Copy,
   Database,
   Download,
-  FileCode2,
   FileJson,
-  FileText,
-  Flag,
-  Gauge,
   RefreshCw,
   ShieldAlert,
-  Thermometer,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -29,6 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useIngestionDrawer } from "@/features/ingestion/ingestionDrawerStore";
 import { useSessionSelection } from "@/features/sessions/sessionContextStore";
+import { HERO_CIRCUIT_ALT, HERO_CIRCUIT_IMAGE_URL } from "@/lib/assets";
 import { getTyreCompoundStyle, normalizeTeamColor } from "@/lib/f1Theme";
 import {
   describeDataQualityWarning,
@@ -84,30 +79,54 @@ function getErrorCopy(error: unknown): {
   };
 }
 
+function getIncidentAccentColor(
+  category: string | null,
+  flag: string | null,
+  message: string,
+): string {
+  const upperFlag = (flag ?? "").toUpperCase();
+  const upperMsg = message.toUpperCase();
+  const upperCat = (category ?? "").toUpperCase();
+
+  if (upperFlag === "RED" || /\bRED FLAG\b/.test(upperMsg)) {
+    return "#E10600";
+  }
+  if (
+    upperCat === "SAFETYCAR" ||
+    upperFlag === "YELLOW" ||
+    upperFlag === "DOUBLE YELLOW" ||
+    upperMsg.includes("VSC") ||
+    upperMsg.includes("SAFETY CAR")
+  ) {
+    return "#F59E0B";
+  }
+  if (upperFlag === "CLEAR" || upperFlag === "GREEN") {
+    return "#10B981";
+  }
+  return "#52525B";
+}
+
 function DebriefSkeleton() {
   return (
-    <div className="space-y-6" aria-label="Loading race debrief">
-      <Card>
-        <CardContent className="space-y-3 py-5">
-          <Skeleton className="h-5 w-64" />
-          <Skeleton className="h-7 w-96 max-w-full" />
-          <div className="flex gap-2">
-            <Skeleton className="h-8 w-28" />
-            <Skeleton className="h-8 w-28" />
-            <Skeleton className="h-8 w-28" />
-          </div>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <Skeleton className="h-4 w-48" />
-        </CardHeader>
-        <CardContent className="space-y-2.5">
+    <div className="mx-auto max-w-5xl space-y-6" aria-label="Loading race debrief">
+      <div className="rounded-sm border border-[#222227] border-l-[3px] border-l-[#E10600] bg-[#111114] p-6">
+        <Skeleton className="h-4 w-56" />
+        <Skeleton className="mt-3 h-8 w-96 max-w-full" />
+        <Skeleton className="mt-2 h-4 w-72 max-w-full" />
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Skeleton className="h-8 w-44" />
+          <Skeleton className="h-8 w-28" />
+          <Skeleton className="h-8 w-28" />
+        </div>
+      </div>
+      <div className="rounded-sm border border-[#222227] bg-[#111114] p-5">
+        <Skeleton className="h-4 w-48" />
+        <div className="mt-4 space-y-2.5">
           <Skeleton className="h-8 w-full" />
           <Skeleton className="h-8 w-full" />
           <Skeleton className="h-8 w-full" />
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }
@@ -125,7 +144,7 @@ export function DebriefViewerPage() {
   } = useSessionSelection();
 
   const [viewMode, setViewMode] = useState<DebriefViewMode>("structured");
-  const [copied, setCopied] = useState(false);
+  const [copiedTarget, setCopiedTarget] = useState<"bar" | "code" | null>(null);
   const [exportingMd, setExportingMd] = useState(false);
 
   const debriefJsonQuery = useSessionDebriefJson(selectedSessionKey);
@@ -135,10 +154,10 @@ export function DebriefViewerPage() {
   );
 
   useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2_000);
+    if (!copiedTarget) return;
+    const timer = setTimeout(() => setCopiedTarget(null), 2_000);
     return () => clearTimeout(timer);
-  }, [copied]);
+  }, [copiedTarget]);
 
   const resolveMarkdownText = async (): Promise<string | null> => {
     if (debriefMarkdownQuery.data) {
@@ -155,13 +174,13 @@ export function DebriefViewerPage() {
     }
   };
 
-  const handleCopyMarkdown = async () => {
+  const handleCopyMarkdown = async (target: "bar" | "code") => {
     const markdown = await resolveMarkdownText();
     if (!markdown) return;
     if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(markdown);
     }
-    setCopied(true);
+    setCopiedTarget(target);
   };
 
   const handleDownloadMarkdown = async () => {
@@ -192,48 +211,52 @@ export function DebriefViewerPage() {
   if (sessionsError) {
     const info = getErrorCopy(sessionsErrorObj);
     return (
-      <Alert variant="destructive">
-        <ShieldAlert className="h-4 w-4" />
-        <AlertTitle>Unable to load sessions ({info.code})</AlertTitle>
-        <AlertDescription className="space-y-3">
-          <p>{info.message}</p>
-          <p className="telemetry-num text-[11px] text-red-200/80">
-            Target API: {getDisplayApiTarget()}
-            {info.requestId ? ` | Request ID: ${info.requestId}` : ""}
-          </p>
-          <Button variant="secondary" size="sm" onClick={refetchSessions}>
-            <RefreshCw className="h-3.5 w-3.5" />
-            Retry Connection
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <div className="mx-auto max-w-5xl">
+        <Alert variant="destructive">
+          <ShieldAlert className="h-4 w-4" />
+          <AlertTitle>Unable to load sessions ({info.code})</AlertTitle>
+          <AlertDescription className="space-y-3">
+            <p>{info.message}</p>
+            <p className="telemetry-num text-[11px] text-red-200/80">
+              Target API: {getDisplayApiTarget()}
+              {info.requestId ? ` | Request ID: ${info.requestId}` : ""}
+            </p>
+            <Button variant="secondary" size="sm" onClick={refetchSessions}>
+              <RefreshCw className="h-3.5 w-3.5" />
+              Retry Connection
+            </Button>
+          </AlertDescription>
+        </Alert>
+      </div>
     );
   }
 
   if (sessions.length === 0 || selectedSessionKey === null) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Database className="h-4 w-4 text-sky-400" />
-            <span>No Ingested Sessions for Race Debrief</span>
-          </CardTitle>
-          <CardDescription>
-            Ingest a Formula 1 race session first to generate deterministic statistical debriefs and
-            Markdown exports.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={openDrawer}>
-            <CloudDownload className="h-3.5 w-3.5" />
-            Ingest Session
-          </Button>
-          <Button variant="secondary" size="sm" onClick={refetchSessions}>
-            <RefreshCw className="h-3.5 w-3.5" />
-            Refresh Sessions
-          </Button>
-        </CardContent>
-      </Card>
+      <div className="mx-auto max-w-5xl">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Database className="h-4 w-4 text-[#E10600]" />
+              <span>No Ingested Sessions for Race Debrief</span>
+            </CardTitle>
+            <CardDescription>
+              Ingest a Formula 1 race session first to generate deterministic engineering debriefs
+              and Markdown exports.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={openDrawer}>
+              <CloudDownload className="h-3.5 w-3.5" />
+              Ingest Session
+            </Button>
+            <Button variant="secondary" size="sm" onClick={refetchSessions}>
+              <RefreshCw className="h-3.5 w-3.5" />
+              Refresh Sessions
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
@@ -241,33 +264,35 @@ export function DebriefViewerPage() {
     const info = getErrorCopy(debriefJsonQuery.error);
     const isNotFound = info.status === 404;
     return (
-      <Alert variant={isNotFound ? "warning" : "destructive"} data-testid="debrief-error-alert">
-        <ShieldAlert className="h-4 w-4" />
-        <AlertTitle>
-          {isNotFound
-            ? `Race debrief not found for session #${selectedSessionKey} (${info.code})`
-            : `Failed to load race debrief (${info.code})`}
-        </AlertTitle>
-        <AlertDescription className="space-y-3">
-          <p>{info.message}</p>
-          {info.requestId ? (
-            <p className="telemetry-num text-[11px] opacity-80">Request ID: {info.requestId}</p>
-          ) : null}
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              void debriefJsonQuery.refetch();
-              if (viewMode === "markdown") {
-                void debriefMarkdownQuery.refetch();
-              }
-            }}
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Retry Debrief Fetch
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <div className="mx-auto max-w-5xl">
+        <Alert variant={isNotFound ? "warning" : "destructive"} data-testid="debrief-error-alert">
+          <ShieldAlert className="h-4 w-4" />
+          <AlertTitle>
+            {isNotFound
+              ? `Race debrief not found for session #${selectedSessionKey} (${info.code})`
+              : `Failed to load race debrief (${info.code})`}
+          </AlertTitle>
+          <AlertDescription className="space-y-3">
+            <p>{info.message}</p>
+            {info.requestId ? (
+              <p className="telemetry-num text-[11px] opacity-80">Request ID: {info.requestId}</p>
+            ) : null}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                void debriefJsonQuery.refetch();
+                if (viewMode === "markdown") {
+                  void debriefMarkdownQuery.refetch();
+                }
+              }}
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Retry Debrief Fetch
+            </Button>
+          </AlertDescription>
+        </Alert>
+      </div>
     );
   }
 
@@ -275,65 +300,106 @@ export function DebriefViewerPage() {
   const { session, config, gating_summary: gating, weather_summary: weather } = debrief;
   const highlight = debrief.telemetry_highlight;
 
+  const rankedDrivers = [...debrief.drivers].sort((a, b) => {
+    const aTime = a.best_fuel_corrected_s ?? Number.POSITIVE_INFINITY;
+    const bTime = b.best_fuel_corrected_s ?? Number.POSITIVE_INFINITY;
+    if (aTime !== bTime) {
+      return aTime - bTime;
+    }
+    return a.driver.driver_number - b.driver.driver_number;
+  });
+
+  const paceLeader = rankedDrivers[0] ?? null;
+  const topAnomaly = debrief.top_anomalies[0] ?? null;
+  const suppressionPct =
+    gating.naive_anomaly_count > 0
+      ? ((gating.suppressed_count / gating.naive_anomaly_count) * 100).toFixed(1)
+      : "0.0";
+  const trackCoolingDelta =
+    weather.track_temp_max_c !== null && weather.track_temp_min_c !== null
+      ? weather.track_temp_max_c - weather.track_temp_min_c
+      : null;
+  const trackConditionLabel = weather.rainfall_detected ? "Wet" : "Dry";
+  const markdownFilename = `debrief-session-${session.session_key}.md`;
+
   return (
-    <div className="space-y-6">
-      {/* Header & Export Action Bar */}
-      <Card>
-        <CardHeader className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="default" className="uppercase">
-                Race Debrief
-              </Badge>
-              <Badge variant="secondary" className="telemetry-num">
-                Session #{session.session_key}
-              </Badge>
-              <Badge variant="outline" className="telemetry-num">
-                {debrief.total_race_laps} Laps
-              </Badge>
-              <Badge variant="outline" className="telemetry-num">
-                {formatUtcTimestamp(session.date_start)}
-              </Badge>
-            </div>
-            <CardTitle className="text-lg text-white">
-              {session.year} {session.country_name ?? session.location ?? "Grand Prix"} -{" "}
-              {session.session_name}
-            </CardTitle>
-            <CardDescription>
-              {session.circuit_short_name ?? "Circuit"} | Fuel{" "}
-              {formatNumber(config.fuel_effect_s_per_kg, 3)} s/kg, EWMA alpha=
-              {formatNumber(config.ewma_alpha, 2)}, W={config.zscore_window}, |z| &gt;={" "}
-              {formatNumber(config.z_threshold, 1)}
-            </CardDescription>
+    <article className="mx-auto max-w-5xl space-y-6">
+      {/* Compact Editorial Hero Header */}
+      <section
+        aria-label="Post-Race Engineering Debrief"
+        className="relative overflow-hidden rounded-sm border border-[#222227] border-l-[3px] border-l-[#E10600] bg-[#09090B]"
+      >
+        <img
+          src={HERO_CIRCUIT_IMAGE_URL}
+          alt={HERO_CIRCUIT_ALT}
+          className="pitwall-hero-image pointer-events-none absolute inset-0 h-full w-full object-[center_58%]"
+        />
+        <div
+          className="pitwall-hero-mask pointer-events-none absolute inset-0"
+          aria-hidden="true"
+        />
+
+        <div className="relative z-10 px-6 py-6 sm:px-7">
+          <div className="telemetry-num flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium tracking-[0.14em] text-[#A1A1AA] uppercase">
+            <span className="font-semibold text-[#E10600]">POST-RACE ENGINEERING DEBRIEF</span>
+            <span className="text-[#3F3F46]" aria-hidden="true">
+              |
+            </span>
+            <span>SESSION #{session.session_key}</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Tabs
-              value={viewMode}
-              onValueChange={(val) => {
-                if (val === "structured" || val === "markdown") {
-                  setViewMode(val);
-                }
-              }}
-            >
-              <TabsList aria-label="Debrief display mode">
-                <TabsTrigger value="structured">Structured View</TabsTrigger>
-                <TabsTrigger value="markdown">Raw Markdown</TabsTrigger>
-              </TabsList>
-            </Tabs>
+          <h1 className="font-display mt-2 text-2xl font-bold tracking-tight text-[#F4F4F5] uppercase sm:text-3xl">
+            {session.year} {session.country_name ?? session.location ?? "Grand Prix"} -{" "}
+            {session.session_name}
+          </h1>
 
+          <p className="telemetry-num mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#D4D4D8]">
+            <span>{session.circuit_short_name ?? session.location ?? "Circuit"}</span>
+            <span className="text-[#52525B]" aria-hidden="true">
+              ·
+            </span>
+            <span>{formatUtcTimestamp(session.date_start)}</span>
+            <span className="text-[#52525B]" aria-hidden="true">
+              ·
+            </span>
+            <span>{debrief.total_race_laps} Laps</span>
+            <span className="text-[#52525B]" aria-hidden="true">
+              ·
+            </span>
+            <span>{trackConditionLabel}</span>
+          </p>
+        </div>
+
+        {/* Calm Segmented Toggle & Export Bar */}
+        <div className="relative z-10 flex flex-col gap-3 border-t border-[#222227] bg-[#09090B]/90 px-6 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+          <Tabs
+            value={viewMode}
+            onValueChange={(val) => {
+              if (val === "structured" || val === "markdown") {
+                setViewMode(val);
+              }
+            }}
+          >
+            <TabsList aria-label="Debrief display mode">
+              <TabsTrigger value="structured">Structured Report</TabsTrigger>
+              <TabsTrigger value="markdown">Raw Markdown</TabsTrigger>
+            </TabsList>
+          </Tabs>
+
+          <div className="flex flex-wrap items-center gap-2">
             <Button
-              variant="secondary"
+              variant="outline"
               size="sm"
               disabled={exportingMd}
-              onClick={() => void handleCopyMarkdown()}
+              onClick={() => void handleCopyMarkdown("bar")}
+              className="h-8 border-[#2E2E35] bg-[#111114] text-[#F4F4F5] hover:border-[#3F3F46] hover:bg-[#18181C]"
             >
-              {copied ? (
+              {copiedTarget === "bar" ? (
                 <Check className="h-3.5 w-3.5 text-emerald-400" />
               ) : (
-                <Copy className="h-3.5 w-3.5" />
+                <Copy className="h-3.5 w-3.5 text-[#A1A1AA]" />
               )}
-              <span>{copied ? "Copied" : "Copy Markdown"}</span>
+              <span>{copiedTarget === "bar" ? "Copied" : "Copy Markdown"}</span>
             </Button>
 
             <Button
@@ -341,36 +407,42 @@ export function DebriefViewerPage() {
               size="sm"
               disabled={exportingMd}
               onClick={() => void handleDownloadMarkdown()}
+              className="h-8 border-[#2E2E35] bg-[#111114] text-[#F4F4F5] hover:border-[#3F3F46] hover:bg-[#18181C]"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5 text-[#A1A1AA]" />
               <span>Download .md</span>
             </Button>
 
-            <Button variant="outline" size="sm" onClick={handleDownloadJson}>
-              <FileJson className="h-3.5 w-3.5" />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDownloadJson}
+              className="h-8 border-[#2E2E35] bg-[#111114] text-[#F4F4F5] hover:border-[#3F3F46] hover:bg-[#18181C]"
+            >
+              <FileJson className="h-3.5 w-3.5 text-[#A1A1AA]" />
               <span>Download .json</span>
             </Button>
           </div>
-        </CardHeader>
-      </Card>
+        </div>
+      </section>
 
-      {/* Data Quality Warnings Banner */}
+      {/* Data Quality Safeguards */}
       {debrief.warnings.length > 0 ? (
         <Alert variant="warning" data-testid="debrief-warnings-banner">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle className="flex flex-wrap items-center gap-2">
             <span>Data Quality Safeguards</span>
             {debrief.warnings.map((code) => (
-              <Badge key={code} variant="warning" className="telemetry-num">
+              <Badge key={code} variant="warning" className="telemetry-num text-[10px]">
                 {code}
               </Badge>
             ))}
           </AlertTitle>
-          <AlertDescription className="mt-1 space-y-1">
+          <AlertDescription className="space-y-1 text-amber-100/90">
             {debrief.warnings.map((code) => {
               const info = describeDataQualityWarning(code);
               return (
-                <p key={code} className="text-xs text-amber-100/90">
+                <p key={code} className="text-xs leading-relaxed">
                   <span className="font-medium text-amber-200">{info.title}:</span>{" "}
                   {info.description}
                 </p>
@@ -381,23 +453,42 @@ export function DebriefViewerPage() {
       ) : null}
 
       {viewMode === "markdown" ? (
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <FileCode2 className="h-4 w-4 text-sky-400" />
-                <span>Deterministic Markdown Draft (format=markdown)</span>
-              </CardTitle>
-              <CardDescription>
-                Direct output from GET /api/v1/sessions/{session.session_key}
-                /debrief?format=markdown
-              </CardDescription>
+        /* Raw Markdown Editorial Code Viewer */
+        <section
+          aria-label="Raw Markdown Debrief"
+          className="overflow-hidden rounded-sm border border-[#222227] bg-[#111114]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] bg-[#0D0D10] px-5 py-2.5">
+            <div className="flex items-center gap-2.5">
+              <span className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+                <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
+                  /
+                </span>
+                Markdown Export
+              </span>
+              <span className="text-[#2E2E35]" aria-hidden="true">
+                |
+              </span>
+              <span className="telemetry-num text-xs text-[#F4F4F5]">{markdownFilename}</span>
             </div>
-            <Badge variant="secondary" className="telemetry-num">
-              debrief-session-{session.session_key}.md
-            </Badge>
-          </CardHeader>
-          <CardContent>
+
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={exportingMd}
+              onClick={() => void handleCopyMarkdown("code")}
+              className="h-7 border-[#2E2E35] bg-[#111114] px-2.5 text-[11px] text-[#F4F4F5] hover:border-[#3F3F46] hover:bg-[#18181C]"
+            >
+              {copiedTarget === "code" ? (
+                <Check className="h-3 w-3 text-emerald-400" />
+              ) : (
+                <Copy className="h-3 w-3 text-[#A1A1AA]" />
+              )}
+              <span>{copiedTarget === "code" ? "Copied" : "Copy"}</span>
+            </Button>
+          </div>
+
+          <div className="p-4">
             {debriefMarkdownQuery.isLoading ? (
               <div className="space-y-2" aria-label="Loading markdown debrief">
                 <Skeleton className="h-5 w-80" />
@@ -406,8 +497,8 @@ export function DebriefViewerPage() {
             ) : debriefMarkdownQuery.isError ? (
               <Alert variant="destructive">
                 <ShieldAlert className="h-4 w-4" />
-                <AlertTitle>Unable to load Markdown draft</AlertTitle>
-                <AlertDescription className="flex items-center justify-between gap-2">
+                <AlertTitle>Unable to load Markdown report</AlertTitle>
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
                   <span>{getErrorCopy(debriefMarkdownQuery.error).message}</span>
                   <Button
                     variant="secondary"
@@ -421,268 +512,569 @@ export function DebriefViewerPage() {
             ) : (
               <pre
                 data-testid="debrief-raw-markdown"
-                className="telemetry-num max-h-[680px] overflow-auto rounded-md border border-[#243042] bg-[#090B0F] p-4 text-xs leading-relaxed whitespace-pre-wrap text-slate-200"
+                className="telemetry-num max-h-[680px] overflow-auto rounded-sm border border-[#222227] bg-[#09090B] p-5 text-xs leading-relaxed whitespace-pre-wrap text-[#D4D4D8]"
               >
                 {debriefMarkdownQuery.data ?? ""}
               </pre>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       ) : (
         <div className="space-y-6">
-          {/* 1. Executive Pace Summary */}
-          <Card>
-            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-sky-400" />
-                  <span>1. Executive Pace Summary (Tracked Drivers)</span>
-                </CardTitle>
-                <CardDescription>
-                  Ranked by best fuel-corrected lap time with clean/gated lap counts and DNF status
-                </CardDescription>
-              </div>
-              <Badge variant={debrief.dnf_or_incomplete_drivers.length > 0 ? "warning" : "success"}>
+          {/* Executive Brief & Key Takeaways */}
+          <section
+            aria-label="Executive Brief"
+            className="rounded-sm border border-[#222227] bg-[#111114]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] px-6 py-3">
+              <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+                <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
+                  /
+                </span>
+                Executive Brief &amp; Key Takeaways
+              </h2>
+              <span className="telemetry-num text-[11px] text-[#71717A]">
                 {debrief.dnf_or_incomplete_drivers.length > 0
                   ? `Likely DNF: ${debrief.dnf_or_incomplete_drivers.join(", ")}`
-                  : "0 Likely DNF"}
-              </Badge>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[#243042] bg-[#0D1118] text-[11px] font-medium tracking-wider text-slate-400 uppercase">
-                      <th className="px-4 py-2.5">Driver</th>
-                      <th className="px-3 py-2.5">Team</th>
-                      <th className="px-3 py-2.5 text-right">Laps (Clean/Gated)</th>
-                      <th className="px-3 py-2.5 text-right">Best Raw</th>
-                      <th className="px-3 py-2.5 text-right">Best FC</th>
-                      <th className="px-3 py-2.5 text-right">Mean FC</th>
-                      <th className="px-3 py-2.5 text-right">Stints</th>
-                      <th className="px-3 py-2.5 text-right">Anomalies</th>
-                      <th className="px-4 py-2.5 text-right">DNF</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#1D2738]">
-                    {debrief.drivers.map((row) => {
-                      const teamColor = normalizeTeamColor(row.driver.team_colour);
+                  : `0 Likely DNF across ${rankedDrivers.length} tracked drivers`}
+              </span>
+            </div>
+
+            <div className="space-y-3 px-6 py-4 text-sm leading-relaxed text-[#D4D4D8]">
+              <p>
+                Across{" "}
+                <span className="telemetry-num font-medium text-[#F4F4F5]">
+                  {debrief.total_race_laps} race laps
+                </span>{" "}
+                at{" "}
+                <span className="font-medium text-[#F4F4F5]">
+                  {session.circuit_short_name ?? session.location ?? "the circuit"}
+                </span>{" "}
+                under <span className="font-medium text-[#F4F4F5]">{trackConditionLabel}</span>{" "}
+                conditions
+                {weather.track_temp_max_c !== null && weather.track_temp_min_c !== null ? (
+                  <>
+                    {" "}
+                    (track temperature shifting from{" "}
+                    <span className="telemetry-num font-medium text-[#F4F4F5]">
+                      {formatTempC(weather.track_temp_max_c)}
+                    </span>{" "}
+                    to{" "}
+                    <span className="telemetry-num font-medium text-[#F4F4F5]">
+                      {formatTempC(weather.track_temp_min_c)}
+                    </span>
+                    {trackCoolingDelta !== null
+                      ? `, a ${formatNumber(trackCoolingDelta, 1)} C swing`
+                      : ""}
+                    )
+                  </>
+                ) : null}
+                ,{" "}
+                {paceLeader ? (
+                  <>
+                    <span className="telemetry-num font-semibold text-[#F4F4F5]">
+                      {paceLeader.driver.name_acronym}
+                    </span>{" "}
+                    posted the fastest fuel-corrected benchmark at{" "}
+                    <span className="telemetry-num font-semibold text-[#F4F4F5]">
+                      {formatLapTime(paceLeader.best_fuel_corrected_s)}
+                    </span>{" "}
+                    (mean{" "}
+                    <span className="telemetry-num text-[#F4F4F5]">
+                      {formatLapTime(paceLeader.mean_fuel_corrected_s)}
+                    </span>
+                    ).
+                  </>
+                ) : (
+                  <>deterministic pace metrics were compiled from ingested race laps.</>
+                )}
+              </p>
+
+              <p>
+                Context gating suppressed{" "}
+                <span className="telemetry-num font-semibold text-[#F4F4F5]">
+                  {formatInteger(gating.suppressed_count)}
+                </span>{" "}
+                of{" "}
+                <span className="telemetry-num font-semibold text-[#F4F4F5]">
+                  {formatInteger(gating.naive_anomaly_count)}
+                </span>{" "}
+                naive anomaly triggers (
+                <span className="telemetry-num text-[#E10600]">{suppressionPct}%</span>) caused by
+                Lap 1, pit cycles, and track-status neutralizations, isolating{" "}
+                <span className="telemetry-num font-semibold text-[#F4F4F5]">
+                  {formatInteger(gating.gated_anomaly_count)}
+                </span>{" "}
+                clean-lap pace shifts
+                {topAnomaly ? (
+                  <>
+                    {" "}
+                    led by{" "}
+                    <span className="telemetry-num font-semibold text-[#F4F4F5]">
+                      {topAnomaly.name_acronym} L{topAnomaly.lap_number}
+                    </span>{" "}
+                    (
+                    <span className="telemetry-num font-medium text-[#F4F4F5]">
+                      {formatZScore(topAnomaly.z_score)} sigma
+                    </span>
+                    , {topAnomaly.direction}).
+                  </>
+                ) : (
+                  "."
+                )}
+              </p>
+            </div>
+
+            <div className="telemetry-num flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#222227] bg-[#0D0D10] px-6 py-2.5 text-[11px] text-[#71717A]">
+              <span>Fuel {formatNumber(config.fuel_effect_s_per_kg, 3)} s/kg</span>
+              <span className="text-[#2E2E35]" aria-hidden="true">
+                |
+              </span>
+              <span>Burn {formatNumber(config.fuel_burn_kg_per_lap, 2)} kg/lap</span>
+              <span className="text-[#2E2E35]" aria-hidden="true">
+                |
+              </span>
+              <span>EWMA alpha={formatNumber(config.ewma_alpha, 2)}</span>
+              <span className="text-[#2E2E35]" aria-hidden="true">
+                |
+              </span>
+              <span>
+                Window W={config.zscore_window} (min {config.min_window_samples})
+              </span>
+              <span className="text-[#2E2E35]" aria-hidden="true">
+                |
+              </span>
+              <span>|z| &gt;= {formatNumber(config.z_threshold, 1)}</span>
+            </div>
+          </section>
+
+          {/* Session Environment Strip */}
+          <section
+            aria-label="Session Environment"
+            className="overflow-hidden rounded-sm border border-[#222227] bg-[#111114]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] px-6 py-3">
+              <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+                <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
+                  /
+                </span>
+                Session Environment &amp; Weather Envelope
+              </h2>
+              <span className="telemetry-num text-[11px] text-[#71717A]">
+                {formatInteger(weather.sample_count)} samples · {trackConditionLabel}
+              </span>
+            </div>
+
+            <div className="-mr-px -mb-px grid grid-cols-2 lg:grid-cols-4">
+              <div className="border-r border-b border-[#222227] px-5 py-3.5">
+                <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                  Track Temp (Mean)
+                </div>
+                <div className="telemetry-num mt-1 text-lg font-semibold text-[#F4F4F5]">
+                  {formatTempC(weather.track_temp_mean_c)}
+                </div>
+                <div className="telemetry-num mt-0.5 text-[11px] text-[#71717A]">
+                  {formatTempC(weather.track_temp_min_c)} to {formatTempC(weather.track_temp_max_c)}
+                </div>
+              </div>
+
+              <div className="border-r border-b border-[#222227] px-5 py-3.5">
+                <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                  Air Temp (Mean)
+                </div>
+                <div className="telemetry-num mt-1 text-lg font-semibold text-[#F4F4F5]">
+                  {formatTempC(weather.air_temp_mean_c)}
+                </div>
+                <div className="telemetry-num mt-0.5 text-[11px] text-[#71717A]">
+                  {formatTempC(weather.air_temp_min_c)} to {formatTempC(weather.air_temp_max_c)}
+                </div>
+              </div>
+
+              <div className="border-r border-b border-[#222227] px-5 py-3.5">
+                <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                  Humidity (Mean)
+                </div>
+                <div className="telemetry-num mt-1 text-lg font-semibold text-[#F4F4F5]">
+                  {weather.humidity_mean_pct !== null
+                    ? `${formatNumber(weather.humidity_mean_pct, 1)}%`
+                    : "-"}
+                </div>
+                <div className="telemetry-num mt-0.5 text-[11px] text-[#71717A]">
+                  Ambient relative humidity
+                </div>
+              </div>
+
+              <div className="border-r border-b border-[#222227] px-5 py-3.5">
+                <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                  Wind &amp; Surface
+                </div>
+                <div className="telemetry-num mt-1 text-lg font-semibold text-[#F4F4F5]">
+                  {weather.wind_speed_mean_ms !== null
+                    ? `${formatNumber(weather.wind_speed_mean_ms, 2)} m/s`
+                    : "-"}
+                </div>
+                <div className="telemetry-num mt-0.5 text-[11px] text-[#71717A]">
+                  Condition: {trackConditionLabel}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 01. Executive Pace Summary */}
+          <section
+            aria-label="Executive Pace Summary"
+            className="rounded-sm border border-[#222227] bg-[#111114]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] px-6 py-3">
+              <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+                <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
+                  /
+                </span>
+                Executive Pace Summary
+              </h2>
+              <span className="telemetry-num text-[11px] text-[#71717A]">
+                Ranked by best fuel-corrected lap
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="telemetry-num border-b border-[#222227] bg-[#0D0D10] text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+                    <th className="py-2.5 pr-2 pl-6 text-right">Pos</th>
+                    <th className="px-3 py-2.5">Driver</th>
+                    <th className="px-3 py-2.5">Team</th>
+                    <th className="px-3 py-2.5 text-right">Laps (Cln/Gtd)</th>
+                    <th className="px-3 py-2.5 text-right">Best Raw</th>
+                    <th className="px-3 py-2.5 text-right">Best FC</th>
+                    <th className="px-3 py-2.5 text-right">Mean FC</th>
+                    <th className="px-3 py-2.5 text-right">Stints</th>
+                    <th className="px-3 py-2.5 text-right">Anom</th>
+                    <th className="py-2.5 pr-6 pl-3 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#222227]">
+                  {rankedDrivers.map((row, idx) => {
+                    const teamColor = normalizeTeamColor(row.driver.team_colour);
+                    return (
+                      <tr
+                        key={row.driver.driver_number}
+                        className="transition-colors hover:bg-[#18181C]/70"
+                      >
+                        <td className="telemetry-num py-2.5 pr-2 pl-6 text-right text-[#71717A]">
+                          {idx + 1}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="h-4 w-[3px] shrink-0"
+                              style={{ backgroundColor: teamColor }}
+                              aria-hidden="true"
+                            />
+                            <span className="font-display text-sm font-bold tracking-wide text-[#F4F4F5]">
+                              {row.driver.name_acronym}
+                            </span>
+                            <span className="telemetry-num text-[10px] text-[#71717A]">
+                              #{row.driver.driver_number}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 text-[#A1A1AA]">
+                          {row.driver.team_name ?? "-"}
+                        </td>
+                        <td className="telemetry-num px-3 py-2.5 text-right text-[#D4D4D8]">
+                          {row.completed_laps} ({row.clean_laps}/{row.gated_laps})
+                        </td>
+                        <td className="telemetry-num px-3 py-2.5 text-right text-[#A1A1AA]">
+                          {formatLapTime(row.best_raw_lap_s)}
+                        </td>
+                        <td className="telemetry-num px-3 py-2.5 text-right font-semibold text-[#F4F4F5]">
+                          {formatLapTime(row.best_fuel_corrected_s)}
+                        </td>
+                        <td className="telemetry-num px-3 py-2.5 text-right text-[#D4D4D8]">
+                          {formatLapTime(row.mean_fuel_corrected_s)}
+                        </td>
+                        <td className="telemetry-num px-3 py-2.5 text-right text-[#A1A1AA]">
+                          {row.stints.length}
+                        </td>
+                        <td className="telemetry-num px-3 py-2.5 text-right text-amber-300">
+                          {row.gating_summary.gated_anomaly_count}
+                        </td>
+                        <td className="py-2.5 pr-6 pl-3 text-right">
+                          {row.is_likely_dnf ? (
+                            <span className="telemetry-num inline-flex items-center rounded-sm border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300 uppercase">
+                              Likely DNF
+                            </span>
+                          ) : (
+                            <span className="telemetry-num text-[10px] tracking-wider text-[#71717A] uppercase">
+                              Active
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* 02. Stint Strategy & Tyre Degradation */}
+          <section
+            aria-label="Stint Strategy and Tyre Degradation"
+            className="rounded-sm border border-[#222227] bg-[#111114]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] px-6 py-3">
+              <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+                <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
+                  /
+                </span>
+                Stint Strategy &amp; Tyre Degradation
+              </h2>
+              <span className="telemetry-num text-[11px] text-[#71717A]">
+                OLS linear fuel-corrected slope (s/lap)
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="telemetry-num border-b border-[#222227] bg-[#0D0D10] text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+                    <th className="py-2.5 pr-3 pl-6">Driver</th>
+                    <th className="px-3 py-2.5 text-right">Stint</th>
+                    <th className="px-3 py-2.5">Compound</th>
+                    <th className="px-3 py-2.5">Lap Range</th>
+                    <th className="px-3 py-2.5 text-right">Clean / Total</th>
+                    <th className="px-3 py-2.5 text-right">Mean FC</th>
+                    <th className="px-3 py-2.5 text-right">Best FC</th>
+                    <th className="py-2.5 pr-6 pl-3 text-right">Degradation</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#222227]">
+                  {rankedDrivers.flatMap((row) => {
+                    const teamColor = normalizeTeamColor(row.driver.team_colour);
+                    return row.stints.map((stint) => {
+                      const style = getTyreCompoundStyle(stint.compound);
+                      const slope = stint.degradation_slope_s_per_lap;
+                      const slopeTone =
+                        slope === null
+                          ? "text-[#71717A]"
+                          : slope > 0.12
+                            ? "text-amber-300"
+                            : slope < 0
+                              ? "text-emerald-300"
+                              : "text-[#D4D4D8]";
                       return (
-                        <tr key={row.driver.driver_number} className="hover:bg-[#161D29]/60">
-                          <td className="px-4 py-2.5">
+                        <tr
+                          key={`${row.driver.driver_number}-${stint.stint_number}`}
+                          className="transition-colors hover:bg-[#18181C]/70"
+                        >
+                          <td className="py-2 pr-3 pl-6">
                             <div className="flex items-center gap-2">
                               <span
-                                className="h-3.5 w-1 rounded-full"
+                                className="h-3.5 w-[3px] shrink-0"
                                 style={{ backgroundColor: teamColor }}
+                                aria-hidden="true"
                               />
-                              <span className="telemetry-num font-semibold text-white">
+                              <span className="font-display text-sm font-bold tracking-wide text-[#F4F4F5]">
                                 {row.driver.name_acronym}
-                              </span>
-                              <span className="telemetry-num text-[10px] text-slate-500">
-                                #{row.driver.driver_number}
                               </span>
                             </div>
                           </td>
-                          <td className="px-3 py-2.5 text-slate-300">
-                            {row.driver.team_name ?? "-"}
-                          </td>
-                          <td className="telemetry-num px-3 py-2.5 text-right text-slate-300">
-                            {row.completed_laps} ({row.clean_laps}/{row.gated_laps})
-                          </td>
-                          <td className="telemetry-num px-3 py-2.5 text-right text-slate-300">
-                            {formatLapTime(row.best_raw_lap_s)}
-                          </td>
-                          <td className="telemetry-num px-3 py-2.5 text-right font-semibold text-sky-300">
-                            {formatLapTime(row.best_fuel_corrected_s)}
-                          </td>
-                          <td className="telemetry-num px-3 py-2.5 text-right text-slate-200">
-                            {formatLapTime(row.mean_fuel_corrected_s)}
-                          </td>
-                          <td className="telemetry-num px-3 py-2.5 text-right text-slate-300">
-                            {row.stints.length}
-                          </td>
-                          <td className="telemetry-num px-3 py-2.5 text-right text-amber-300">
-                            {row.gating_summary.gated_anomaly_count}
-                          </td>
-                          <td className="px-4 py-2.5 text-right">
-                            {row.is_likely_dnf ? (
-                              <Badge variant="warning">Yes</Badge>
-                            ) : (
-                              <span className="text-slate-500">No</span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* 2. Stint Strategy & Tyre Degradation */}
-          <Card>
-            <CardHeader>
-              <CardTitle>2. Stint Strategy & Tyre Degradation</CardTitle>
-              <CardDescription>
-                Per-stint compound selection and OLS linear fuel-corrected degradation slopes
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[#243042] bg-[#0D1118] text-[11px] font-medium tracking-wider text-slate-400 uppercase">
-                      <th className="px-4 py-2">Driver</th>
-                      <th className="px-3 py-2 text-right">Stint</th>
-                      <th className="px-3 py-2">Compound</th>
-                      <th className="px-3 py-2">Lap Range</th>
-                      <th className="px-3 py-2 text-right">Clean / Total</th>
-                      <th className="px-3 py-2 text-right">Mean FC</th>
-                      <th className="px-3 py-2 text-right">Best FC</th>
-                      <th className="px-4 py-2 text-right">Degradation</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#1D2738]">
-                    {debrief.drivers.flatMap((row) =>
-                      row.stints.map((stint) => {
-                        const style = getTyreCompoundStyle(stint.compound);
-                        return (
-                          <tr
-                            key={`${row.driver.driver_number}-${stint.stint_number}`}
-                            className="hover:bg-[#161D29]/60"
-                          >
-                            <td className="telemetry-num px-4 py-2 font-semibold text-white">
-                              {row.driver.name_acronym}
-                            </td>
-                            <td className="telemetry-num px-3 py-2 text-right text-slate-300">
-                              S{stint.stint_number}
-                            </td>
-                            <td className="px-3 py-2">
-                              <span
-                                className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-semibold ${style.badgeClass}`}
-                              >
-                                <span
-                                  className="h-1.5 w-1.5 rounded-full"
-                                  style={{ backgroundColor: style.hex }}
-                                />
-                                {style.label}
-                              </span>
-                            </td>
-                            <td className="telemetry-num px-3 py-2 text-slate-300">
-                              L{stint.lap_start}-L{stint.lap_end}
-                            </td>
-                            <td className="telemetry-num px-3 py-2 text-right text-slate-300">
-                              {stint.clean_laps}/{stint.total_laps}
-                            </td>
-                            <td className="telemetry-num px-3 py-2 text-right text-slate-200">
-                              {formatLapTime(stint.mean_fuel_corrected_s)}
-                            </td>
-                            <td className="telemetry-num px-3 py-2 text-right text-sky-300">
-                              {formatLapTime(stint.best_fuel_corrected_s)}
-                            </td>
-                            <td className="telemetry-num px-4 py-2 text-right text-amber-200">
-                              {formatDegradationSlope(stint.degradation_slope_s_per_lap)}
-                            </td>
-                          </tr>
-                        );
-                      }),
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* 3. Context-Gating Summary & Top Anomalies */}
-          <Card>
-            <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <CardTitle>3. Context-Gating Efficiency & Top Pace Anomalies</CardTitle>
-                <CardDescription>
-                  Highest |Z-Score| clean-lap pace breaks with one-click telemetry drill-down
-                </CardDescription>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="secondary" className="telemetry-num">
-                  Naive: {formatInteger(gating.naive_anomaly_count)}
-                </Badge>
-                <Badge variant="success" className="telemetry-num">
-                  Suppressed: {formatInteger(gating.suppressed_count)}
-                </Badge>
-                <Badge variant="default" className="telemetry-num">
-                  Gated Clean: {formatInteger(gating.gated_anomaly_count)}
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[#243042] bg-[#0D1118] text-[11px] font-medium tracking-wider text-slate-400 uppercase">
-                      <th className="px-3 py-2 text-right">#</th>
-                      <th className="px-3 py-2">Driver</th>
-                      <th className="px-3 py-2 text-right">Lap</th>
-                      <th className="px-3 py-2">Stint / Tyre</th>
-                      <th className="px-3 py-2">Direction</th>
-                      <th className="px-3 py-2 text-right">Fuel-Corr</th>
-                      <th className="px-3 py-2 text-right">Residual</th>
-                      <th className="px-3 py-2 text-right">Z-Score</th>
-                      <th className="px-3 py-2 text-right">Track Temp</th>
-                      <th className="px-4 py-2 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#1D2738]">
-                    {debrief.top_anomalies.map((record, idx) => {
-                      const style = getTyreCompoundStyle(record.compound);
-                      const isFast = record.direction === "FAST";
-                      return (
-                        <tr
-                          key={`${record.driver_number}-${record.lap_number}`}
-                          className="hover:bg-[#161D29]/60"
-                        >
-                          <td className="telemetry-num px-3 py-2 text-right text-slate-500">
-                            {idx + 1}
-                          </td>
-                          <td className="telemetry-num px-3 py-2 font-semibold text-white">
-                            {record.name_acronym}
-                          </td>
-                          <td className="telemetry-num px-3 py-2 text-right text-slate-200">
-                            L{record.lap_number}
+                          <td className="telemetry-num px-3 py-2 text-right text-[#A1A1AA]">
+                            S{stint.stint_number}
                           </td>
                           <td className="px-3 py-2">
                             <span
-                              className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-semibold ${style.badgeClass}`}
+                              className={`telemetry-num inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-[10px] font-semibold ${style.badgeClass}`}
                             >
-                              S{record.stint_number ?? "-"} {style.label}
+                              <span
+                                className="h-1.5 w-1.5 rounded-full"
+                                style={{ backgroundColor: style.hex }}
+                              />
+                              <span>{style.shortCode}</span>
+                              <span className="opacity-80">{style.label}</span>
                             </span>
                           </td>
-                          <td className="px-3 py-2">
-                            <Badge variant={isFast ? "default" : "destructive"}>
-                              {record.direction}
-                            </Badge>
+                          <td className="telemetry-num px-3 py-2 text-[#D4D4D8]">
+                            L{stint.lap_start}-L{stint.lap_end}
                           </td>
-                          <td className="telemetry-num px-3 py-2 text-right text-slate-200">
+                          <td className="telemetry-num px-3 py-2 text-right text-[#A1A1AA]">
+                            {stint.clean_laps}/{stint.total_laps}
+                          </td>
+                          <td className="telemetry-num px-3 py-2 text-right text-[#D4D4D8]">
+                            {formatLapTime(stint.mean_fuel_corrected_s)}
+                          </td>
+                          <td className="telemetry-num px-3 py-2 text-right font-medium text-[#F4F4F5]">
+                            {formatLapTime(stint.best_fuel_corrected_s)}
+                          </td>
+                          <td className={`telemetry-num py-2 pr-6 pl-3 text-right ${slopeTone}`}>
+                            {formatDegradationSlope(slope)}
+                          </td>
+                        </tr>
+                      );
+                    });
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* 03. Context-Gating & Notable Anomalies */}
+          <section
+            aria-label="Context-Gating and Notable Anomalies"
+            className="rounded-sm border border-[#222227] bg-[#111114]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] px-6 py-3">
+              <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+                <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
+                  /
+                </span>
+                Context-Gating &amp; Notable Anomalies
+              </h2>
+              <span className="telemetry-num text-[11px] text-[#71717A]">
+                Top {debrief.top_anomalies.length} clean-lap pace breaks by |z-score|
+              </span>
+            </div>
+
+            {/* Neutral Hairline Gating Strip */}
+            <div className="grid divide-y divide-[#222227] border-b border-[#222227] md:grid-cols-3 md:divide-x md:divide-y-0">
+              <div className="border-t-2 border-t-[#3F3F46] px-6 py-3.5">
+                <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                  Naive Anomalies
+                </div>
+                <div
+                  className="telemetry-num mt-1 text-xl font-semibold text-[#F4F4F5]"
+                  data-testid="debrief-gating-naive"
+                >
+                  {formatInteger(gating.naive_anomaly_count)}
+                </div>
+              </div>
+
+              <div className="border-t-2 border-t-[#E10600] px-6 py-3.5">
+                <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                  Suppressed False Alarms
+                </div>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span
+                    className="telemetry-num text-xl font-semibold text-[#F4F4F5]"
+                    data-testid="debrief-gating-suppressed"
+                  >
+                    {formatInteger(gating.suppressed_count)}
+                  </span>
+                  <span className="telemetry-num text-xs font-medium text-[#E10600]">
+                    {suppressionPct}% of naive
+                  </span>
+                </div>
+              </div>
+
+              <div className="border-t-2 border-t-[#F4F4F5] px-6 py-3.5">
+                <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                  Gated Clean Anomalies
+                </div>
+                <div
+                  className="telemetry-num mt-1 text-xl font-semibold text-[#F4F4F5]"
+                  data-testid="debrief-gating-clean"
+                >
+                  {formatInteger(gating.gated_anomaly_count)}
+                </div>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="telemetry-num border-b border-[#222227] bg-[#0D0D10] text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+                    <th className="py-2.5 pr-2 pl-6 text-right">#</th>
+                    <th className="px-3 py-2.5">Driver</th>
+                    <th className="px-3 py-2.5 text-right">Lap</th>
+                    <th className="px-3 py-2.5">Stint / Tyre</th>
+                    <th className="px-3 py-2.5">Dir</th>
+                    <th className="px-3 py-2.5 text-right">Fuel-Corr</th>
+                    <th className="px-3 py-2.5 text-right">Residual</th>
+                    <th className="px-3 py-2.5 text-right">Z-Score</th>
+                    <th className="px-3 py-2.5 text-right">Track</th>
+                    <th className="py-2.5 pr-6 pl-3 text-right">Telemetry</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#222227]">
+                  {debrief.top_anomalies.length === 0 ? (
+                    <tr>
+                      <td colSpan={10} className="px-6 py-6 text-center text-xs text-[#71717A]">
+                        No clean-lap anomalies exceeded the rolling Z-score threshold in this
+                        session.
+                      </td>
+                    </tr>
+                  ) : (
+                    debrief.top_anomalies.map((record, idx) => {
+                      const style = getTyreCompoundStyle(record.compound);
+                      const isFast = record.direction === "FAST";
+                      const matchedDriver = debrief.drivers.find(
+                        (d) => d.driver.driver_number === record.driver_number,
+                      );
+                      const teamColor = normalizeTeamColor(matchedDriver?.driver.team_colour);
+                      return (
+                        <tr
+                          key={`${record.driver_number}-${record.lap_number}`}
+                          className="transition-colors hover:bg-[#18181C]/70"
+                        >
+                          <td className="telemetry-num py-2.5 pr-2 pl-6 text-right text-[#71717A]">
+                            {idx + 1}
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className="h-3.5 w-[3px] shrink-0"
+                                style={{ backgroundColor: teamColor }}
+                                aria-hidden="true"
+                              />
+                              <span className="font-display text-sm font-bold tracking-wide text-[#F4F4F5]">
+                                {record.name_acronym}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="telemetry-num px-3 py-2.5 text-right text-[#F4F4F5]">
+                            L{record.lap_number}
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <span
+                              className={`telemetry-num inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[10px] font-semibold ${style.badgeClass}`}
+                            >
+                              S{record.stint_number ?? "-"} {style.shortCode}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <span
+                              className={`telemetry-num inline-flex items-center rounded-sm border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                                isFast
+                                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                                  : "border-[#E10600]/40 bg-[#E10600]/10 text-red-300"
+                              }`}
+                            >
+                              {record.direction}
+                            </span>
+                          </td>
+                          <td className="telemetry-num px-3 py-2.5 text-right text-[#D4D4D8]">
                             {formatLapTime(record.fuel_corrected_s)}
                           </td>
                           <td
-                            className={`telemetry-num px-3 py-2 text-right font-medium ${
-                              isFast ? "text-sky-300" : "text-red-300"
+                            className={`telemetry-num px-3 py-2.5 text-right font-medium ${
+                              isFast ? "text-emerald-300" : "text-red-300"
                             }`}
                           >
                             {formatSignedDelta(record.ewma_residual_s)}
                           </td>
                           <td
-                            className={`telemetry-num px-3 py-2 text-right font-semibold ${
-                              isFast ? "text-sky-300" : "text-red-300"
+                            className={`telemetry-num px-3 py-2.5 text-right font-semibold ${
+                              isFast ? "text-emerald-300" : "text-red-300"
                             }`}
                           >
                             {formatZScore(record.z_score)}
                           </td>
-                          <td className="telemetry-num px-3 py-2 text-right text-amber-200">
+                          <td className="telemetry-num px-3 py-2.5 text-right text-[#A1A1AA]">
                             {formatTempC(record.nearest_weather?.track_temperature_c)}
                           </td>
-                          <td className="px-4 py-2 text-right">
+                          <td className="py-2.5 pr-6 pl-3 text-right">
                             <Button
                               variant="outline"
                               size="sm"
@@ -691,93 +1083,91 @@ export function DebriefViewerPage() {
                                   `/telemetry?session=${session.session_key}&driverA=${record.driver_number}&lapA=${record.lap_number}`,
                                 )
                               }
+                              className="h-7 border-[#2E2E35] bg-[#09090B] px-2.5 text-[11px] text-[#F4F4F5] hover:border-[#52525B] hover:bg-[#18181C]"
                             >
-                              <span>Inspect Lap</span>
-                              <ArrowUpRight className="h-3.5 w-3.5" />
+                              <span>Inspect Telemetry</span>
+                              <ArrowUpRight className="h-3 w-3 text-[#A1A1AA]" />
                             </Button>
                           </td>
                         </tr>
                       );
-                    })}
-                  </tbody>
-                </table>
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* 04. Telemetry Highlight & Key Race Control Incidents */}
+          <div className="grid gap-6 lg:grid-cols-12">
+            {/* Key Race Control Timeline */}
+            <section
+              aria-label="Key Race Control Incidents"
+              className="flex flex-col rounded-sm border border-[#222227] bg-[#111114] lg:col-span-6"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-[#222227] px-5 py-3">
+                <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+                  <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
+                    /
+                  </span>
+                  Key Race Control Incidents
+                </h2>
+                <span className="telemetry-num text-[11px] text-[#71717A]">
+                  {debrief.key_incidents.length} events
+                </span>
               </div>
-            </CardContent>
-          </Card>
 
-          {/* 4. Weather & Key Incidents + 5. Telemetry Highlight */}
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0">
-                <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <Thermometer className="h-4 w-4 text-amber-400" />
-                    <span>4. Weather & Key Race Control Incidents</span>
-                  </CardTitle>
-                  <CardDescription>
-                    {formatInteger(weather.sample_count)} weather samples |{" "}
-                    {debrief.key_incidents.length} key incidents
-                  </CardDescription>
-                </div>
-                <Badge variant={weather.rainfall_detected ? "default" : "secondary"}>
-                  <CloudRain className="h-3 w-3" />
-                  {weather.rainfall_detected ? "Rain Detected" : "Dry"}
-                </Badge>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="telemetry-num grid grid-cols-2 gap-2.5 text-xs">
-                  <div className="rounded border border-[#243042] bg-[#0D1118] p-2.5">
-                    <div className="text-[10px] text-slate-400">Track Temp (min / mean / max)</div>
-                    <div className="mt-1 font-semibold text-amber-300">
-                      {formatTempC(weather.track_temp_min_c)} /{" "}
-                      {formatTempC(weather.track_temp_mean_c)} /{" "}
-                      {formatTempC(weather.track_temp_max_c)}
-                    </div>
-                  </div>
-                  <div className="rounded border border-[#243042] bg-[#0D1118] p-2.5">
-                    <div className="text-[10px] text-slate-400">Air Temp / Humidity / Wind</div>
-                    <div className="mt-1 font-semibold text-sky-300">
-                      {formatTempC(weather.air_temp_mean_c)} |{" "}
-                      {formatNumber(weather.humidity_mean_pct, 1)}% |{" "}
-                      {formatNumber(weather.wind_speed_mean_ms, 2)} m/s
-                    </div>
-                  </div>
-                </div>
-
-                <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-md border border-[#243042] bg-[#0D1118] p-3">
-                  {debrief.key_incidents.length === 0 ? (
-                    <p className="text-xs text-slate-400">No key incidents recorded.</p>
-                  ) : (
-                    debrief.key_incidents.map((inc, idx) => (
+              <div className="max-h-72 flex-1 divide-y divide-[#222227] overflow-y-auto">
+                {debrief.key_incidents.length === 0 ? (
+                  <p className="px-5 py-6 text-xs text-[#71717A]">
+                    No race-control incidents recorded for this session.
+                  </p>
+                ) : (
+                  debrief.key_incidents.map((inc, idx) => {
+                    const accent = getIncidentAccentColor(inc.category, inc.flag, inc.message);
+                    return (
                       <div
                         key={`${inc.recorded_at}-${idx}`}
-                        className="flex items-start gap-2 border-b border-[#1D2738] pb-1.5 text-[11px] last:border-b-0 last:pb-0"
+                        className="flex items-start gap-3 px-5 py-2.5 text-xs transition-colors hover:bg-[#18181C]/60"
                       >
-                        <Flag className="mt-0.5 h-3 w-3 shrink-0 text-amber-400" />
-                        <span className="telemetry-num shrink-0 text-slate-400">
-                          {formatUtcTimeOnly(inc.recorded_at)} L{inc.lap_number ?? "-"}
-                        </span>
-                        <span className="text-slate-200">{inc.message}</span>
+                        <span
+                          className="mt-1 h-3 w-[3px] shrink-0"
+                          style={{ backgroundColor: accent }}
+                          aria-hidden="true"
+                        />
+                        <div className="telemetry-num w-24 shrink-0 text-[11px] text-[#71717A]">
+                          <span>{formatUtcTimeOnly(inc.recorded_at)}</span>
+                          <span className="ml-1.5 text-[#A1A1AA]">L{inc.lap_number ?? "-"}</span>
+                        </div>
+                        <p className="leading-snug text-[#D4D4D8]">{inc.message}</p>
                       </div>
-                    ))
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+                    );
+                  })
+                )}
+              </div>
+            </section>
 
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            {/* Distance-Aligned Telemetry Highlight */}
+            <section
+              aria-label="Sample Telemetry Highlight"
+              className="flex flex-col rounded-sm border border-[#222227] bg-[#111114] lg:col-span-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] px-5 py-3">
                 <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <Gauge className="h-4 w-4 text-sky-400" />
-                    <span>5. Sample Distance-Aligned Telemetry Highlight</span>
-                  </CardTitle>
-                  <CardDescription>
-                    {highlight
-                      ? `${highlight.driver_a.name_acronym} Lap ${highlight.lap_a} vs ${highlight.driver_b.name_acronym} Lap ${highlight.lap_b}`
-                      : "No sample telemetry highlight available"}
-                  </CardDescription>
+                  <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+                    <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
+                      /
+                    </span>
+                    Distance-Aligned Telemetry Highlight
+                  </h2>
+                  {highlight ? (
+                    <p className="telemetry-num mt-0.5 text-xs font-semibold text-[#F4F4F5]">
+                      {highlight.driver_a.name_acronym} Lap {highlight.lap_a} vs{" "}
+                      {highlight.driver_b.name_acronym} Lap {highlight.lap_b}
+                    </p>
+                  ) : null}
                 </div>
+
                 {highlight ? (
                   <Button
                     variant="outline"
@@ -787,61 +1177,83 @@ export function DebriefViewerPage() {
                         `/telemetry?session=${session.session_key}&driverA=${highlight.driver_a.driver_number}&lapA=${highlight.lap_a}&driverB=${highlight.driver_b.driver_number}&lapB=${highlight.lap_b}`,
                       )
                     }
+                    className="h-7 border-[#2E2E35] bg-[#09090B] px-2.5 text-[11px] text-[#F4F4F5] hover:border-[#52525B] hover:bg-[#18181C]"
                   >
-                    <span>Open in Workbench</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
+                    <span>Open Workbench</span>
+                    <ArrowUpRight className="h-3 w-3 text-[#A1A1AA]" />
                   </Button>
                 ) : null}
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {highlight ? (
-                  <div className="telemetry-num grid grid-cols-2 gap-2.5 text-xs">
-                    <div className="rounded border border-[#243042] bg-[#0D1118] p-2.5">
-                      <div className="text-[10px] text-slate-400">Normalization / Reference</div>
-                      <div className="mt-1 font-semibold text-emerald-300">
-                        {highlight.normalization_mode} (
-                        {formatDistanceM(highlight.reference_distance_m, 1)})
-                      </div>
-                    </div>
-                    <div className="rounded border border-[#243042] bg-[#0D1118] p-2.5">
-                      <div className="text-[10px] text-slate-400">Delta (Start / Mid / End)</div>
-                      <div className="mt-1 font-semibold text-slate-100">
-                        {formatSignedDelta(highlight.delta_start_s, 3)} /{" "}
-                        {formatSignedDelta(highlight.delta_mid_s, 3)} /{" "}
-                        {formatSignedDelta(highlight.delta_end_s, 3)}
-                      </div>
-                    </div>
-                    <div className="rounded border border-[#243042] bg-[#0D1118] p-2.5">
-                      <div className="text-[10px] text-slate-400">Peak Speed (A / B)</div>
-                      <div className="mt-1 font-semibold text-sky-300">
-                        {formatSpeedKph(highlight.max_speed_a_kmh)} /{" "}
-                        {formatSpeedKph(highlight.max_speed_b_kmh)}
-                      </div>
-                    </div>
-                    <div className="rounded border border-[#243042] bg-[#0D1118] p-2.5">
-                      <div className="text-[10px] text-slate-400">Samples / Grid Points</div>
-                      <div className="mt-1 font-semibold text-slate-200">
-                        {formatInteger(highlight.sample_count_a)} /{" "}
-                        {formatInteger(highlight.sample_count_b)} (
-                        {formatInteger(highlight.point_count)} pts)
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="rounded-md border border-[#243042] bg-[#0D1118] p-4 text-xs text-slate-400">
-                    Telemetry comparison highlight was skipped (session may not include car_data).
-                  </div>
-                )}
+              </div>
 
-                <div className="rounded-md border border-[#1E293B] bg-[#0B0F16] p-3 text-[11px] text-slate-400">
-                  <span className="font-semibold text-slate-200">Personal Analytical Notes:</span>{" "}
-                  {debrief.manual_notes_workflow}
+              {highlight ? (
+                <div className="-mr-px -mb-px grid flex-1 grid-cols-2">
+                  <div className="border-r border-b border-[#222227] px-5 py-3.5">
+                    <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                      Normalization / Ref
+                    </div>
+                    <div className="telemetry-num mt-1 text-xs font-semibold text-emerald-300">
+                      {highlight.normalization_mode}
+                    </div>
+                    <div className="telemetry-num mt-0.5 text-[11px] text-[#A1A1AA]">
+                      {formatDistanceM(highlight.reference_distance_m, 1)}
+                    </div>
+                  </div>
+
+                  <div className="border-r border-b border-[#222227] px-5 py-3.5">
+                    <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                      Delta (Start / Mid / End)
+                    </div>
+                    <div className="telemetry-num mt-1 text-xs font-semibold text-[#F4F4F5]">
+                      {formatSignedDelta(highlight.delta_start_s, 3)} /{" "}
+                      {formatSignedDelta(highlight.delta_mid_s, 3)} /{" "}
+                      {formatSignedDelta(highlight.delta_end_s, 3)}
+                    </div>
+                    <div className="telemetry-num mt-0.5 text-[11px] text-[#71717A]">
+                      Range {formatSignedDelta(highlight.delta_min_s, 3)} to{" "}
+                      {formatSignedDelta(highlight.delta_max_s, 3)}
+                    </div>
+                  </div>
+
+                  <div className="border-r border-b border-[#222227] px-5 py-3.5">
+                    <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                      Peak Speed (A / B)
+                    </div>
+                    <div className="telemetry-num mt-1 text-xs font-semibold">
+                      <span style={{ color: normalizeTeamColor(highlight.driver_a.team_colour) }}>
+                        {formatSpeedKph(highlight.max_speed_a_kmh)}
+                      </span>
+                      <span className="mx-1.5 text-[#52525B]">/</span>
+                      <span style={{ color: normalizeTeamColor(highlight.driver_b.team_colour) }}>
+                        {formatSpeedKph(highlight.max_speed_b_kmh)}
+                      </span>
+                    </div>
+                    <div className="telemetry-num mt-0.5 text-[11px] text-[#71717A]">
+                      {highlight.driver_a.name_acronym} vs {highlight.driver_b.name_acronym}
+                    </div>
+                  </div>
+
+                  <div className="border-r border-b border-[#222227] px-5 py-3.5">
+                    <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                      Samples / Grid
+                    </div>
+                    <div className="telemetry-num mt-1 text-xs font-semibold text-[#F4F4F5]">
+                      {formatInteger(highlight.sample_count_a)} /{" "}
+                      {formatInteger(highlight.sample_count_b)}
+                    </div>
+                    <div className="telemetry-num mt-0.5 text-[11px] text-[#71717A]">
+                      {formatInteger(highlight.point_count)} aligned points
+                    </div>
+                  </div>
                 </div>
-              </CardContent>
-            </Card>
+              ) : (
+                <div className="px-5 py-6 text-xs text-[#71717A]">
+                  No distance-aligned telemetry highlight is available for this session.
+                </div>
+              )}
+            </section>
           </div>
         </div>
       )}
-    </div>
+    </article>
   );
 }
