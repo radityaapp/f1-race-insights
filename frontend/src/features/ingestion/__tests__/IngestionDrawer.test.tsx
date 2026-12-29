@@ -168,4 +168,43 @@ describe("IngestionDrawer", () => {
       );
     });
   });
+
+  it("supports Event Lookup mode submission and Escape key close", async () => {
+    const submittedPayloads: Array<Record<string, unknown>> = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/api/v1/ingest/sessions") && init?.method === "POST") {
+        submittedPayloads.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+        return mockJsonResponse(ingestionFixture.accepted202, 202);
+      }
+      if (url.includes("/api/v1/ingest/runs/")) {
+        return mockJsonResponse(ingestionFixture.runSucceeded, 200);
+      }
+      if (url.includes("/api/v1/sessions")) {
+        return mockJsonResponse(sessionFixture.sessionsList, 200);
+      }
+      return mockJsonResponse({}, 404);
+    });
+
+    const user = userEvent.setup();
+    const { onClose } = renderDrawer();
+
+    await user.click(screen.getByRole("tab", { name: "By Event Lookup" }));
+    await user.click(screen.getByRole("button", { name: /Start Async Ingestion/i }));
+
+    await waitFor(() => {
+      expect(submittedPayloads).toHaveLength(1);
+    });
+    expect(submittedPayloads[0]).toEqual({
+      session_key: null,
+      year: 2026,
+      country_name: "United Arab Emirates",
+      session_name: "Race",
+      drivers: null,
+      include_car_data: true,
+    });
+
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

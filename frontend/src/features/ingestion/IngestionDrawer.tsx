@@ -1,19 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  CloudDownload,
-  ExternalLink,
-  Loader2,
-  ShieldAlert,
-  X,
-} from "lucide-react";
+import { AlertTriangle, CloudDownload, ExternalLink, Loader2, ShieldAlert, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { ApiError, type IngestSessionRequest, type IngestionStatus } from "@/api/client";
 import { isTerminalIngestionStatus, useIngestionRun, useTriggerIngestion } from "@/api/queries";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -29,6 +20,9 @@ interface ValidationResult {
   readonly error: string | null;
   readonly payload: IngestSessionRequest | null;
 }
+
+const INPUT_CLASS =
+  "h-9 w-full rounded-sm border border-[#2E2E35] bg-[#111114] px-3 text-xs text-[#F4F4F5] placeholder:text-[#71717A] transition-colors hover:border-[#3F3F46] focus:outline-none focus-visible:border-[#71717A]";
 
 function validateIngestionForm(params: {
   lookupMode: LookupMode;
@@ -107,29 +101,51 @@ function validateIngestionForm(params: {
   };
 }
 
-function getStatusBadge(status: IngestionStatus) {
+function renderStatusIndicator(status: IngestionStatus) {
   if (status === "succeeded") {
     return (
-      <Badge variant="success" className="gap-1 uppercase" data-testid="ingestion-status-badge">
-        <CheckCircle2 className="h-3 w-3" />
+      <span
+        data-testid="ingestion-status-badge"
+        className="telemetry-num inline-flex items-center gap-1.5 rounded-sm border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-emerald-300 uppercase"
+      >
+        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
         <span>succeeded</span>
-      </Badge>
+      </span>
     );
   }
   if (status === "failed") {
     return (
-      <Badge variant="destructive" className="gap-1 uppercase" data-testid="ingestion-status-badge">
-        <AlertTriangle className="h-3 w-3" />
+      <span
+        data-testid="ingestion-status-badge"
+        className="telemetry-num inline-flex items-center gap-1.5 rounded-sm border border-[#E10600]/45 bg-[#E10600]/10 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-red-300 uppercase"
+      >
+        <span className="h-1.5 w-1.5 rounded-full bg-[#E10600]" aria-hidden="true" />
         <span>failed</span>
-      </Badge>
+      </span>
     );
   }
   return (
-    <Badge variant="default" className="gap-1 uppercase" data-testid="ingestion-status-badge">
-      <Loader2 className="h-3 w-3 animate-spin" />
+    <span
+      data-testid="ingestion-status-badge"
+      className="telemetry-num inline-flex items-center gap-1.5 rounded-sm border border-[#2E2E35] bg-[#18181C] px-2 py-0.5 text-[10px] font-semibold tracking-wider text-[#F4F4F5] uppercase"
+    >
+      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#E10600]" aria-hidden="true" />
       <span>{status}</span>
-    </Badge>
+    </span>
   );
+}
+
+function getProgressBarClass(status: IngestionStatus | null): string {
+  if (status === "succeeded") {
+    return "w-full bg-emerald-400";
+  }
+  if (status === "failed") {
+    return "w-full bg-[#E10600]";
+  }
+  if (status === "running") {
+    return "w-2/3 animate-pulse bg-[#E10600]";
+  }
+  return "w-1/4 animate-pulse bg-[#E10600]";
 }
 
 export interface IngestionDrawerProps {
@@ -215,33 +231,44 @@ export function IngestionDrawer({ isOpen, onClose, pollIntervalMs = 2_000 }: Ing
         : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-[2px]">
       <div className="flex-1" onClick={onClose} aria-hidden="true" />
       <aside
         role="dialog"
         aria-modal="true"
         aria-label="Ingest OpenF1 Session"
-        className="flex h-full w-full max-w-md flex-col border-l border-[#243042] bg-[#0D1118] text-slate-100 shadow-2xl"
+        className="flex h-full w-full max-w-md flex-col border-t-2 border-l border-[#222227] border-t-[#E10600] bg-[#09090B] text-[#F4F4F5] shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-[#243042] px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <CloudDownload className="h-4 w-4 text-sky-400" />
-            <div>
-              <h2 className="text-sm font-semibold text-white">Async OpenF1 Ingestion</h2>
-              <p className="text-[11px] text-slate-400">
-                Idempotent UPSERT run via POST /api/v1/ingest/sessions (202 Accepted)
-              </p>
+        <div className="flex items-start justify-between gap-3 border-b border-[#222227] bg-[#111114] px-5 py-4">
+          <div className="min-w-0">
+            <div className="telemetry-num text-[10px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+              <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
+                /
+              </span>
+              Async Session Loader
             </div>
+            <h2 className="font-display mt-0.5 text-lg font-bold tracking-tight text-[#F4F4F5] uppercase">
+              OpenF1 Ingestion
+            </h2>
+            <p className="mt-0.5 text-[11px] text-[#71717A]">
+              Idempotent UPSERT pipeline with rate-limited chunked car_data sync.
+            </p>
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close ingestion drawer">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onClose}
+            aria-label="Close ingestion drawer"
+            className="h-8 w-8 shrink-0 text-[#A1A1AA] hover:bg-[#18181C] hover:text-[#F4F4F5]"
+          >
             <X className="h-4 w-4" />
           </Button>
         </div>
 
-        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div className="space-y-2">
-              <span className="text-[11px] font-medium tracking-wider text-slate-400 uppercase">
+              <span className="telemetry-num block text-[10px] font-semibold tracking-[0.12em] text-[#71717A] uppercase">
                 Session Lookup Mode
               </span>
               <Tabs
@@ -268,7 +295,7 @@ export function IngestionDrawer({ isOpen, onClose, pollIntervalMs = 2_000 }: Ing
               <div className="space-y-1.5">
                 <label
                   htmlFor="ingest-session-key"
-                  className="block text-xs font-medium text-slate-200"
+                  className="block text-xs font-medium text-[#D4D4D8]"
                 >
                   OpenF1 Session Key
                 </label>
@@ -279,10 +306,10 @@ export function IngestionDrawer({ isOpen, onClose, pollIntervalMs = 2_000 }: Ing
                   placeholder="e.g. 11436"
                   value={sessionKeyInput}
                   onChange={(e) => setSessionKeyInput(e.target.value)}
-                  className="telemetry-num h-9 w-full rounded-md border border-[#334155] bg-[#161D29] px-3 text-xs text-white placeholder:text-slate-500 focus:ring-2 focus:ring-sky-500/60 focus:outline-none"
+                  className={`telemetry-num ${INPUT_CLASS}`}
                 />
-                <p className="text-[11px] text-slate-400">
-                  Re-ingesting an existing session is 100% idempotent (zero duplicate rows).
+                <p className="text-[11px] text-[#71717A]">
+                  Re-ingesting an existing session is 100% idempotent with zero duplicate rows.
                 </p>
               </div>
             ) : (
@@ -291,7 +318,7 @@ export function IngestionDrawer({ isOpen, onClose, pollIntervalMs = 2_000 }: Ing
                   <div className="space-y-1">
                     <label
                       htmlFor="ingest-year"
-                      className="block text-xs font-medium text-slate-200"
+                      className="block text-xs font-medium text-[#D4D4D8]"
                     >
                       Year
                     </label>
@@ -301,13 +328,13 @@ export function IngestionDrawer({ isOpen, onClose, pollIntervalMs = 2_000 }: Ing
                       inputMode="numeric"
                       value={yearInput}
                       onChange={(e) => setYearInput(e.target.value)}
-                      className="telemetry-num h-9 w-full rounded-md border border-[#334155] bg-[#161D29] px-2.5 text-xs text-white focus:ring-2 focus:ring-sky-500/60 focus:outline-none"
+                      className={`telemetry-num ${INPUT_CLASS}`}
                     />
                   </div>
                   <div className="col-span-2 space-y-1">
                     <label
                       htmlFor="ingest-session-name"
-                      className="block text-xs font-medium text-slate-200"
+                      className="block text-xs font-medium text-[#D4D4D8]"
                     >
                       Session Name
                     </label>
@@ -317,7 +344,7 @@ export function IngestionDrawer({ isOpen, onClose, pollIntervalMs = 2_000 }: Ing
                       value={sessionNameInput}
                       onChange={(e) => setSessionNameInput(e.target.value)}
                       placeholder="Race"
-                      className="h-9 w-full rounded-md border border-[#334155] bg-[#161D29] px-2.5 text-xs text-white focus:ring-2 focus:ring-sky-500/60 focus:outline-none"
+                      className={INPUT_CLASS}
                     />
                   </div>
                 </div>
@@ -325,7 +352,7 @@ export function IngestionDrawer({ isOpen, onClose, pollIntervalMs = 2_000 }: Ing
                 <div className="space-y-1">
                   <label
                     htmlFor="ingest-country"
-                    className="block text-xs font-medium text-slate-200"
+                    className="block text-xs font-medium text-[#D4D4D8]"
                   >
                     Country Name
                   </label>
@@ -335,14 +362,14 @@ export function IngestionDrawer({ isOpen, onClose, pollIntervalMs = 2_000 }: Ing
                     value={countryInput}
                     onChange={(e) => setCountryInput(e.target.value)}
                     placeholder="United Arab Emirates"
-                    className="h-9 w-full rounded-md border border-[#334155] bg-[#161D29] px-3 text-xs text-white focus:ring-2 focus:ring-sky-500/60 focus:outline-none"
+                    className={INPUT_CLASS}
                   />
                 </div>
               </div>
             )}
 
             <div className="space-y-1.5">
-              <label htmlFor="ingest-drivers" className="block text-xs font-medium text-slate-200">
+              <label htmlFor="ingest-drivers" className="block text-xs font-medium text-[#D4D4D8]">
                 Target Driver Acronyms (optional)
               </label>
               <input
@@ -351,26 +378,26 @@ export function IngestionDrawer({ isOpen, onClose, pollIntervalMs = 2_000 }: Ing
                 value={driversInput}
                 onChange={(e) => setDriversInput(e.target.value)}
                 placeholder="Default: VER, HAD, PIA, NOR, ANT, RUS, HAM, LEC"
-                className="telemetry-num h-9 w-full rounded-md border border-[#334155] bg-[#161D29] px-3 text-xs text-white placeholder:text-slate-500 focus:ring-2 focus:ring-sky-500/60 focus:outline-none"
+                className={`telemetry-num ${INPUT_CLASS}`}
               />
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-[#71717A]">
                 Leave blank for top 4 teams. Race control and weather are always ingested full
                 session.
               </p>
             </div>
 
-            <label className="flex cursor-pointer items-start gap-2.5 rounded-md border border-[#243042] bg-[#11161F] p-3 text-xs">
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-sm border border-[#222227] bg-[#111114] p-3 text-xs transition-colors hover:border-[#2E2E35]">
               <input
                 type="checkbox"
                 checked={includeCarData}
                 onChange={(e) => setIncludeCarData(e.target.checked)}
-                className="mt-0.5 h-3.5 w-3.5 rounded border-[#334155] bg-[#161D29] accent-sky-500"
+                className="mt-0.5 h-3.5 w-3.5 rounded-sm border-[#2E2E35] bg-[#09090B] accent-[#E10600]"
               />
               <span>
-                <span className="font-medium text-slate-200">
+                <span className="font-medium text-[#F4F4F5]">
                   Include car_data (~3.7 Hz telemetry)
                 </span>
-                <span className="mt-0.5 block text-[11px] text-slate-400">
+                <span className="mt-0.5 block text-[11px] text-[#71717A]">
                   Chunked in 15-minute windows respecting OpenF1 free-tier limits (3 req/s, 30
                   req/min; ~3.5-4 min for 8 drivers).
                 </span>
@@ -426,101 +453,118 @@ export function IngestionDrawer({ isOpen, onClose, pollIntervalMs = 2_000 }: Ing
 
           {/* Live Run Polling Status */}
           {activeRunId ? (
-            <div
-              className="space-y-3 rounded-lg border border-[#243042] bg-[#11161F] p-4"
+            <section
+              aria-label="Ingestion Job Status"
+              className="overflow-hidden rounded-sm border border-[#222227] bg-[#111114]"
               data-testid="ingestion-run-card"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-white">Ingestion Run Status</span>
-                {effectiveStatus ? getStatusBadge(effectiveStatus) : null}
-              </div>
-
-              <div className="telemetry-num space-y-1 text-[11px] text-slate-300">
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-400">Run ID</span>
-                  <span className="truncate font-medium text-slate-200">{activeRunId}</span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-400">Session Key</span>
-                  <span>
-                    {resolvedSessionKey !== null ? `#${resolvedSessionKey}` : "Resolving..."}
+              <div className="flex items-center justify-between gap-2 border-b border-[#222227] bg-[#0D0D10] px-4 py-2.5">
+                <span className="telemetry-num text-[10px] font-semibold tracking-[0.12em] text-[#A1A1AA] uppercase">
+                  <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
+                    /
                   </span>
-                </div>
-                {activeRun ? (
-                  <>
-                    <div className="flex justify-between gap-2">
-                      <span className="text-slate-400">Duration</span>
-                      <span>
-                        {activeRun.duration_ms !== null
-                          ? `${(activeRun.duration_ms / 1000).toFixed(1)}s`
-                          : "In progress"}
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <span className="text-slate-400">Retries / Rate-Limit Wait</span>
-                      <span>
-                        {activeRun.retry_count} / {formatInteger(activeRun.rate_limit_wait_ms)} ms
-                      </span>
-                    </div>
-                  </>
-                ) : null}
+                  Ingestion Job Status
+                </span>
+                {effectiveStatus ? renderStatusIndicator(effectiveStatus) : null}
               </div>
 
-              {rowCountEntries.length > 0 ? (
-                <div className="space-y-1.5 border-t border-[#243042] pt-2.5">
-                  <div className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                    Upserted Row Counts
+              {/* Precision Progress Bar */}
+              <div className="h-[2px] w-full bg-[#18181C]" aria-hidden="true">
+                <div
+                  className={`h-full transition-all duration-300 ${getProgressBarClass(effectiveStatus)}`}
+                />
+              </div>
+
+              <div className="space-y-3 p-4">
+                <div className="telemetry-num divide-y divide-[#222227] rounded-sm border border-[#222227] bg-[#09090B] text-[11px]">
+                  <div className="flex justify-between gap-3 px-3 py-1.5">
+                    <span className="text-[#71717A]">Run ID</span>
+                    <span className="truncate font-medium text-[#F4F4F5]">{activeRunId}</span>
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {rowCountEntries.map(([table, count]) => (
-                      <div
-                        key={table}
-                        className="flex items-center justify-between rounded border border-[#1E293B] bg-[#0D1118] px-2.5 py-1 text-[11px]"
-                      >
-                        <span className="text-slate-400">{table}</span>
-                        <span className="telemetry-num font-semibold text-slate-100">
-                          {formatInteger(count)}
+                  <div className="flex justify-between gap-3 px-3 py-1.5">
+                    <span className="text-[#71717A]">Session Key</span>
+                    <span className="text-[#D4D4D8]">
+                      {resolvedSessionKey !== null ? `#${resolvedSessionKey}` : "Resolving..."}
+                    </span>
+                  </div>
+                  {activeRun ? (
+                    <>
+                      <div className="flex justify-between gap-3 px-3 py-1.5">
+                        <span className="text-[#71717A]">Duration</span>
+                        <span className="text-[#D4D4D8]">
+                          {activeRun.duration_ms !== null
+                            ? `${(activeRun.duration_ms / 1000).toFixed(1)}s`
+                            : "In progress"}
                         </span>
                       </div>
-                    ))}
-                  </div>
+                      <div className="flex justify-between gap-3 px-3 py-1.5">
+                        <span className="text-[#71717A]">Retries / Rate-Limit Wait</span>
+                        <span className="text-[#D4D4D8]">
+                          {activeRun.retry_count} / {formatInteger(activeRun.rate_limit_wait_ms)} ms
+                        </span>
+                      </div>
+                    </>
+                  ) : null}
                 </div>
-              ) : null}
 
-              {activeRun?.status === "failed" ? (
-                <Alert variant="destructive" data-testid="ingestion-run-failed">
-                  <ShieldAlert className="h-4 w-4" />
-                  <AlertTitle>{activeRun.error_code ?? "INGESTION_FAILED"}</AlertTitle>
-                  <AlertDescription>
-                    {activeRun.error_message ?? "Ingestion run failed on the backend."}
-                  </AlertDescription>
-                </Alert>
-              ) : null}
+                {rowCountEntries.length > 0 ? (
+                  <div className="space-y-1.5">
+                    <div className="telemetry-num text-[10px] font-semibold tracking-[0.12em] text-[#71717A] uppercase">
+                      Upserted Row Counts
+                    </div>
+                    <div className="overflow-hidden rounded-sm border border-[#222227] bg-[#09090B]">
+                      <div className="-mr-px -mb-px grid grid-cols-2">
+                        {rowCountEntries.map(([table, count]) => (
+                          <div
+                            key={table}
+                            className="flex items-center justify-between border-r border-b border-[#222227] px-2.5 py-1.5 text-[11px]"
+                          >
+                            <span className="text-[#A1A1AA]">{table}</span>
+                            <span className="telemetry-num font-semibold text-[#F4F4F5]">
+                              {formatInteger(count)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
 
-              {runQuery.isError ? (
-                <Alert variant="warning">
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertTitle>Polling Interrupted</AlertTitle>
-                  <AlertDescription>
-                    Unable to refresh run status right now. The backend job may still be running.
-                  </AlertDescription>
-                </Alert>
-              ) : null}
+                {activeRun?.status === "failed" ? (
+                  <Alert variant="destructive" data-testid="ingestion-run-failed">
+                    <ShieldAlert className="h-4 w-4" />
+                    <AlertTitle>{activeRun.error_code ?? "INGESTION_FAILED"}</AlertTitle>
+                    <AlertDescription>
+                      {activeRun.error_message ?? "Ingestion run failed on the backend."}
+                    </AlertDescription>
+                  </Alert>
+                ) : null}
 
-              {activeRun?.status === "succeeded" && resolvedSessionKey !== null ? (
-                <Button
-                  className="w-full"
-                  onClick={() => {
-                    setSelectedSessionKey(resolvedSessionKey);
-                    onClose();
-                    navigate(`/?session=${resolvedSessionKey}`);
-                  }}
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  <span>Open Session #{resolvedSessionKey}</span>
-                </Button>
-              ) : null}
-            </div>
+                {runQuery.isError ? (
+                  <Alert variant="warning">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertTitle>Polling Interrupted</AlertTitle>
+                    <AlertDescription>
+                      Unable to refresh run status right now. The backend job may still be running.
+                    </AlertDescription>
+                  </Alert>
+                ) : null}
+
+                {activeRun?.status === "succeeded" && resolvedSessionKey !== null ? (
+                  <Button
+                    className="w-full"
+                    onClick={() => {
+                      setSelectedSessionKey(resolvedSessionKey);
+                      onClose();
+                      navigate(`/?session=${resolvedSessionKey}`);
+                    }}
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    <span>Open Session #{resolvedSessionKey}</span>
+                  </Button>
+                ) : null}
+              </div>
+            </section>
           ) : null}
         </div>
       </aside>
