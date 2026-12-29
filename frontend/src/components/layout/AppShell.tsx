@@ -1,8 +1,9 @@
 import { Activity, CloudDownload, FileText, Gauge, LayoutDashboard, LineChart } from "lucide-react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { getDisplayApiTarget } from "@/api/client";
 import { ApiStatusBadge } from "@/components/layout/ApiStatusBadge";
+import { RouteErrorBoundary } from "@/components/layout/RouteErrorBoundary";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -24,6 +25,7 @@ const NAV_ITEMS = [
 ] as const;
 
 export function AppShell() {
+  const location = useLocation();
   const { openDrawer } = useIngestionDrawer();
   const {
     sessions,
@@ -34,6 +36,10 @@ export function AppShell() {
   } = useSessionSelection();
 
   const searchSuffix = selectedSessionKey !== null ? `?session=${selectedSessionKey}` : "";
+  const activeNav = NAV_ITEMS.find((item) =>
+    item.end ? location.pathname === item.to : location.pathname.startsWith(item.to),
+  );
+  const routeLabel = activeNav ? `${activeNav.label} (${location.pathname})` : location.pathname;
 
   return (
     <div className="flex min-h-screen flex-col bg-[#090B0F] text-[#F1F5F9]">
@@ -143,7 +149,12 @@ export function AppShell() {
       </header>
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6">
-        <Outlet />
+        <RouteErrorBoundary
+          resetKey={`${location.pathname}${location.search}`}
+          routeLabel={routeLabel}
+        >
+          <Outlet />
+        </RouteErrorBoundary>
       </main>
 
       <footer className="border-t border-[#1D2738] bg-[#0B0F16] py-3">
