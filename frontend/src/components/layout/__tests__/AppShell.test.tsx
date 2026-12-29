@@ -117,7 +117,7 @@ describe("AppShell navigation and operational status", () => {
     // Navigate to live Telemetry Workbench
     await user.click(screen.getByRole("link", { name: "Telemetry" }));
     await waitFor(() => {
-      expect(screen.getByText("5-Panel Synchronized Telemetry Workbench")).toBeInTheDocument();
+      expect(screen.getByText("5-Panel Telemetry Workbench")).toBeInTheDocument();
     });
     expect(screen.getByRole("img", { name: "Telemetry speed trace chart" })).toBeInTheDocument();
 

@@ -103,14 +103,18 @@ describe("TelemetryWorkbenchPage", () => {
     expect(echarts.connect).toHaveBeenCalledWith(TELEMETRY_SYNC_GROUP);
     expect(vi.mocked(echarts.connect).mock.calls.length).toBeGreaterThanOrEqual(5);
 
-    // Alignment metadata, DRS note & KPI numbers
+    // Integrated alignment metadata, DRS note & 4-column KPI numbers
     expect(screen.getByTestId("drs-null-note")).toBeInTheDocument();
     expect(screen.getByTestId("kpi-net-delta")).toHaveTextContent("+0.2980s");
     expect(screen.getByTestId("kpi-peak-speed-a")).toHaveTextContent("315.8 km/h");
     expect(screen.getByTestId("kpi-peak-speed-b")).toHaveTextContent("327.0 km/h");
+    expect(screen.getByTestId("kpi-throttle-a")).toHaveTextContent("60.0%");
+    expect(screen.getByTestId("kpi-throttle-b")).toHaveTextContent("50.0%");
+    expect(screen.getByTestId("kpi-braking-a")).toHaveTextContent("15.0%");
+    expect(screen.getByTestId("kpi-braking-b")).toHaveTextContent("20.0%");
 
-    // Default initial request was VER (#3) L10 vs NOR (#1) L10
-    expect(compareUrls[0]).toContain("driver_a=3&lap_a=10&driver_b=1&lap_b=10");
+    // Default initial request was VER (#3) L10 vs NOR (#1) L10 on 500 pts grid
+    expect(compareUrls[0]).toContain("driver_a=3&lap_a=10&driver_b=1&lap_b=10&num_points=500");
 
     // Click Swap A/B -> triggers swapped request driver_a=1 vs driver_b=3
     await user.click(screen.getByRole("button", { name: /Swap A\/B/i }));
@@ -118,6 +122,51 @@ describe("TelemetryWorkbenchPage", () => {
       expect(compareUrls.some((u) => u.includes("driver_a=1&lap_a=10&driver_b=3&lap_b=10"))).toBe(
         true,
       );
+    });
+  });
+
+  it("supports grid resolution switching and Self Prev Clean Lap preset", async () => {
+    const compareUrls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/api/v1/sessions/11436/telemetry/compare")) {
+        compareUrls.push(url);
+        return mockJsonResponse(telemetryFixture);
+      }
+      if (url.includes("/api/v1/sessions/11436/pace")) {
+        return mockJsonResponse(sessionFixture.sessionPace);
+      }
+      if (url.includes("/api/v1/sessions")) {
+        return mockJsonResponse(sessionFixture.sessionsList);
+      }
+      return mockJsonResponse({}, 404);
+    });
+
+    const user = userEvent.setup();
+    renderWorkbench("/telemetry?session=11436");
+
+    await waitFor(() => {
+      expect(screen.getByTestId("normalization-mode-badge")).toBeInTheDocument();
+    });
+
+    // Switch grid resolution to 250 pts
+    await user.click(screen.getByRole("tab", { name: "250 pts" }));
+    await waitFor(() => {
+      expect(
+        compareUrls.some((u) =>
+          u.includes("driver_a=3&lap_a=10&driver_b=1&lap_b=10&num_points=250"),
+        ),
+      ).toBe(true);
+    });
+
+    // Click Self Prev Clean Lap -> compares VER (#3 L10) against VER (#3 L9)
+    await user.click(screen.getByRole("button", { name: /Self Prev Clean Lap/i }));
+    await waitFor(() => {
+      expect(
+        compareUrls.some((u) =>
+          u.includes("driver_a=3&lap_a=10&driver_b=3&lap_b=9&num_points=250"),
+        ),
+      ).toBe(true);
     });
   });
 
