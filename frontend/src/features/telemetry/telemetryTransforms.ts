@@ -72,17 +72,25 @@ export interface ResolvedTelemetrySelection {
 }
 
 const SHARED_GRID = {
-  left: 64,
-  right: 24,
+  left: 60,
+  right: 20,
   top: 30,
-  bottom: 24,
+  bottom: 18,
 } as const;
 
 const GEAR_GRID_WITH_SLIDER = {
-  left: 64,
-  right: 24,
+  left: 60,
+  right: 20,
   top: 30,
-  bottom: 62,
+  bottom: 56,
+} as const;
+
+const Y_AXIS_NAME_GAP = 10;
+
+const Y_AXIS_NAME_TEXT_STYLE = {
+  color: "#A1A1AA",
+  fontSize: 10,
+  fontFamily: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
 } as const;
 
 /**
@@ -333,10 +341,11 @@ function buildSectorMarkLine(
   const sectorLines: Record<string, unknown>[] = boundaries.map((b) => ({
     xAxis: b.distanceM,
     name: b.label,
-    lineStyle: { color: "#475569", type: "dashed", width: 1 },
+    lineStyle: { color: "#3F3F46", type: "dashed", width: 1 },
     label: {
       formatter: b.label,
-      color: "#94A3B8",
+      color: "#A1A1AA",
+      fontFamily: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
       fontSize: 10,
       position: "insideEndTop",
     },
@@ -398,8 +407,8 @@ function renderDualChannelTooltip(
   const lines = rows.map(
     (r) =>
       `<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:3px;">` +
-      `<span style="color:#CBD5E1;"><span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:${escapeHtml(r.color)};margin-right:6px;"></span>${escapeHtml(r.name)}</span>` +
-      `<b style="color:#F8FAFC;">${escapeHtml(config.formatValue(r.val))}</b>` +
+      `<span style="color:#D4D4D8;"><span style="display:inline-block;width:8px;height:8px;border-radius:1px;background:${escapeHtml(r.color)};margin-right:6px;"></span>${escapeHtml(r.name)}</span>` +
+      `<b style="color:#F4F4F5;">${escapeHtml(config.formatValue(r.val))}</b>` +
       `</div>`,
   );
 
@@ -415,15 +424,15 @@ function renderDualChannelTooltip(
   ) {
     const diff = rows[1].val - rows[0].val;
     diffHtml =
-      `<div style="margin-top:5px;padding-top:4px;border-top:1px solid #1E293B;display:flex;justify-content:space-between;gap:12px;color:#94A3B8;">` +
+      `<div style="margin-top:5px;padding-top:4px;border-top:1px solid #222227;display:flex;justify-content:space-between;gap:12px;color:#A1A1AA;">` +
       `<span>B - A</span>` +
-      `<b style="color:#38BDF8;">${escapeHtml(config.formatDiff(diff))}</b>` +
+      `<b style="color:#F4F4F5;">${escapeHtml(config.formatDiff(diff))}</b>` +
       `</div>`;
   }
 
   return (
     `<div style="min-width:185px;font-family:JetBrains Mono,ui-monospace,monospace;font-size:11px;font-variant-numeric:tabular-nums;">` +
-    `<div style="font-weight:700;color:#F8FAFC;">${escapeHtml(config.channelName)} @ ${escapeHtml(formatDistanceM(distanceM))}</div>` +
+    `<div style="font-weight:700;color:#F4F4F5;">${escapeHtml(config.channelName)} @ ${escapeHtml(formatDistanceM(distanceM))}</div>` +
     `${lines.join("")}` +
     `${diffHtml}` +
     `</div>`
@@ -524,9 +533,9 @@ function renderDeltaTooltip(params: unknown, labelA: string, labelB: string): st
 
   return (
     `<div style="min-width:210px;font-family:JetBrains Mono,ui-monospace,monospace;font-size:11px;font-variant-numeric:tabular-nums;">` +
-    `<div style="font-weight:700;color:#F8FAFC;">Delta (B - A) @ ${escapeHtml(formatDistanceM(dist))}</div>` +
+    `<div style="font-weight:700;color:#F4F4F5;">Delta (B - A) @ ${escapeHtml(formatDistanceM(dist))}</div>` +
     `<div style="margin-top:4px;font-size:13px;font-weight:700;color:${deltaColor};">${escapeHtml(formatSignedDelta(delta, 4))}</div>` +
-    `<div style="margin-top:2px;color:#CBD5E1;">${escapeHtml(aheadText)}</div>` +
+    `<div style="margin-top:2px;color:#D4D4D8;">${escapeHtml(aheadText)}</div>` +
     `</div>`
   );
 }
@@ -615,12 +624,12 @@ export function buildTelemetryPanelOptions(params: {
     trigger: "axis" as const,
     axisPointer: {
       type: "line" as const,
-      lineStyle: { color: "#64748B", type: "dashed" as const, width: 1 },
+      lineStyle: { color: "#52525B", type: "dashed" as const, width: 1 },
     },
     backgroundColor: PIT_WALL_CHART_DEFAULTS.tooltipBg,
     borderColor: PIT_WALL_CHART_DEFAULTS.tooltipBorder,
     borderWidth: 1,
-    textStyle: { color: "#F1F5F9" },
+    textStyle: { color: "#F4F4F5" },
   };
 
   const sharedInsideZoom = [
@@ -635,7 +644,7 @@ export function buildTelemetryPanelOptions(params: {
     {
       yAxis: 0,
       name: "Zero",
-      lineStyle: { color: "#64748B", type: "solid", width: 1.2 },
+      lineStyle: { color: "#52525B", type: "solid", width: 1.2 },
       label: { show: false },
     },
   ]);
@@ -656,7 +665,8 @@ export function buildTelemetryPanelOptions(params: {
     yAxis: {
       type: "value",
       name: "Delta (s)",
-      nameTextStyle: { color: "#94A3B8", fontSize: 11 },
+      nameGap: Y_AXIS_NAME_GAP,
+      nameTextStyle: Y_AXIS_NAME_TEXT_STYLE,
       axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
       axisLabel: {
         color: PIT_WALL_CHART_DEFAULTS.axisLabelColor,
@@ -717,9 +727,11 @@ export function buildTelemetryPanelOptions(params: {
         }),
     },
     legend: {
-      top: 2,
-      right: 24,
-      textStyle: { color: "#CBD5E1", fontSize: 11 },
+      top: 4,
+      right: 20,
+      itemHeight: 8,
+      itemWidth: 16,
+      textStyle: { color: "#D4D4D8", fontSize: 10 },
       data: [styles.labelA, styles.labelB],
     },
     grid: SHARED_GRID,
@@ -727,7 +739,8 @@ export function buildTelemetryPanelOptions(params: {
     yAxis: {
       type: "value",
       name: "Speed (km/h)",
-      nameTextStyle: { color: "#94A3B8", fontSize: 11 },
+      nameGap: Y_AXIS_NAME_GAP,
+      nameTextStyle: Y_AXIS_NAME_TEXT_STYLE,
       min: (val: { min: number }) =>
         Number.isFinite(val.min) ? Math.max(0, Math.floor((val.min - 15) / 10) * 10) : 0,
       max: (val: { max: number }) =>
@@ -776,7 +789,8 @@ export function buildTelemetryPanelOptions(params: {
     yAxis: {
       type: "value",
       name: "Throttle (%)",
-      nameTextStyle: { color: "#94A3B8", fontSize: 11 },
+      nameGap: Y_AXIS_NAME_GAP,
+      nameTextStyle: Y_AXIS_NAME_TEXT_STYLE,
       min: 0,
       max: 105,
       interval: 50,
@@ -828,7 +842,8 @@ export function buildTelemetryPanelOptions(params: {
     yAxis: {
       type: "value",
       name: "Brake",
-      nameTextStyle: { color: "#94A3B8", fontSize: 11 },
+      nameGap: Y_AXIS_NAME_GAP,
+      nameTextStyle: Y_AXIS_NAME_TEXT_STYLE,
       min: 0,
       max: brakeScaleMax,
       interval: brakeIsPercent ? 50 : 1,
@@ -887,7 +902,8 @@ export function buildTelemetryPanelOptions(params: {
     yAxis: {
       type: "value",
       name: "Gear",
-      nameTextStyle: { color: "#94A3B8", fontSize: 11 },
+      nameGap: Y_AXIS_NAME_GAP,
+      nameTextStyle: Y_AXIS_NAME_TEXT_STYLE,
       min: 1,
       max: 8,
       interval: 1,
@@ -904,13 +920,13 @@ export function buildTelemetryPanelOptions(params: {
       {
         type: "slider",
         xAxisIndex: 0,
-        height: 20,
+        height: 18,
         bottom: 6,
-        borderColor: "#243042",
-        backgroundColor: "#0D1118",
-        fillerColor: "rgba(56, 189, 248, 0.16)",
-        handleStyle: { color: "#38BDF8", borderColor: "#0EA5E9" },
-        textStyle: { color: "#94A3B8", fontSize: 10 },
+        borderColor: "#222227",
+        backgroundColor: "#09090B",
+        fillerColor: "rgba(225, 6, 0, 0.14)",
+        handleStyle: { color: "#E10600", borderColor: "#E10600" },
+        textStyle: { color: "#A1A1AA", fontSize: 10 },
       },
     ],
     series: [

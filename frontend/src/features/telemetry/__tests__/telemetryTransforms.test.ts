@@ -141,6 +141,26 @@ describe("telemetryTransforms pure helpers", () => {
     const gearZoom = panels.gearOption.dataZoom as Array<{ type?: string }>;
     expect(gearZoom.some((z) => z.type === "slider")).toBe(true);
 
+    // Every panel with a top yAxis.name leaves enough grid.top headroom to prevent canvas clipping
+    const allPanelOptions = [
+      panels.deltaOption,
+      panels.speedOption,
+      panels.throttleOption,
+      panels.brakeOption,
+      panels.gearOption,
+    ];
+    for (const opt of allPanelOptions) {
+      const grid = opt.grid as { top?: number } | undefined;
+      const yAxis = opt.yAxis as
+        { name?: string; nameGap?: number; nameTextStyle?: { fontSize?: number } } | undefined;
+      if (yAxis?.name) {
+        const top = grid?.top ?? 0;
+        const nameGap = yAxis.nameGap ?? 15;
+        const fontSize = yAxis.nameTextStyle?.fontSize ?? 12;
+        expect(top).toBeGreaterThanOrEqual(nameGap + fontSize + 8);
+      }
+    }
+
     // Delta & Speed HTML tooltips escape special HTML characters
     const deltaTooltip = panels.deltaOption.tooltip as { formatter?: (p: unknown) => string };
     const deltaHtml = deltaTooltip.formatter?.([{ value: [3545, 0.25] }]) ?? "";
