@@ -3,5 +3,10 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("animate-pulse rounded-sm bg-[#18181C]", className)} {...props} />;
+  return (
+    <div
+      className={cn("animate-pulse rounded-sm bg-[var(--bg-surface-elevated)]", className)}
+      {...props}
+    />
+  );
 }

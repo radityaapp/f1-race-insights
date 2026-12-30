@@ -4,17 +4,17 @@ import { cn } from "@/lib/utils";
 type OperationalTone = "checking" | "ready" | "degraded" | "offline";
 
 const TONE_DOT_CLASS: Record<OperationalTone, string> = {
-  checking: "bg-[#A1A1AA] animate-pulse",
-  ready: "bg-emerald-400",
-  degraded: "bg-amber-400",
-  offline: "bg-[#E10600]",
+  checking: "bg-[var(--text-muted)] animate-pulse",
+  ready: "bg-[var(--status-positive-dot)]",
+  degraded: "bg-[var(--status-warning-dot)]",
+  offline: "bg-[var(--status-danger-dot)]",
 };
 
 const TONE_TEXT_CLASS: Record<OperationalTone, string> = {
-  checking: "text-[#A1A1AA]",
-  ready: "text-[#A1A1AA]",
-  degraded: "text-amber-300",
-  offline: "text-red-300",
+  checking: "text-[var(--text-muted)]",
+  ready: "text-[var(--text-muted)]",
+  degraded: "text-[var(--status-warning)]",
+  offline: "text-[var(--status-danger)]",
 };
 
 export function ApiStatusBadge() {
@@ -63,7 +63,7 @@ export function ApiStatusBadge() {
       title={title}
       data-status={tone}
       className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-2 rounded-sm border border-[#222227] bg-[#111114] px-2.5 text-[10px] font-semibold tracking-[0.06em] uppercase select-none",
+        "inline-flex h-8 shrink-0 items-center gap-2 rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-[10px] font-semibold tracking-[0.06em] uppercase select-none",
         TONE_TEXT_CLASS[tone],
       )}
     >
