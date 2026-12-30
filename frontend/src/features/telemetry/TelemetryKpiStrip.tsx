@@ -80,11 +80,11 @@ export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProp
           {/* 1. Net Delta */}
           <div className="border-r border-b border-[#222227] border-t-2 border-t-[#E10600] px-4 py-3.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="telemetry-num text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+              <span className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                 Net Delta ({styles.labelB} - {styles.labelA})
               </span>
               <span
-                className={`telemetry-num text-[10px] font-medium ${
+                className={`text-[10px] font-semibold ${
                   isDriverAFaster ? "text-emerald-300" : "text-amber-300"
                 }`}
               >
@@ -99,42 +99,59 @@ export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProp
             >
               {formatSignedDelta(summary.deltaEndS, 4)}
             </div>
-            <div className="telemetry-num mt-1.5 space-y-0.5 text-[11px] text-[#71717A]">
+            <div className="mt-1.5 space-y-0.5 text-[11px] text-[#71717A]">
               <div>
-                Start {formatSignedDelta(summary.deltaStartS, 3)} | Mid{" "}
-                {formatSignedDelta(summary.deltaMidS, 3)}
+                Start{" "}
+                <span className="telemetry-num">{formatSignedDelta(summary.deltaStartS, 3)}</span> |
+                Mid <span className="telemetry-num">{formatSignedDelta(summary.deltaMidS, 3)}</span>
               </div>
               <div>
-                Range {formatSignedDelta(summary.minDeltaS, 3)} (
-                {formatDistanceM(summary.minDeltaDistanceM)}) to{" "}
-                {formatSignedDelta(summary.maxDeltaS, 3)} (
-                {formatDistanceM(summary.maxDeltaDistanceM)})
+                Range{" "}
+                <span className="telemetry-num">{formatSignedDelta(summary.minDeltaS, 3)}</span> (
+                <span className="telemetry-num">{formatDistanceM(summary.minDeltaDistanceM)}</span>)
+                to <span className="telemetry-num">{formatSignedDelta(summary.maxDeltaS, 3)}</span>{" "}
+                (<span className="telemetry-num">{formatDistanceM(summary.maxDeltaDistanceM)}</span>
+                )
               </div>
             </div>
           </div>
 
           {/* 2. Peak Speed */}
           <div className="border-r border-b border-[#222227] border-t-2 border-t-[#3F3F46] px-4 py-3.5">
-            <div className="telemetry-num text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+            <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
               Peak Speed (km/h)
             </div>
-            <div className="telemetry-num mt-1.5 flex items-baseline justify-between gap-2 text-lg font-semibold">
-              <span style={{ color: styles.colorA }} data-testid="kpi-peak-speed-a">
+            <div className="mt-1.5 flex items-baseline justify-between gap-2 text-lg font-semibold">
+              <span
+                className="telemetry-num"
+                style={{ color: styles.colorA }}
+                data-testid="kpi-peak-speed-a"
+              >
                 {formatSpeedKph(summary.peakSpeedAKph)}
               </span>
               <span className="text-[11px] font-normal text-[#52525B]">vs</span>
-              <span style={{ color: styles.colorB }} data-testid="kpi-peak-speed-b">
+              <span
+                className="telemetry-num"
+                style={{ color: styles.colorB }}
+                data-testid="kpi-peak-speed-b"
+              >
                 {formatSpeedKph(summary.peakSpeedBKph)}
               </span>
             </div>
-            <div className="telemetry-num mt-1.5 space-y-0.5 text-[11px] text-[#71717A]">
+            <div className="mt-1.5 space-y-0.5 text-[11px] text-[#71717A]">
               <div>
-                {styles.labelA} @ {formatDistanceM(summary.peakSpeedADistanceM)} | {styles.labelB} @{" "}
-                {formatDistanceM(summary.peakSpeedBDistanceM)}
+                {styles.labelA} @{" "}
+                <span className="telemetry-num">
+                  {formatDistanceM(summary.peakSpeedADistanceM)}
+                </span>{" "}
+                | {styles.labelB} @{" "}
+                <span className="telemetry-num">
+                  {formatDistanceM(summary.peakSpeedBDistanceM)}
+                </span>
               </div>
               <div>
                 Trap delta (B - A):{" "}
-                <span className="text-[#D4D4D8]">
+                <span className="telemetry-num text-[#D4D4D8]">
                   {speedDiff !== null
                     ? `${speedDiff >= 0 ? "+" : ""}${speedDiff.toFixed(1)} km/h`
                     : "-"}
@@ -145,38 +162,54 @@ export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProp
 
           {/* 3. Full Throttle */}
           <div className="border-r border-b border-[#222227] border-t-2 border-t-[#3F3F46] px-4 py-3.5">
-            <div className="telemetry-num text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
-              Full Throttle (&gt;= 98%)
+            <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
+              Full Throttle (&gt;= <span className="telemetry-num">98%</span>)
             </div>
-            <div className="telemetry-num mt-1.5 flex items-baseline justify-between gap-2 text-lg font-semibold">
-              <span style={{ color: styles.colorA }} data-testid="kpi-throttle-a">
+            <div className="mt-1.5 flex items-baseline justify-between gap-2 text-lg font-semibold">
+              <span
+                className="telemetry-num"
+                style={{ color: styles.colorA }}
+                data-testid="kpi-throttle-a"
+              >
                 {formatPercent(summary.fullThrottlePctA, 1)}
               </span>
               <span className="text-[11px] font-normal text-[#52525B]">vs</span>
-              <span style={{ color: styles.colorB }} data-testid="kpi-throttle-b">
+              <span
+                className="telemetry-num"
+                style={{ color: styles.colorB }}
+                data-testid="kpi-throttle-b"
+              >
                 {formatPercent(summary.fullThrottlePctB, 1)}
               </span>
             </div>
-            <div className="telemetry-num mt-1.5 text-[11px] text-[#71717A]">
+            <div className="mt-1.5 text-[11px] text-[#71717A]">
               {styles.labelA} vs {styles.labelB} full-power distance share
             </div>
           </div>
 
           {/* 4. Braking Duty Cycle */}
           <div className="border-r border-b border-[#222227] border-t-2 border-t-[#3F3F46] px-4 py-3.5">
-            <div className="telemetry-num text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
-              Braking Duty Cycle (&gt; 0)
+            <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
+              Braking Duty Cycle (&gt; <span className="telemetry-num">0</span>)
             </div>
-            <div className="telemetry-num mt-1.5 flex items-baseline justify-between gap-2 text-lg font-semibold">
-              <span style={{ color: styles.colorA }} data-testid="kpi-braking-a">
+            <div className="mt-1.5 flex items-baseline justify-between gap-2 text-lg font-semibold">
+              <span
+                className="telemetry-num"
+                style={{ color: styles.colorA }}
+                data-testid="kpi-braking-a"
+              >
                 {formatPercent(summary.brakingPctA, 1)}
               </span>
               <span className="text-[11px] font-normal text-[#52525B]">vs</span>
-              <span style={{ color: styles.colorB }} data-testid="kpi-braking-b">
+              <span
+                className="telemetry-num"
+                style={{ color: styles.colorB }}
+                data-testid="kpi-braking-b"
+              >
                 {formatPercent(summary.brakingPctB, 1)}
               </span>
             </div>
-            <div className="telemetry-num mt-1.5 text-[11px] text-[#71717A]">
+            <div className="mt-1.5 text-[11px] text-[#71717A]">
               {styles.labelA} vs {styles.labelB} active-braking distance share
             </div>
           </div>

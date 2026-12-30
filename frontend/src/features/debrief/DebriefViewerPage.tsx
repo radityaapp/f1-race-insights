@@ -108,7 +108,7 @@ function getIncidentAccentColor(
 
 function DebriefSkeleton() {
   return (
-    <div className="mx-auto max-w-5xl space-y-6" aria-label="Loading race debrief">
+    <div className="space-y-6" aria-label="Loading race debrief">
       <div className="rounded-sm border border-[#222227] border-l-[3px] border-l-[#E10600] bg-[#111114] p-6">
         <Skeleton className="h-4 w-56" />
         <Skeleton className="mt-3 h-8 w-96 max-w-full" />
@@ -211,52 +211,48 @@ export function DebriefViewerPage() {
   if (sessionsError) {
     const info = getErrorCopy(sessionsErrorObj);
     return (
-      <div className="mx-auto max-w-5xl">
-        <Alert variant="destructive">
-          <ShieldAlert className="h-4 w-4" />
-          <AlertTitle>Unable to load sessions ({info.code})</AlertTitle>
-          <AlertDescription className="space-y-3">
-            <p>{info.message}</p>
-            <p className="telemetry-num text-[11px] text-red-200/80">
-              Target API: {getDisplayApiTarget()}
-              {info.requestId ? ` | Request ID: ${info.requestId}` : ""}
-            </p>
-            <Button variant="secondary" size="sm" onClick={refetchSessions}>
-              <RefreshCw className="h-3.5 w-3.5" />
-              Retry Connection
-            </Button>
-          </AlertDescription>
-        </Alert>
-      </div>
+      <Alert variant="destructive">
+        <ShieldAlert className="h-4 w-4" />
+        <AlertTitle>Unable to load sessions ({info.code})</AlertTitle>
+        <AlertDescription className="space-y-3">
+          <p>{info.message}</p>
+          <p className="telemetry-num text-[11px] text-red-200/80">
+            Target API: {getDisplayApiTarget()}
+            {info.requestId ? ` | Request ID: ${info.requestId}` : ""}
+          </p>
+          <Button variant="secondary" size="sm" onClick={refetchSessions}>
+            <RefreshCw className="h-3.5 w-3.5" />
+            Retry Connection
+          </Button>
+        </AlertDescription>
+      </Alert>
     );
   }
 
   if (sessions.length === 0 || selectedSessionKey === null) {
     return (
-      <div className="mx-auto max-w-5xl">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Database className="h-4 w-4 text-[#E10600]" />
-              <span>No Ingested Sessions for Race Debrief</span>
-            </CardTitle>
-            <CardDescription>
-              Ingest a Formula 1 race session first to generate deterministic engineering debriefs
-              and Markdown exports.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={openDrawer}>
-              <CloudDownload className="h-3.5 w-3.5" />
-              Ingest Session
-            </Button>
-            <Button variant="secondary" size="sm" onClick={refetchSessions}>
-              <RefreshCw className="h-3.5 w-3.5" />
-              Refresh Sessions
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Database className="h-4 w-4 text-[#E10600]" />
+            <span>No Ingested Sessions for Race Debrief</span>
+          </CardTitle>
+          <CardDescription>
+            Ingest a Formula 1 race session first to generate deterministic engineering debriefs and
+            Markdown exports.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          <Button size="sm" onClick={openDrawer}>
+            <CloudDownload className="h-3.5 w-3.5" />
+            Ingest Session
+          </Button>
+          <Button variant="secondary" size="sm" onClick={refetchSessions}>
+            <RefreshCw className="h-3.5 w-3.5" />
+            Refresh Sessions
+          </Button>
+        </CardContent>
+      </Card>
     );
   }
 
@@ -264,35 +260,33 @@ export function DebriefViewerPage() {
     const info = getErrorCopy(debriefJsonQuery.error);
     const isNotFound = info.status === 404;
     return (
-      <div className="mx-auto max-w-5xl">
-        <Alert variant={isNotFound ? "warning" : "destructive"} data-testid="debrief-error-alert">
-          <ShieldAlert className="h-4 w-4" />
-          <AlertTitle>
-            {isNotFound
-              ? `Race debrief not found for session #${selectedSessionKey} (${info.code})`
-              : `Failed to load race debrief (${info.code})`}
-          </AlertTitle>
-          <AlertDescription className="space-y-3">
-            <p>{info.message}</p>
-            {info.requestId ? (
-              <p className="telemetry-num text-[11px] opacity-80">Request ID: {info.requestId}</p>
-            ) : null}
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                void debriefJsonQuery.refetch();
-                if (viewMode === "markdown") {
-                  void debriefMarkdownQuery.refetch();
-                }
-              }}
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Retry Debrief Fetch
-            </Button>
-          </AlertDescription>
-        </Alert>
-      </div>
+      <Alert variant={isNotFound ? "warning" : "destructive"} data-testid="debrief-error-alert">
+        <ShieldAlert className="h-4 w-4" />
+        <AlertTitle>
+          {isNotFound
+            ? `Race debrief not found for session #${selectedSessionKey} (${info.code})`
+            : `Failed to load race debrief (${info.code})`}
+        </AlertTitle>
+        <AlertDescription className="space-y-3">
+          <p>{info.message}</p>
+          {info.requestId ? (
+            <p className="telemetry-num text-[11px] opacity-80">Request ID: {info.requestId}</p>
+          ) : null}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              void debriefJsonQuery.refetch();
+              if (viewMode === "markdown") {
+                void debriefMarkdownQuery.refetch();
+              }
+            }}
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Retry Debrief Fetch
+          </Button>
+        </AlertDescription>
+      </Alert>
     );
   }
 
@@ -323,7 +317,7 @@ export function DebriefViewerPage() {
   const markdownFilename = `debrief-session-${session.session_key}.md`;
 
   return (
-    <article className="mx-auto max-w-5xl space-y-6">
+    <article className="space-y-6">
       {/* Compact Editorial Hero Header */}
       <section
         aria-label="Post-Race Engineering Debrief"
@@ -340,29 +334,31 @@ export function DebriefViewerPage() {
         />
 
         <div className="relative z-10 px-6 py-6 sm:px-7">
-          <div className="telemetry-num flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium tracking-[0.14em] text-[#A1A1AA] uppercase">
-            <span className="font-semibold text-[#E10600]">POST-RACE ENGINEERING DEBRIEF</span>
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
+            <span className="text-[#E10600]">POST-RACE ENGINEERING DEBRIEF</span>
             <span className="text-[#3F3F46]" aria-hidden="true">
               |
             </span>
-            <span>SESSION #{session.session_key}</span>
+            <span className="telemetry-num font-medium">SESSION #{session.session_key}</span>
           </div>
 
-          <h1 className="font-display mt-2 text-2xl font-bold tracking-tight text-[#F4F4F5] uppercase sm:text-3xl">
+          <h1 className="font-display mt-2 text-2xl font-extrabold tracking-tight text-[#F4F4F5] sm:text-3xl">
             {session.year} {session.country_name ?? session.location ?? "Grand Prix"} -{" "}
             {session.session_name}
           </h1>
 
-          <p className="telemetry-num mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#D4D4D8]">
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#D4D4D8]">
             <span>{session.circuit_short_name ?? session.location ?? "Circuit"}</span>
             <span className="text-[#52525B]" aria-hidden="true">
               ·
             </span>
-            <span>{formatUtcTimestamp(session.date_start)}</span>
+            <span className="telemetry-num">{formatUtcTimestamp(session.date_start)}</span>
             <span className="text-[#52525B]" aria-hidden="true">
               ·
             </span>
-            <span>{debrief.total_race_laps} Laps</span>
+            <span>
+              <span className="telemetry-num font-medium">{debrief.total_race_laps}</span> Laps
+            </span>
             <span className="text-[#52525B]" aria-hidden="true">
               ·
             </span>
@@ -460,7 +456,7 @@ export function DebriefViewerPage() {
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] bg-[#0D0D10] px-5 py-2.5">
             <div className="flex items-center gap-2.5">
-              <span className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+              <span className="text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
                 <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
                   /
                 </span>
@@ -527,26 +523,31 @@ export function DebriefViewerPage() {
             className="rounded-sm border border-[#222227] bg-[#111114]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] px-6 py-3">
-              <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+              <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
                 <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
                   /
                 </span>
                 Executive Brief &amp; Key Takeaways
               </h2>
-              <span className="telemetry-num text-[11px] text-[#71717A]">
-                {debrief.dnf_or_incomplete_drivers.length > 0
-                  ? `Likely DNF: ${debrief.dnf_or_incomplete_drivers.join(", ")}`
-                  : `0 Likely DNF across ${rankedDrivers.length} tracked drivers`}
+              <span className="text-[11px] text-[#71717A]">
+                {debrief.dnf_or_incomplete_drivers.length > 0 ? (
+                  `Likely DNF: ${debrief.dnf_or_incomplete_drivers.join(", ")}`
+                ) : (
+                  <>
+                    <span className="telemetry-num">0</span> Likely DNF across{" "}
+                    <span className="telemetry-num">{rankedDrivers.length}</span> tracked drivers
+                  </>
+                )}
               </span>
             </div>
 
-            <div className="space-y-3 px-6 py-4 text-sm leading-relaxed text-[#D4D4D8]">
+            <div className="max-w-4xl space-y-3 px-6 py-4 text-sm leading-relaxed text-[#D4D4D8]">
               <p>
                 Across{" "}
-                <span className="telemetry-num font-medium text-[#F4F4F5]">
-                  {debrief.total_race_laps} race laps
+                <span className="telemetry-num font-semibold text-[#F4F4F5]">
+                  {debrief.total_race_laps}
                 </span>{" "}
-                at{" "}
+                race laps at{" "}
                 <span className="font-medium text-[#F4F4F5]">
                   {session.circuit_short_name ?? session.location ?? "the circuit"}
                 </span>{" "}
@@ -563,16 +564,24 @@ export function DebriefViewerPage() {
                     <span className="telemetry-num font-medium text-[#F4F4F5]">
                       {formatTempC(weather.track_temp_min_c)}
                     </span>
-                    {trackCoolingDelta !== null
-                      ? `, a ${formatNumber(trackCoolingDelta, 1)} C swing`
-                      : ""}
+                    {trackCoolingDelta !== null ? (
+                      <>
+                        , a{" "}
+                        <span className="telemetry-num font-medium text-[#F4F4F5]">
+                          {formatNumber(trackCoolingDelta, 1)}°C
+                        </span>{" "}
+                        swing
+                      </>
+                    ) : (
+                      ""
+                    )}
                     )
                   </>
                 ) : null}
                 ,{" "}
                 {paceLeader ? (
                   <>
-                    <span className="telemetry-num font-semibold text-[#F4F4F5]">
+                    <span className="font-semibold text-[#F4F4F5]">
                       {paceLeader.driver.name_acronym}
                     </span>{" "}
                     posted the fastest fuel-corrected benchmark at{" "}
@@ -601,7 +610,8 @@ export function DebriefViewerPage() {
                 </span>{" "}
                 naive anomaly triggers (
                 <span className="telemetry-num text-[#E10600]">{suppressionPct}%</span>) caused by
-                Lap 1, pit cycles, and track-status neutralizations, isolating{" "}
+                Lap <span className="telemetry-num">1</span>, pit cycles, and track-status
+                neutralizations, isolating{" "}
                 <span className="telemetry-num font-semibold text-[#F4F4F5]">
                   {formatInteger(gating.gated_anomaly_count)}
                 </span>{" "}
@@ -610,14 +620,17 @@ export function DebriefViewerPage() {
                   <>
                     {" "}
                     led by{" "}
+                    <span className="font-semibold text-[#F4F4F5]">
+                      {topAnomaly.name_acronym}
+                    </span>{" "}
                     <span className="telemetry-num font-semibold text-[#F4F4F5]">
-                      {topAnomaly.name_acronym} L{topAnomaly.lap_number}
+                      L{topAnomaly.lap_number}
                     </span>{" "}
                     (
                     <span className="telemetry-num font-medium text-[#F4F4F5]">
-                      {formatZScore(topAnomaly.z_score)} sigma
-                    </span>
-                    , {topAnomaly.direction}).
+                      {formatZScore(topAnomaly.z_score)}
+                    </span>{" "}
+                    sigma, {topAnomaly.direction}).
                   </>
                 ) : (
                   "."
@@ -654,20 +667,21 @@ export function DebriefViewerPage() {
             className="overflow-hidden rounded-sm border border-[#222227] bg-[#111114]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] px-6 py-3">
-              <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+              <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
                 <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
                   /
                 </span>
                 Session Environment &amp; Weather Envelope
               </h2>
-              <span className="telemetry-num text-[11px] text-[#71717A]">
-                {formatInteger(weather.sample_count)} samples · {trackConditionLabel}
+              <span className="text-[11px] text-[#71717A]">
+                <span className="telemetry-num">{formatInteger(weather.sample_count)}</span> samples
+                · {trackConditionLabel}
               </span>
             </div>
 
             <div className="-mr-px -mb-px grid grid-cols-2 lg:grid-cols-4">
               <div className="border-r border-b border-[#222227] px-5 py-3.5">
-                <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                   Track Temp (Mean)
                 </div>
                 <div className="telemetry-num mt-1 text-lg font-semibold text-[#F4F4F5]">
@@ -679,7 +693,7 @@ export function DebriefViewerPage() {
               </div>
 
               <div className="border-r border-b border-[#222227] px-5 py-3.5">
-                <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                   Air Temp (Mean)
                 </div>
                 <div className="telemetry-num mt-1 text-lg font-semibold text-[#F4F4F5]">
@@ -691,7 +705,7 @@ export function DebriefViewerPage() {
               </div>
 
               <div className="border-r border-b border-[#222227] px-5 py-3.5">
-                <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                   Humidity (Mean)
                 </div>
                 <div className="telemetry-num mt-1 text-lg font-semibold text-[#F4F4F5]">
@@ -699,13 +713,11 @@ export function DebriefViewerPage() {
                     ? `${formatNumber(weather.humidity_mean_pct, 1)}%`
                     : "-"}
                 </div>
-                <div className="telemetry-num mt-0.5 text-[11px] text-[#71717A]">
-                  Ambient relative humidity
-                </div>
+                <div className="mt-0.5 text-[11px] text-[#71717A]">Ambient relative humidity</div>
               </div>
 
               <div className="border-r border-b border-[#222227] px-5 py-3.5">
-                <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                   Wind &amp; Surface
                 </div>
                 <div className="telemetry-num mt-1 text-lg font-semibold text-[#F4F4F5]">
@@ -713,7 +725,7 @@ export function DebriefViewerPage() {
                     ? `${formatNumber(weather.wind_speed_mean_ms, 2)} m/s`
                     : "-"}
                 </div>
-                <div className="telemetry-num mt-0.5 text-[11px] text-[#71717A]">
+                <div className="mt-0.5 text-[11px] text-[#71717A]">
                   Condition: {trackConditionLabel}
                 </div>
               </div>
@@ -726,21 +738,19 @@ export function DebriefViewerPage() {
             className="rounded-sm border border-[#222227] bg-[#111114]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] px-6 py-3">
-              <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+              <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
                 <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
                   /
                 </span>
                 Executive Pace Summary
               </h2>
-              <span className="telemetry-num text-[11px] text-[#71717A]">
-                Ranked by best fuel-corrected lap
-              </span>
+              <span className="text-[11px] text-[#71717A]">Ranked by best fuel-corrected lap</span>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="telemetry-num border-b border-[#222227] bg-[#0D0D10] text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+                  <tr className="border-b border-[#222227] bg-[#0D0D10] text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                     <th className="py-2.5 pr-2 pl-6 text-right">Pos</th>
                     <th className="px-3 py-2.5">Driver</th>
                     <th className="px-3 py-2.5">Team</th>
@@ -771,7 +781,7 @@ export function DebriefViewerPage() {
                               style={{ backgroundColor: teamColor }}
                               aria-hidden="true"
                             />
-                            <span className="font-display text-sm font-bold tracking-wide text-[#F4F4F5]">
+                            <span className="font-display text-xs font-bold tracking-wide text-[#F4F4F5]">
                               {row.driver.name_acronym}
                             </span>
                             <span className="telemetry-num text-[10px] text-[#71717A]">
@@ -802,11 +812,11 @@ export function DebriefViewerPage() {
                         </td>
                         <td className="py-2.5 pr-6 pl-3 text-right">
                           {row.is_likely_dnf ? (
-                            <span className="telemetry-num inline-flex items-center rounded-sm border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300 uppercase">
+                            <span className="inline-flex items-center rounded-sm border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300 uppercase">
                               Likely DNF
                             </span>
                           ) : (
-                            <span className="telemetry-num text-[10px] tracking-wider text-[#71717A] uppercase">
+                            <span className="text-[10px] font-medium tracking-wider text-[#71717A] uppercase">
                               Active
                             </span>
                           )}
@@ -825,21 +835,21 @@ export function DebriefViewerPage() {
             className="rounded-sm border border-[#222227] bg-[#111114]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] px-6 py-3">
-              <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+              <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
                 <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
                   /
                 </span>
                 Stint Strategy &amp; Tyre Degradation
               </h2>
-              <span className="telemetry-num text-[11px] text-[#71717A]">
-                OLS linear fuel-corrected slope (s/lap)
+              <span className="text-[11px] text-[#71717A]">
+                OLS linear fuel-corrected slope (<span className="telemetry-num">s/lap</span>)
               </span>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="telemetry-num border-b border-[#222227] bg-[#0D0D10] text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+                  <tr className="border-b border-[#222227] bg-[#0D0D10] text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                     <th className="py-2.5 pr-3 pl-6">Driver</th>
                     <th className="px-3 py-2.5 text-right">Stint</th>
                     <th className="px-3 py-2.5">Compound</th>
@@ -876,7 +886,7 @@ export function DebriefViewerPage() {
                                 style={{ backgroundColor: teamColor }}
                                 aria-hidden="true"
                               />
-                              <span className="font-display text-sm font-bold tracking-wide text-[#F4F4F5]">
+                              <span className="font-display text-xs font-bold tracking-wide text-[#F4F4F5]">
                                 {row.driver.name_acronym}
                               </span>
                             </div>
@@ -886,13 +896,13 @@ export function DebriefViewerPage() {
                           </td>
                           <td className="px-3 py-2">
                             <span
-                              className={`telemetry-num inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-[10px] font-semibold ${style.badgeClass}`}
+                              className={`inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-[10px] font-semibold ${style.badgeClass}`}
                             >
                               <span
                                 className="h-1.5 w-1.5 rounded-full"
                                 style={{ backgroundColor: style.hex }}
                               />
-                              <span>{style.shortCode}</span>
+                              <span className="telemetry-num">{style.shortCode}</span>
                               <span className="opacity-80">{style.label}</span>
                             </span>
                           </td>
@@ -926,21 +936,22 @@ export function DebriefViewerPage() {
             className="rounded-sm border border-[#222227] bg-[#111114]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] px-6 py-3">
-              <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+              <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
                 <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
                   /
                 </span>
                 Context-Gating &amp; Notable Anomalies
               </h2>
-              <span className="telemetry-num text-[11px] text-[#71717A]">
-                Top {debrief.top_anomalies.length} clean-lap pace breaks by |z-score|
+              <span className="text-[11px] text-[#71717A]">
+                Top <span className="telemetry-num">{debrief.top_anomalies.length}</span> clean-lap
+                pace breaks by <span className="telemetry-num">|z-score|</span>
               </span>
             </div>
 
             {/* Neutral Hairline Gating Strip */}
             <div className="grid divide-y divide-[#222227] border-b border-[#222227] md:grid-cols-3 md:divide-x md:divide-y-0">
               <div className="border-t-2 border-t-[#3F3F46] px-6 py-3.5">
-                <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                   Naive Anomalies
                 </div>
                 <div
@@ -952,7 +963,7 @@ export function DebriefViewerPage() {
               </div>
 
               <div className="border-t-2 border-t-[#E10600] px-6 py-3.5">
-                <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                   Suppressed False Alarms
                 </div>
                 <div className="mt-1 flex items-baseline gap-2">
@@ -969,7 +980,7 @@ export function DebriefViewerPage() {
               </div>
 
               <div className="border-t-2 border-t-[#F4F4F5] px-6 py-3.5">
-                <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                   Gated Clean Anomalies
                 </div>
                 <div
@@ -984,7 +995,7 @@ export function DebriefViewerPage() {
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="telemetry-num border-b border-[#222227] bg-[#0D0D10] text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+                  <tr className="border-b border-[#222227] bg-[#0D0D10] text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                     <th className="py-2.5 pr-2 pl-6 text-right">#</th>
                     <th className="px-3 py-2.5">Driver</th>
                     <th className="px-3 py-2.5 text-right">Lap</th>
@@ -1028,7 +1039,7 @@ export function DebriefViewerPage() {
                                 style={{ backgroundColor: teamColor }}
                                 aria-hidden="true"
                               />
-                              <span className="font-display text-sm font-bold tracking-wide text-[#F4F4F5]">
+                              <span className="font-display text-xs font-bold tracking-wide text-[#F4F4F5]">
                                 {record.name_acronym}
                               </span>
                             </div>
@@ -1045,7 +1056,7 @@ export function DebriefViewerPage() {
                           </td>
                           <td className="px-3 py-2.5">
                             <span
-                              className={`telemetry-num inline-flex items-center rounded-sm border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                              className={`inline-flex items-center rounded-sm border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
                                 isFast
                                   ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
                                   : "border-[#E10600]/40 bg-[#E10600]/10 text-red-300"
@@ -1106,14 +1117,14 @@ export function DebriefViewerPage() {
               className="flex flex-col rounded-sm border border-[#222227] bg-[#111114] lg:col-span-6"
             >
               <div className="flex items-center justify-between gap-2 border-b border-[#222227] px-5 py-3">
-                <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+                <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
                   <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
                     /
                   </span>
                   Key Race Control Incidents
                 </h2>
-                <span className="telemetry-num text-[11px] text-[#71717A]">
-                  {debrief.key_incidents.length} events
+                <span className="text-[11px] text-[#71717A]">
+                  <span className="telemetry-num">{debrief.key_incidents.length}</span> events
                 </span>
               </div>
 
@@ -1154,14 +1165,14 @@ export function DebriefViewerPage() {
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] px-5 py-3">
                 <div>
-                  <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+                  <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
                     <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
                       /
                     </span>
                     Distance-Aligned Telemetry Highlight
                   </h2>
                   {highlight ? (
-                    <p className="telemetry-num mt-0.5 text-xs font-semibold text-[#F4F4F5]">
+                    <p className="mt-0.5 text-xs font-semibold text-[#F4F4F5]">
                       {highlight.driver_a.name_acronym} Lap {highlight.lap_a} vs{" "}
                       {highlight.driver_b.name_acronym} Lap {highlight.lap_b}
                     </p>
@@ -1188,7 +1199,7 @@ export function DebriefViewerPage() {
               {highlight ? (
                 <div className="-mr-px -mb-px grid flex-1 grid-cols-2">
                   <div className="border-r border-b border-[#222227] px-5 py-3.5">
-                    <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                    <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                       Normalization / Ref
                     </div>
                     <div className="telemetry-num mt-1 text-xs font-semibold text-emerald-300">
@@ -1200,7 +1211,7 @@ export function DebriefViewerPage() {
                   </div>
 
                   <div className="border-r border-b border-[#222227] px-5 py-3.5">
-                    <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                    <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                       Delta (Start / Mid / End)
                     </div>
                     <div className="telemetry-num mt-1 text-xs font-semibold text-[#F4F4F5]">
@@ -1208,14 +1219,20 @@ export function DebriefViewerPage() {
                       {formatSignedDelta(highlight.delta_mid_s, 3)} /{" "}
                       {formatSignedDelta(highlight.delta_end_s, 3)}
                     </div>
-                    <div className="telemetry-num mt-0.5 text-[11px] text-[#71717A]">
-                      Range {formatSignedDelta(highlight.delta_min_s, 3)} to{" "}
-                      {formatSignedDelta(highlight.delta_max_s, 3)}
+                    <div className="mt-0.5 text-[11px] text-[#71717A]">
+                      Range{" "}
+                      <span className="telemetry-num">
+                        {formatSignedDelta(highlight.delta_min_s, 3)}
+                      </span>{" "}
+                      to{" "}
+                      <span className="telemetry-num">
+                        {formatSignedDelta(highlight.delta_max_s, 3)}
+                      </span>
                     </div>
                   </div>
 
                   <div className="border-r border-b border-[#222227] px-5 py-3.5">
-                    <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                    <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                       Peak Speed (A / B)
                     </div>
                     <div className="telemetry-num mt-1 text-xs font-semibold">
@@ -1227,21 +1244,22 @@ export function DebriefViewerPage() {
                         {formatSpeedKph(highlight.max_speed_b_kmh)}
                       </span>
                     </div>
-                    <div className="telemetry-num mt-0.5 text-[11px] text-[#71717A]">
+                    <div className="mt-0.5 text-[11px] text-[#71717A]">
                       {highlight.driver_a.name_acronym} vs {highlight.driver_b.name_acronym}
                     </div>
                   </div>
 
                   <div className="border-r border-b border-[#222227] px-5 py-3.5">
-                    <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                    <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                       Samples / Grid
                     </div>
                     <div className="telemetry-num mt-1 text-xs font-semibold text-[#F4F4F5]">
                       {formatInteger(highlight.sample_count_a)} /{" "}
                       {formatInteger(highlight.sample_count_b)}
                     </div>
-                    <div className="telemetry-num mt-0.5 text-[11px] text-[#71717A]">
-                      {formatInteger(highlight.point_count)} aligned points
+                    <div className="mt-0.5 text-[11px] text-[#71717A]">
+                      <span className="telemetry-num">{formatInteger(highlight.point_count)}</span>{" "}
+                      aligned points
                     </div>
                   </div>
                 </div>

@@ -417,13 +417,14 @@ export function TelemetryWorkbenchPage() {
         {/* Row 1: Header & Inline Actions */}
         <div className="flex flex-col gap-3 px-5 py-3.5 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
-            <h1 className="font-display text-xl font-bold tracking-tight text-[#F4F4F5] uppercase sm:text-2xl">
+            <h1 className="font-display text-xl font-bold tracking-tight text-[#F4F4F5] sm:text-2xl">
               5-Panel Telemetry Workbench
             </h1>
-            <p className="telemetry-num text-[11px] text-[#A1A1AA]">
+            <p className="text-xs text-[#A1A1AA]">
               {selectedSession
-                ? `${selectedSession.year} ${selectedSession.country_name ?? selectedSession.location ?? "Grand Prix"} - ${selectedSession.session_name} · SESSION #${selectedSessionKey}`
-                : `SESSION #${selectedSessionKey}`}
+                ? `${selectedSession.year} ${selectedSession.country_name ?? selectedSession.location ?? "Grand Prix"} - ${selectedSession.session_name}`
+                : "Race Session"}{" "}
+              · Session <span className="telemetry-num">#{selectedSessionKey}</span>
             </p>
           </div>
 
@@ -494,11 +495,11 @@ export function TelemetryWorkbenchPage() {
                     style={{ backgroundColor: colorA }}
                     aria-hidden="true"
                   />
-                  <span className="telemetry-num text-[10px] font-semibold tracking-[0.12em] text-[#A1A1AA] uppercase">
+                  <span className="text-[10px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
                     Reference Lap A
                   </span>
                 </div>
-                <span className="telemetry-num inline-flex items-center gap-1.5 text-[10px] tracking-wider text-[#71717A] uppercase">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-medium tracking-wider text-[#71717A] uppercase">
                   <span
                     className="inline-block h-[2px] w-4"
                     style={{ backgroundColor: colorA }}
@@ -578,11 +579,11 @@ export function TelemetryWorkbenchPage() {
                     style={{ backgroundColor: colorB }}
                     aria-hidden="true"
                   />
-                  <span className="telemetry-num text-[10px] font-semibold tracking-[0.12em] text-[#A1A1AA] uppercase">
+                  <span className="text-[10px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
                     Comparison Lap B
                   </span>
                 </div>
-                <span className="telemetry-num inline-flex items-center gap-1.5 text-[10px] tracking-wider text-[#71717A] uppercase">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-medium tracking-wider text-[#71717A] uppercase">
                   <span
                     className="inline-block w-4 border-t-2"
                     style={{
@@ -793,7 +794,7 @@ export function TelemetryWorkbenchPage() {
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] px-5 py-2.5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+                <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
                   <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
                     /
                   </span>
@@ -802,7 +803,7 @@ export function TelemetryWorkbenchPage() {
                 <span className="text-[#2E2E35]" aria-hidden="true">
                   |
                 </span>
-                <div className="telemetry-num flex items-center gap-2 text-xs font-semibold">
+                <div className="flex items-center gap-2 text-xs font-semibold">
                   <span className="inline-flex items-center gap-1.5">
                     <span
                       className="inline-block h-[2px] w-3.5"
@@ -824,16 +825,16 @@ export function TelemetryWorkbenchPage() {
                 </div>
               </div>
 
-              <div className="telemetry-num flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]">
-                <span className="inline-flex items-center gap-1.5 text-emerald-300">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]">
+                <span className="inline-flex items-center gap-1.5 font-medium text-emerald-300">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                  +Delta: {activeStyles.labelA} faster
+                  <span className="telemetry-num">+Delta:</span> {activeStyles.labelA} faster
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-amber-300">
+                <span className="inline-flex items-center gap-1.5 font-medium text-amber-300">
                   <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-                  -Delta: {activeStyles.labelB} faster
+                  <span className="telemetry-num">-Delta:</span> {activeStyles.labelB} faster
                 </span>
-                <span className="hidden text-[#71717A] xl:inline">
+                <span className="telemetry-num hidden text-[#71717A] xl:inline">
                   SYNC: {TELEMETRY_SYNC_GROUP}
                 </span>
               </div>
@@ -841,9 +842,12 @@ export function TelemetryWorkbenchPage() {
 
             <div className="divide-y divide-[#222227]">
               <div className="px-3 pt-2 pb-1">
-                <div className="telemetry-num mb-0.5 flex items-center justify-between px-1 text-[10px] font-medium tracking-[0.08em] text-[#71717A] uppercase">
-                  <span>01 / Cumulative Time Delta (delta_s = B - A)</span>
-                  <span>Zero-Crossed Shading</span>
+                <div className="mb-0.5 flex items-center justify-between px-1 text-[10px] font-semibold tracking-[0.06em] text-[#71717A] uppercase">
+                  <span>
+                    <span className="telemetry-num">01 /</span> Cumulative Time Delta (
+                    <span className="telemetry-num lowercase">delta_s = B - A</span>)
+                  </span>
+                  <span className="font-medium">Zero-Crossed Shading</span>
                 </div>
                 <EChartBox
                   option={panelOptions.deltaOption}
@@ -855,8 +859,8 @@ export function TelemetryWorkbenchPage() {
               </div>
 
               <div className="px-3 pt-2 pb-1">
-                <div className="telemetry-num mb-0.5 px-1 text-[10px] font-medium tracking-[0.08em] text-[#71717A] uppercase">
-                  02 / Speed Trace (km/h)
+                <div className="mb-0.5 px-1 text-[10px] font-semibold tracking-[0.06em] text-[#71717A] uppercase">
+                  <span className="telemetry-num">02 /</span> Speed Trace (km/h)
                 </div>
                 <EChartBox
                   option={panelOptions.speedOption}
@@ -868,8 +872,8 @@ export function TelemetryWorkbenchPage() {
               </div>
 
               <div className="px-3 pt-2 pb-1">
-                <div className="telemetry-num mb-0.5 px-1 text-[10px] font-medium tracking-[0.08em] text-[#71717A] uppercase">
-                  03 / Throttle Application (%)
+                <div className="mb-0.5 px-1 text-[10px] font-semibold tracking-[0.06em] text-[#71717A] uppercase">
+                  <span className="telemetry-num">03 /</span> Throttle Application (%)
                 </div>
                 <EChartBox
                   option={panelOptions.throttleOption}
@@ -881,8 +885,8 @@ export function TelemetryWorkbenchPage() {
               </div>
 
               <div className="px-3 pt-2 pb-1">
-                <div className="telemetry-num mb-0.5 px-1 text-[10px] font-medium tracking-[0.08em] text-[#71717A] uppercase">
-                  04 / Brake Activation (Discrete Step)
+                <div className="mb-0.5 px-1 text-[10px] font-semibold tracking-[0.06em] text-[#71717A] uppercase">
+                  <span className="telemetry-num">04 /</span> Brake Activation (Discrete Step)
                 </div>
                 <EChartBox
                   option={panelOptions.brakeOption}
@@ -894,8 +898,10 @@ export function TelemetryWorkbenchPage() {
               </div>
 
               <div className="px-3 pt-2 pb-2.5">
-                <div className="telemetry-num mb-0.5 px-1 text-[10px] font-medium tracking-[0.08em] text-[#71717A] uppercase">
-                  05 / Gear Selection (n_gear 1-8, Discrete Step & Distance Zoom)
+                <div className="mb-0.5 px-1 text-[10px] font-semibold tracking-[0.06em] text-[#71717A] uppercase">
+                  <span className="telemetry-num">05 /</span> Gear Selection (
+                  <span className="telemetry-num lowercase">n_gear 1-8</span>, Discrete Step &amp;
+                  Distance Zoom)
                 </div>
                 <EChartBox
                   option={panelOptions.gearOption}
