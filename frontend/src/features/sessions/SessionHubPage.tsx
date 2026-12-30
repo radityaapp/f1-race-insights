@@ -37,18 +37,19 @@ import {
   formatUtcTimestamp,
   formatZScore,
 } from "@/lib/utils";
+import { useTheme } from "@/theme/ThemeContext";
 
 function SessionHubSkeleton() {
   return (
     <div className="space-y-6" aria-label="Loading session overview">
-      <div className="rounded-sm border border-[#222227] bg-[#111114] p-7">
+      <div className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-7">
         <Skeleton className="h-3.5 w-48" />
         <Skeleton className="mt-3 h-9 w-96 max-w-full" />
         <Skeleton className="mt-3 h-4 w-72 max-w-full" />
       </div>
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
-          <div className="rounded-sm border border-[#222227] bg-[#111114] p-5">
+          <div className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
             <Skeleton className="h-4 w-52" />
             <div className="mt-4 space-y-2.5">
               <Skeleton className="h-9 w-full" />
@@ -57,7 +58,7 @@ function SessionHubSkeleton() {
               <Skeleton className="h-9 w-full" />
             </div>
           </div>
-          <div className="rounded-sm border border-[#222227] bg-[#111114] p-5">
+          <div className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
             <Skeleton className="h-4 w-60" />
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <Skeleton className="h-16 w-full" />
@@ -67,7 +68,7 @@ function SessionHubSkeleton() {
           </div>
         </div>
         <div className="space-y-6 lg:col-span-4">
-          <div className="rounded-sm border border-[#222227] bg-[#111114] p-5">
+          <div className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
             <Skeleton className="h-4 w-44" />
             <div className="mt-4 grid grid-cols-2 gap-3">
               <Skeleton className="h-16 w-full" />
@@ -76,7 +77,7 @@ function SessionHubSkeleton() {
               <Skeleton className="h-12 w-full" />
             </div>
           </div>
-          <div className="rounded-sm border border-[#222227] bg-[#111114] p-5">
+          <div className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
             <Skeleton className="h-4 w-48" />
             <div className="mt-4 space-y-2.5">
               <Skeleton className="h-14 w-full" />
@@ -120,8 +121,8 @@ function SectionHeading({
   readonly meta?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] px-5 py-3">
-      <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-5 py-3">
+      <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[var(--text-muted)] uppercase">
         <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
           /
         </span>
@@ -133,6 +134,7 @@ function SectionHeading({
 }
 
 export function SessionHubPage() {
+  const { theme } = useTheme();
   const ingestionDrawer = useContext(IngestionDrawerContext);
   const {
     sessions,
@@ -185,9 +187,9 @@ export function SessionHubPage() {
       <Alert variant="destructive">
         <ShieldAlert className="h-4 w-4" />
         <AlertTitle>Unable to load sessions ({info.code})</AlertTitle>
-        <AlertDescription className="space-y-3">
+        <AlertDescription className="space-y-3 text-[var(--status-danger-body)]">
           <p>{info.message}</p>
-          <p className="telemetry-num text-[11px] text-red-200/80">
+          <p className="telemetry-num text-[11px] opacity-85">
             Target API: {getDisplayApiTarget()}
             {info.requestId ? ` | Request ID: ${info.requestId}` : ""}
           </p>
@@ -213,11 +215,11 @@ export function SessionHubPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          <p className="text-xs text-[#A1A1AA]">
+          <p className="text-xs text-[var(--text-muted)]">
             Launch an async ingestion job directly from the workbench or load the 2026 Abu Dhabi GP
             baseline via CLI:
           </p>
-          <pre className="telemetry-num overflow-x-auto rounded-sm border border-[#222227] bg-[#09090B] p-3 text-xs text-[#F4F4F5]">
+          <pre className="telemetry-num overflow-x-auto rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-control)] p-3 text-xs text-[var(--text-primary)]">
             python -m app.cli ingest --year 2026 --country &quot;United Arab Emirates&quot;
             --session Race
           </pre>
@@ -246,12 +248,10 @@ export function SessionHubPage() {
         <AlertTitle>
           Failed to load session #{selectedSessionKey} ({info.code})
         </AlertTitle>
-        <AlertDescription className="space-y-3">
+        <AlertDescription className="space-y-3 text-[var(--status-danger-body)]">
           <p>{info.message}</p>
           {info.requestId ? (
-            <p className="telemetry-num text-[11px] text-red-200/80">
-              Request ID: {info.requestId}
-            </p>
+            <p className="telemetry-num text-[11px] opacity-85">Request ID: {info.requestId}</p>
           ) : null}
           <Button
             variant="secondary"
@@ -301,7 +301,7 @@ export function SessionHubPage() {
 
   return (
     <div className="space-y-6">
-      {/* 1. Full-Width Session Hero Circuit Banner */}
+      {/* 1. Full-Width Session Hero Circuit Banner (Dark Editorial Anchor in both themes) */}
       <section
         aria-label="Session Hero Banner"
         className="relative overflow-hidden rounded-sm border border-[#222227] border-l-[3px] border-l-[#E10600] bg-[#09090B]"
@@ -390,19 +390,19 @@ export function SessionHubPage() {
           {/* Race Pace Timing Tower */}
           <section
             aria-label="Race Pace Timing Tower"
-            className="rounded-sm border border-[#222227] bg-[#111114]"
+            className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
           >
             <SectionHeading
               title="RACE PACE TIMING TOWER"
               meta={
                 <>
-                  <span className="text-[10px] font-medium tracking-wider text-[#71717A] uppercase">
+                  <span className="text-[10px] font-medium tracking-wider text-[var(--text-faint)] uppercase">
                     FUEL-CORRECTED · <span className="telemetry-num">{timingTowerRows.length}</span>{" "}
                     DRIVERS
                   </span>
                   <Link
                     to={`/pace?session=${session.session_key}`}
-                    className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-[#A1A1AA] uppercase transition-colors hover:text-[#F4F4F5]"
+                    className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase transition-colors hover:text-[var(--text-primary)]"
                   >
                     <span>Full Analysis</span>
                     <ArrowUpRight className="h-3 w-3 text-[#E10600]" />
@@ -433,14 +433,14 @@ export function SessionHubPage() {
                 </Alert>
               </div>
             ) : timingTowerRows.length === 0 ? (
-              <div className="px-5 py-8 text-center text-xs text-[#71717A]">
+              <div className="px-5 py-8 text-center text-xs text-[var(--text-faint)]">
                 No evaluated race pace laps stored for this session yet.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#222227] bg-[#0D0D10] text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
+                    <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] text-[10px] font-semibold tracking-[0.08em] text-[var(--text-faint)] uppercase">
                       <th className="px-4 py-2.5">Pos</th>
                       <th className="px-3 py-2.5">Driver</th>
                       <th className="hidden px-3 py-2.5 sm:table-cell">Team</th>
@@ -451,14 +451,18 @@ export function SessionHubPage() {
                       <th className="px-4 py-2.5 text-right">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#222227]">
+                  <tbody className="divide-y divide-[var(--border-hairline)]">
                     {timingTowerRows.map((row) => (
                       <tr
                         key={row.driverNumber}
-                        className="transition-colors hover:bg-[#18181C]/80"
+                        className="transition-colors hover:bg-[var(--bg-row-hover)]"
                       >
-                        <td className="telemetry-num px-4 py-2.5 font-semibold text-[#A1A1AA]">
-                          <span className={row.position === 1 ? "text-[#F4F4F5]" : undefined}>
+                        <td className="telemetry-num px-4 py-2.5 font-semibold text-[var(--text-muted)]">
+                          <span
+                            className={
+                              row.position === 1 ? "text-[var(--text-primary)]" : undefined
+                            }
+                          >
                             P{row.position}
                           </span>
                         </td>
@@ -466,26 +470,26 @@ export function SessionHubPage() {
                           <div className="flex items-center gap-2.5">
                             <span
                               className="h-5 w-[3px] shrink-0"
-                              style={{ backgroundColor: row.teamColor }}
+                              style={{ backgroundColor: normalizeTeamColor(row.teamColor, theme) }}
                               aria-hidden="true"
                             />
-                            <span className="font-display text-xs font-bold tracking-wide text-[#F4F4F5] uppercase">
+                            <span className="font-display text-xs font-bold tracking-wide text-[var(--text-primary)] uppercase">
                               {row.nameAcronym}
                             </span>
-                            <span className="telemetry-num text-[11px] text-[#71717A]">
+                            <span className="telemetry-num text-[11px] text-[var(--text-faint)]">
                               #{row.driverNumber}
                             </span>
                           </div>
                         </td>
-                        <td className="hidden px-3 py-2.5 text-[#A1A1AA] sm:table-cell">
+                        <td className="hidden px-3 py-2.5 text-[var(--text-muted)] sm:table-cell">
                           {row.teamName}
                         </td>
                         <td className="telemetry-num px-3 py-2.5 text-right">
-                          <div className="font-semibold text-[#F4F4F5]">
+                          <div className="font-semibold text-[var(--text-primary)]">
                             {formatLapTime(row.bestFuelCorrectedS)}
                           </div>
                           {row.meanFuelCorrectedS !== null ? (
-                            <div className="text-[10px] text-[#71717A]">
+                            <div className="text-[10px] text-[var(--text-faint)]">
                               Mean {formatLapTime(row.meanFuelCorrectedS)}
                             </div>
                           ) : null}
@@ -494,10 +498,10 @@ export function SessionHubPage() {
                           <span
                             className={
                               row.degradationSlopeSPerLap === null
-                                ? "text-[#71717A]"
+                                ? "text-[var(--text-faint)]"
                                 : row.degradationSlopeSPerLap > 0.14
-                                  ? "text-amber-300"
-                                  : "text-[#D4D4D8]"
+                                  ? "text-[var(--status-warning)]"
+                                  : "text-[var(--text-secondary)]"
                             }
                           >
                             {formatDegradationSlope(row.degradationSlopeSPerLap)}
@@ -510,29 +514,28 @@ export function SessionHubPage() {
                                 <span
                                   key={stint.stintNumber}
                                   title={`Stint ${stint.stintNumber}: ${stint.style.label} (L${stint.lapStart}-L${stint.lapEnd})`}
-                                  className="telemetry-num inline-flex h-5 w-5 items-center justify-center rounded-sm border border-[#2E2E35] bg-[#09090B] text-[10px] font-semibold"
-                                  style={{ color: stint.style.hex }}
+                                  className={`telemetry-num inline-flex h-5 w-5 items-center justify-center rounded-sm border text-[10px] font-semibold ${stint.style.badgeClass}`}
                                 >
                                   {stint.style.shortCode}
                                 </span>
                               ))
                             ) : (
-                              <span className="telemetry-num text-[#71717A]">-</span>
+                              <span className="telemetry-num text-[var(--text-faint)]">-</span>
                             )}
                           </div>
                         </td>
-                        <td className="telemetry-num px-3 py-2.5 text-right font-medium text-[#F4F4F5]">
+                        <td className="telemetry-num px-3 py-2.5 text-right font-medium text-[var(--text-primary)]">
                           {formatInteger(row.anomalyCount)}
                         </td>
                         <td className="px-4 py-2.5 text-right">
                           {row.isLikelyDnf ? (
-                            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-amber-300 uppercase">
-                              <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-[var(--status-warning)] uppercase">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-warning-dot)]" />
                               LIKELY DNF
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 text-[10px] font-medium tracking-wider text-[#A1A1AA] uppercase">
-                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                            <span className="inline-flex items-center gap-1.5 text-[10px] font-medium tracking-wider text-[var(--text-muted)] uppercase">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-positive-dot)]" />
                               ACTIVE
                             </span>
                           )}
@@ -548,12 +551,12 @@ export function SessionHubPage() {
           {/* Context-Gating Efficiency Strip */}
           <section
             aria-label="Context-Gating Efficiency"
-            className="rounded-sm border border-[#222227] bg-[#111114]"
+            className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
           >
             <SectionHeading
               title="CONTEXT-GATING EFFICIENCY (VARIANCE UNMASKING)"
               meta={
-                <span className="text-[10px] font-medium tracking-wider text-[#71717A] uppercase">
+                <span className="text-[10px] font-medium tracking-wider text-[var(--text-faint)] uppercase">
                   ROLLING EWMA Z-SCORE
                 </span>
               }
@@ -567,23 +570,25 @@ export function SessionHubPage() {
               </div>
             ) : gating ? (
               <>
-                <div className="grid divide-y divide-[#222227] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                  <div className="border-t-2 border-t-[#3F3F46] px-5 py-4">
-                    <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
+                <div className="grid divide-y divide-[var(--border-hairline)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                  <div className="border-t-2 border-t-[var(--accent-neutral-bar)] px-5 py-4">
+                    <div className="text-[10px] font-semibold tracking-[0.08em] text-[var(--text-faint)] uppercase">
                       Naive Anomalies
                     </div>
-                    <div className="telemetry-num mt-1.5 text-2xl font-semibold text-[#F4F4F5]">
+                    <div className="telemetry-num mt-1.5 text-2xl font-semibold text-[var(--text-primary)]">
                       {formatInteger(gating.naive_anomaly_count)}
                     </div>
-                    <div className="mt-1 text-[11px] text-[#71717A]">Unfiltered lap stream</div>
+                    <div className="mt-1 text-[11px] text-[var(--text-faint)]">
+                      Unfiltered lap stream
+                    </div>
                   </div>
 
                   <div className="border-t-2 border-t-[#E10600] px-5 py-4">
-                    <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
+                    <div className="text-[10px] font-semibold tracking-[0.08em] text-[var(--text-faint)] uppercase">
                       Suppressed False Alarms
                     </div>
                     <div className="mt-1.5 flex items-baseline gap-2">
-                      <span className="telemetry-num text-2xl font-semibold text-[#F4F4F5]">
+                      <span className="telemetry-num text-2xl font-semibold text-[var(--text-primary)]">
                         {formatInteger(gating.suppressed_count)}
                       </span>
                       {suppressedPct !== null ? (
@@ -592,29 +597,31 @@ export function SessionHubPage() {
                         </span>
                       ) : null}
                     </div>
-                    <div className="mt-1 text-[11px] text-[#71717A]">VSC, pit, and Lap 1 gated</div>
+                    <div className="mt-1 text-[11px] text-[var(--text-faint)]">
+                      VSC, pit, and Lap 1 gated
+                    </div>
                   </div>
 
-                  <div className="border-t-2 border-t-[#F4F4F5] px-5 py-4">
-                    <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
+                  <div className="border-t-2 border-t-[var(--accent-contrast-bar)] px-5 py-4">
+                    <div className="text-[10px] font-semibold tracking-[0.08em] text-[var(--text-faint)] uppercase">
                       Gated Clean Anomalies
                     </div>
-                    <div className="telemetry-num mt-1.5 text-2xl font-semibold text-[#F4F4F5]">
+                    <div className="telemetry-num mt-1.5 text-2xl font-semibold text-[var(--text-primary)]">
                       {formatInteger(gating.gated_anomaly_count)}
                     </div>
-                    <div className="mt-1 text-[11px] text-[#71717A]">
+                    <div className="mt-1 text-[11px] text-[var(--text-faint)]">
                       Clean-air excursions unmasked
                     </div>
                   </div>
                 </div>
 
-                <div className="border-t border-[#222227] bg-[#0D0D10] px-5 py-2.5 text-[11px] text-[#A1A1AA]">
+                <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] px-5 py-2.5 text-[11px] text-[var(--text-muted)]">
                   Variance unmasking: excluding pit, VSC, and Lap 1 spikes tightens rolling baseline
                   variance so genuine clean-air pace excursions stand out cleanly.
                 </div>
               </>
             ) : (
-              <div className="px-5 py-6 text-xs text-[#71717A]">
+              <div className="px-5 py-6 text-xs text-[var(--text-faint)]">
                 Context-gating summary is unavailable for this session.
               </div>
             )}
@@ -626,16 +633,18 @@ export function SessionHubPage() {
           {/* Session Environment & Weather Envelope */}
           <section
             aria-label="Session Environment"
-            className="rounded-sm border border-[#222227] bg-[#111114]"
+            className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
           >
             <SectionHeading
               title="SESSION ENVIRONMENT"
               meta={
                 weather ? (
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.08em] text-[#A1A1AA] uppercase">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.08em] text-[var(--text-muted)] uppercase">
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${
-                        weather.rainfall_detected ? "bg-sky-400" : "bg-emerald-400"
+                        weather.rainfall_detected
+                          ? "bg-[var(--status-info-dot)]"
+                          : "bg-[var(--status-positive-dot)]"
                       }`}
                     />
                     {weather.rainfall_detected ? "WET TRACK" : "DRY TRACK"}
@@ -652,15 +661,15 @@ export function SessionHubPage() {
                 <Skeleton className="h-12 w-full" />
               </div>
             ) : weather ? (
-              <div className="grid grid-cols-2 divide-x divide-y divide-[#222227]">
+              <div className="grid grid-cols-2 divide-x divide-y divide-[var(--border-hairline)]">
                 <div className="p-4">
-                  <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
+                  <div className="text-[10px] font-semibold tracking-[0.08em] text-[var(--text-faint)] uppercase">
                     Track Temp
                   </div>
-                  <div className="telemetry-num mt-1 text-lg font-semibold text-[#F4F4F5]">
+                  <div className="telemetry-num mt-1 text-lg font-semibold text-[var(--text-primary)]">
                     {formatTempC(weather.track_temp_mean_c)}
                   </div>
-                  <div className="telemetry-num mt-0.5 text-[11px] text-[#71717A]">
+                  <div className="telemetry-num mt-0.5 text-[11px] text-[var(--text-faint)]">
                     {formatTempC(weather.track_temp_min_c)} /{" "}
                     {formatTempC(weather.track_temp_max_c)}
                     {trackCoolingDelta !== null ? ` (${formatNumber(trackCoolingDelta, 1)}°C)` : ""}
@@ -668,22 +677,22 @@ export function SessionHubPage() {
                 </div>
 
                 <div className="p-4">
-                  <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
+                  <div className="text-[10px] font-semibold tracking-[0.08em] text-[var(--text-faint)] uppercase">
                     Air Temp
                   </div>
-                  <div className="telemetry-num mt-1 text-lg font-semibold text-[#F4F4F5]">
+                  <div className="telemetry-num mt-1 text-lg font-semibold text-[var(--text-primary)]">
                     {formatTempC(weather.air_temp_mean_c)}
                   </div>
-                  <div className="telemetry-num mt-0.5 text-[11px] text-[#71717A]">
+                  <div className="telemetry-num mt-0.5 text-[11px] text-[var(--text-faint)]">
                     {formatTempC(weather.air_temp_min_c)} / {formatTempC(weather.air_temp_max_c)}
                   </div>
                 </div>
 
                 <div className="p-4">
-                  <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
+                  <div className="text-[10px] font-semibold tracking-[0.08em] text-[var(--text-faint)] uppercase">
                     Humidity
                   </div>
-                  <div className="telemetry-num mt-1 text-sm font-semibold text-[#F4F4F5]">
+                  <div className="telemetry-num mt-1 text-sm font-semibold text-[var(--text-primary)]">
                     {weather.humidity_mean_pct !== null
                       ? `${formatNumber(weather.humidity_mean_pct, 1)}%`
                       : "-"}
@@ -691,28 +700,28 @@ export function SessionHubPage() {
                 </div>
 
                 <div className="p-4">
-                  <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
+                  <div className="text-[10px] font-semibold tracking-[0.08em] text-[var(--text-faint)] uppercase">
                     Wind Speed
                   </div>
-                  <div className="telemetry-num mt-1 text-sm font-semibold text-[#F4F4F5]">
+                  <div className="telemetry-num mt-1 text-sm font-semibold text-[var(--text-primary)]">
                     {weather.wind_speed_mean_ms !== null
                       ? `${formatNumber(weather.wind_speed_mean_ms, 2)} m/s`
                       : "-"}
                   </div>
-                  <div className="mt-0.5 text-[10px] text-[#71717A]">
+                  <div className="mt-0.5 text-[10px] text-[var(--text-faint)]">
                     <span className="telemetry-num">{formatInteger(weather.sample_count)}</span>{" "}
                     samples
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="px-5 py-6 text-xs text-[#71717A]">
+              <div className="px-5 py-6 text-xs text-[var(--text-faint)]">
                 Weather envelope unavailable for this session.
               </div>
             )}
 
             {warnings.length > 0 ? (
-              <div className="border-t border-[#222227] p-4">
+              <div className="border-t border-[var(--border-hairline)] p-4">
                 <Alert variant="warning">
                   <AlertTriangle className="h-4 w-4" />
                   <AlertTitle className="flex flex-wrap items-center gap-1.5">
@@ -723,12 +732,14 @@ export function SessionHubPage() {
                       </Badge>
                     ))}
                   </AlertTitle>
-                  <AlertDescription className="space-y-1 text-[11px] text-amber-100/85">
+                  <AlertDescription className="space-y-1 text-[11px] text-[var(--status-warning-body)]">
                     {warnings.map((code) => {
                       const info = describeDataQualityWarning(code);
                       return (
                         <p key={code}>
-                          <span className="font-medium text-amber-200">{info.title}:</span>{" "}
+                          <span className="font-semibold text-[var(--status-warning-strong)]">
+                            {info.title}:
+                          </span>{" "}
                           {info.description}
                         </p>
                       );
@@ -742,12 +753,12 @@ export function SessionHubPage() {
           {/* Critical Anomaly Spotter */}
           <section
             aria-label="Critical Anomaly Spotter"
-            className="rounded-sm border border-[#222227] bg-[#111114]"
+            className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
           >
             <SectionHeading
               title="CRITICAL ANOMALY SPOTTER"
               meta={
-                <span className="text-[10px] font-medium tracking-wider text-[#71717A] uppercase">
+                <span className="text-[10px] font-medium tracking-wider text-[var(--text-faint)] uppercase">
                   TOP |Z-SCORE|
                 </span>
               }
@@ -770,60 +781,59 @@ export function SessionHubPage() {
                 </Alert>
               </div>
             ) : criticalAnomalies.length === 0 ? (
-              <div className="px-5 py-6 text-xs text-[#71717A]">
+              <div className="px-5 py-6 text-xs text-[var(--text-faint)]">
                 No clean-air pace anomalies exceeded the rolling Z-score threshold.
               </div>
             ) : (
-              <div className="divide-y divide-[#222227]">
+              <div className="divide-y divide-[var(--border-hairline)]">
                 {criticalAnomalies.map(({ record, teamColor, compoundStyle }) => {
                   const isSlow = record.direction === "SLOW";
                   return (
                     <div
                       key={`${record.driver_number}-${record.lap_number}`}
-                      className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[#18181C]/70"
+                      className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[var(--bg-row-hover)]"
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <span
                           className="h-9 w-[3px] shrink-0"
-                          style={{ backgroundColor: teamColor }}
+                          style={{ backgroundColor: normalizeTeamColor(teamColor, theme) }}
                           aria-hidden="true"
                         />
                         <div className="min-w-0 space-y-0.5">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-display text-xs font-bold tracking-wide text-[#F4F4F5] uppercase">
+                            <span className="font-display text-xs font-bold tracking-wide text-[var(--text-primary)] uppercase">
                               {record.name_acronym}
                             </span>
-                            <span className="telemetry-num text-xs font-semibold text-[#D4D4D8]">
+                            <span className="telemetry-num text-xs font-semibold text-[var(--text-secondary)]">
                               L{record.lap_number}
                             </span>
                             <span
                               className={`rounded-sm border px-1.5 py-0.2 text-[10px] font-semibold uppercase ${
                                 isSlow
-                                  ? "border-[#E10600]/45 bg-[#E10600]/12 text-[#FF6B66]"
-                                  : "border-sky-500/40 bg-sky-500/10 text-sky-300"
+                                  ? "border-[var(--status-danger-border)] bg-[var(--status-danger-tint)] text-[var(--status-danger)]"
+                                  : "border-[var(--status-info-border)] bg-[var(--status-info-bg)] text-[var(--status-info)]"
                               }`}
                             >
                               {record.direction}
                             </span>
                             <span
-                              className="text-[10px] font-semibold uppercase"
-                              style={{ color: compoundStyle.hex }}
+                              className={`rounded-sm border px-1.5 py-0.2 text-[10px] font-semibold uppercase ${compoundStyle.badgeClass}`}
                             >
                               {compoundStyle.label}
                             </span>
                           </div>
-                          <div className="telemetry-num flex flex-wrap items-center gap-x-2.5 text-[11px] text-[#A1A1AA]">
+                          <div className="telemetry-num flex flex-wrap items-center gap-x-2.5 text-[11px] text-[var(--text-muted)]">
                             <span
                               className={
                                 isSlow
-                                  ? "font-semibold text-[#FF6B66]"
-                                  : "font-semibold text-sky-300"
+                                  ? "font-semibold text-[var(--status-danger)]"
+                                  : "font-semibold text-[var(--status-info)]"
                               }
                             >
                               z={formatZScore(record.z_score)}
                             </span>
                             <span>{formatLapTime(record.raw_lap_duration_s)}</span>
-                            <span className="text-[#71717A]">
+                            <span className="text-[var(--text-faint)]">
                               {formatSignedDelta(record.ewma_residual_s)}
                             </span>
                           </div>
@@ -834,7 +844,7 @@ export function SessionHubPage() {
                         asChild
                         variant="outline"
                         size="sm"
-                        className="h-7 shrink-0 border-[#2E2E35] bg-[#09090B] px-2 text-[10px] tracking-wide text-[#F4F4F5] hover:border-[#E10600]/70 hover:bg-[#18181C]"
+                        className="h-7 shrink-0 border-[var(--border-strong)] bg-[var(--bg-control)] px-2 text-[10px] tracking-wide text-[var(--text-primary)] hover:border-[#E10600]/70 hover:bg-[var(--bg-surface-elevated)]"
                       >
                         <Link
                           to={`/telemetry?session=${session.session_key}&driverA=${record.driver_number}&lapA=${record.lap_number}`}
@@ -853,33 +863,37 @@ export function SessionHubPage() {
           {/* Compact TimescaleDB Data Health Strip */}
           <section
             aria-label="TimescaleDB Data Health"
-            className="rounded-sm border border-[#222227] bg-[#111114]"
+            className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
           >
             <SectionHeading
               title="TIMESCALEDB DATA HEALTH"
               meta={
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.06em] text-[#A1A1AA] uppercase">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.06em] text-[var(--text-muted)] uppercase">
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      coverage.car_data > 0 ? "bg-emerald-400" : "bg-amber-400"
+                      coverage.car_data > 0
+                        ? "bg-[var(--status-positive-dot)]"
+                        : "bg-[var(--status-warning-dot)]"
                     }`}
                   />
                   {coverage.car_data > 0 ? "TELEMETRY READY" : "NO CAR DATA"}
                 </span>
               }
             />
-            <div className="grid grid-cols-2 divide-x divide-y divide-[#222227]">
+            <div className="grid grid-cols-2 divide-x divide-y divide-[var(--border-hairline)]">
               {healthMetrics.map((item) => (
                 <div key={item.key} className="flex items-center justify-between gap-2 px-4 py-2.5">
-                  <span className="flex items-center gap-1.5 text-[11px] text-[#A1A1AA]">
+                  <span className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
                     <span
                       className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                        item.count > 0 ? "bg-emerald-400" : "bg-amber-400"
+                        item.count > 0
+                          ? "bg-[var(--status-positive-dot)]"
+                          : "bg-[var(--status-warning-dot)]"
                       }`}
                     />
                     <span>{item.label}</span>
                   </span>
-                  <span className="telemetry-num text-xs font-semibold text-[#F4F4F5]">
+                  <span className="telemetry-num text-xs font-semibold text-[var(--text-primary)]">
                     {formatInteger(item.count)}
                   </span>
                 </div>
@@ -892,7 +906,7 @@ export function SessionHubPage() {
       {/* 3. Compact Session Driver Roster */}
       <section
         aria-label="Session Driver Roster"
-        className="rounded-sm border border-[#222227] bg-[#111114]"
+        className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
       >
         <SectionHeading
           title="SESSION DRIVER ROSTER"
@@ -918,13 +932,13 @@ export function SessionHubPage() {
         />
 
         <div className="overflow-hidden">
-          <div className="-mr-px -mb-px grid bg-[#111114] sm:grid-cols-2 lg:grid-cols-4">
+          <div className="-mr-px -mb-px grid bg-[var(--bg-surface)] sm:grid-cols-2 lg:grid-cols-4">
             {visibleRoster.map((driver) => {
-              const teamColor = normalizeTeamColor(driver.team_colour);
+              const teamColor = normalizeTeamColor(driver.team_colour, theme);
               return (
                 <div
                   key={driver.driver_number}
-                  className="flex items-center justify-between gap-2.5 border-r border-b border-[#222227] bg-[#111114] px-4 py-3 transition-colors hover:bg-[#18181C]"
+                  className="flex items-center justify-between gap-2.5 border-r border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 transition-colors hover:bg-[var(--bg-row-hover)]"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
                     <span
@@ -934,27 +948,29 @@ export function SessionHubPage() {
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-display text-xs font-bold tracking-wide text-[#F4F4F5] uppercase">
+                        <span className="font-display text-xs font-bold tracking-wide text-[var(--text-primary)] uppercase">
                           {driver.name_acronym}
                         </span>
-                        <span className="telemetry-num text-[11px] text-[#71717A]">
+                        <span className="telemetry-num text-[11px] text-[var(--text-faint)]">
                           #{driver.driver_number}
                         </span>
                       </div>
-                      <div className="truncate text-[11px] text-[#A1A1AA]">{driver.full_name}</div>
-                      <div className="truncate text-[10px] text-[#71717A]">
+                      <div className="truncate text-[11px] text-[var(--text-muted)]">
+                        {driver.full_name}
+                      </div>
+                      <div className="truncate text-[10px] text-[var(--text-faint)]">
                         {driver.team_name ?? "-"}
                       </div>
                     </div>
                   </div>
 
                   {driver.is_tracked ? (
-                    <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-medium tracking-wider text-[#A1A1AA] uppercase">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                    <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-medium tracking-wider text-[var(--text-muted)] uppercase">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-positive-dot)]" />
                       Tracked
                     </span>
                   ) : (
-                    <span className="shrink-0 text-[10px] tracking-wider text-[#71717A] uppercase">
+                    <span className="shrink-0 text-[10px] tracking-wider text-[var(--text-faint)] uppercase">
                       Context Only
                     </span>
                   )}

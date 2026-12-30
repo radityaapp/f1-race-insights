@@ -33,6 +33,7 @@ import {
 } from "@/features/telemetry/telemetryTransforms";
 import { normalizeTeamColor } from "@/lib/f1Theme";
 import { formatDistanceM, formatInteger, formatLapTime, formatNumber } from "@/lib/utils";
+import { useTheme } from "@/theme/ThemeContext";
 
 const RESOLUTION_OPTIONS = [250, 500, 1000] as const;
 type GridResolution = (typeof RESOLUTION_OPTIONS)[number];
@@ -91,7 +92,7 @@ function getErrorCopy(error: unknown): {
 function TelemetryWorkbenchSkeleton() {
   return (
     <div className="space-y-4" aria-label="Loading telemetry workbench">
-      <div className="rounded-sm border border-[#222227] bg-[#111114] p-5">
+      <div className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
         <Skeleton className="h-5 w-72" />
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Skeleton className="h-8 w-full" />
@@ -100,7 +101,7 @@ function TelemetryWorkbenchSkeleton() {
           <Skeleton className="h-8 w-full" />
         </div>
       </div>
-      <div className="rounded-sm border border-[#222227] bg-[#111114] p-4">
+      <div className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-20 w-full" />
@@ -108,7 +109,7 @@ function TelemetryWorkbenchSkeleton() {
           <Skeleton className="h-20 w-full" />
         </div>
       </div>
-      <div className="space-y-3 rounded-sm border border-[#222227] bg-[#111114] p-4">
+      <div className="space-y-3 rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
         <Skeleton className="h-40 w-full" />
         <Skeleton className="h-52 w-full" />
         <Skeleton className="h-32 w-full" />
@@ -120,6 +121,7 @@ function TelemetryWorkbenchSkeleton() {
 }
 
 export function TelemetryWorkbenchPage() {
+  const { theme } = useTheme();
   const ingestionDrawer = useContext(IngestionDrawerContext);
   const [searchParams, setSearchParams] = useSearchParams();
   const {
@@ -274,8 +276,9 @@ export function TelemetryWorkbenchPage() {
     return buildTelemetryPanelOptions({
       comparison: compareQuery.data,
       sectorBoundaries,
+      theme,
     });
-  }, [compareQuery.data, sectorBoundaries]);
+  }, [compareQuery.data, sectorBoundaries, theme]);
 
   const activeStyles = useMemo(() => {
     if (!compareQuery.data) {
@@ -286,8 +289,9 @@ export function TelemetryWorkbenchPage() {
       compareQuery.data.lap_a,
       compareQuery.data.driver_b,
       compareQuery.data.lap_b,
+      theme,
     );
-  }, [compareQuery.data]);
+  }, [compareQuery.data, theme]);
 
   const previewStyles = useMemo(() => {
     if (activeStyles) {
@@ -299,10 +303,11 @@ export function TelemetryWorkbenchPage() {
         resolvedSelection.lapA,
         driverBPace.driver,
         resolvedSelection.lapB,
+        theme,
       );
     }
     return null;
-  }, [activeStyles, driverAPace, driverBPace, resolvedSelection]);
+  }, [activeStyles, driverAPace, driverBPace, resolvedSelection, theme]);
 
   const handleSwapAB = () => {
     if (!resolvedSelection) return;
@@ -335,9 +340,9 @@ export function TelemetryWorkbenchPage() {
       <Alert variant="destructive">
         <ShieldAlert className="h-4 w-4" />
         <AlertTitle>Unable to load sessions ({info.code})</AlertTitle>
-        <AlertDescription className="space-y-3">
+        <AlertDescription className="space-y-3 text-[var(--status-danger-body)]">
           <p>{info.message}</p>
-          <p className="telemetry-num text-[11px] text-red-200/80">
+          <p className="telemetry-num text-[11px] opacity-85">
             Target API: {getDisplayApiTarget()}
             {info.requestId ? ` | Request ID: ${info.requestId}` : ""}
           </p>
@@ -387,7 +392,7 @@ export function TelemetryWorkbenchPage() {
         <AlertTitle>
           Unable to load driver laps for session #{selectedSessionKey} ({info.code})
         </AlertTitle>
-        <AlertDescription className="space-y-3">
+        <AlertDescription className="space-y-3 text-[var(--status-danger-body)]">
           <p>{info.message}</p>
           <Button variant="secondary" size="sm" onClick={() => void paceQuery.refetch()}>
             <RefreshCw className="h-3.5 w-3.5" />
@@ -403,8 +408,10 @@ export function TelemetryWorkbenchPage() {
     compareQuery.error instanceof ApiError &&
     (compareQuery.error.status === 404 || compareQuery.error.status === 422);
 
-  const colorA = previewStyles?.colorA ?? normalizeTeamColor(driverAPace?.driver.team_colour);
-  const colorB = previewStyles?.colorB ?? normalizeTeamColor(driverBPace?.driver.team_colour);
+  const colorA =
+    previewStyles?.colorA ?? normalizeTeamColor(driverAPace?.driver.team_colour, theme);
+  const colorB =
+    previewStyles?.colorB ?? normalizeTeamColor(driverBPace?.driver.team_colour, theme);
   const isSectorAnchored = compareQuery.data?.normalization_mode === "sector_anchored";
 
   return (
@@ -412,15 +419,15 @@ export function TelemetryWorkbenchPage() {
       {/* Compact 3-Row Unified Pit-Wall Control Panel */}
       <section
         aria-label="Telemetry Workbench Controls"
-        className="rounded-sm border border-[#222227] border-l-[3px] border-l-[#E10600] bg-[#111114]"
+        className="rounded-sm border border-[var(--border-hairline)] border-l-[3px] border-l-[#E10600] bg-[var(--bg-surface)]"
       >
         {/* Row 1: Header & Inline Actions */}
         <div className="flex flex-col gap-3 px-5 py-3.5 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
-            <h1 className="font-display text-xl font-bold tracking-tight text-[#F4F4F5] sm:text-2xl">
+            <h1 className="font-display text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl">
               5-Panel Telemetry Workbench
             </h1>
-            <p className="text-xs text-[#A1A1AA]">
+            <p className="text-xs text-[var(--text-muted)]">
               {selectedSession
                 ? `${selectedSession.year} ${selectedSession.country_name ?? selectedSession.location ?? "Grand Prix"} - ${selectedSession.session_name}`
                 : "Race Session"}{" "}
@@ -434,9 +441,9 @@ export function TelemetryWorkbenchPage() {
               size="sm"
               onClick={handleSwapAB}
               disabled={!resolvedSelection}
-              className="h-8 border-[#2E2E35] bg-[#09090B] text-[#F4F4F5] hover:border-[#3F3F46] hover:bg-[#18181C]"
+              className="h-8 border-[var(--border-strong)] bg-[var(--bg-control)] text-[var(--text-primary)] hover:border-[var(--border-hover)] hover:bg-[var(--bg-surface-elevated)]"
             >
-              <ArrowLeftRight className="h-3.5 w-3.5 text-[#A1A1AA]" />
+              <ArrowLeftRight className="h-3.5 w-3.5 text-[var(--text-muted)]" />
               <span>Swap A/B</span>
             </Button>
             <Button
@@ -445,9 +452,9 @@ export function TelemetryWorkbenchPage() {
               onClick={handleSelfPrevCleanLap}
               disabled={!resolvedSelection || !driverAPace}
               title="Compare Driver A's selected lap against their nearest preceding clean lap"
-              className="h-8 border-[#2E2E35] bg-[#09090B] text-[#F4F4F5] hover:border-[#3F3F46] hover:bg-[#18181C]"
+              className="h-8 border-[var(--border-strong)] bg-[var(--bg-control)] text-[var(--text-primary)] hover:border-[var(--border-hover)] hover:bg-[var(--bg-surface-elevated)]"
             >
-              <History className="h-3.5 w-3.5 text-[#A1A1AA]" />
+              <History className="h-3.5 w-3.5 text-[var(--text-muted)]" />
               <span>Self Prev Clean Lap</span>
             </Button>
             <Button
@@ -455,9 +462,9 @@ export function TelemetryWorkbenchPage() {
               size="sm"
               onClick={handleResetZoom}
               disabled={!compareQuery.data}
-              className="h-8 border-[#2E2E35] bg-[#09090B] text-[#F4F4F5] hover:border-[#3F3F46] hover:bg-[#18181C]"
+              className="h-8 border-[var(--border-strong)] bg-[var(--bg-control)] text-[var(--text-primary)] hover:border-[var(--border-hover)] hover:bg-[var(--bg-surface-elevated)]"
             >
-              <RotateCcw className="h-3.5 w-3.5 text-[#A1A1AA]" />
+              <RotateCcw className="h-3.5 w-3.5 text-[var(--text-muted)]" />
               <span>Reset Zoom</span>
             </Button>
 
@@ -481,11 +488,11 @@ export function TelemetryWorkbenchPage() {
 
         {/* Row 2: Hairline-Split Reference Lap A vs Comparison Lap B */}
         {orderedDrivers.length === 0 || !resolvedSelection ? (
-          <div className="border-t border-[#222227] px-5 py-4 text-center text-xs text-[#71717A]">
+          <div className="border-t border-[var(--border-hairline)] px-5 py-4 text-center text-xs text-[var(--text-faint)]">
             No tracked driver laps were found for this session.
           </div>
         ) : (
-          <div className="grid divide-y divide-[#222227] border-t border-[#222227] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+          <div className="grid divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
             {/* Reference Lap A */}
             <div className="flex flex-col gap-2 px-5 py-3">
               <div className="flex items-center justify-between gap-2">
@@ -495,11 +502,11 @@ export function TelemetryWorkbenchPage() {
                     style={{ backgroundColor: colorA }}
                     aria-hidden="true"
                   />
-                  <span className="text-[10px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
+                  <span className="text-[10px] font-semibold tracking-[0.1em] text-[var(--text-muted)] uppercase">
                     Reference Lap A
                   </span>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-medium tracking-wider text-[#71717A] uppercase">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-medium tracking-wider text-[var(--text-faint)] uppercase">
                   <span
                     className="inline-block h-[2px] w-4"
                     style={{ backgroundColor: colorA }}
@@ -533,7 +540,7 @@ export function TelemetryWorkbenchPage() {
                         lapA: hasCurrentLap ? resolvedSelection.lapA : fallbackLap,
                       });
                     }}
-                    className="h-8 w-full rounded-sm border border-[#2E2E35] bg-[#09090B] px-2.5 text-xs text-[#F4F4F5] transition-colors hover:border-[#3F3F46] focus:outline-none focus-visible:border-[#71717A]"
+                    className="h-8 w-full rounded-sm border border-[var(--border-strong)] bg-[var(--bg-control)] px-2.5 text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-hover)] focus:outline-none focus-visible:border-[var(--border-focus)]"
                   >
                     {orderedDrivers.map((d) => (
                       <option key={d.driver.driver_number} value={String(d.driver.driver_number)}>
@@ -558,7 +565,7 @@ export function TelemetryWorkbenchPage() {
                         updateTelemetryParams({ lapA: nextLap });
                       }
                     }}
-                    className="telemetry-num h-8 w-full rounded-sm border border-[#2E2E35] bg-[#09090B] px-2.5 text-xs text-[#F4F4F5] transition-colors hover:border-[#3F3F46] focus:outline-none focus-visible:border-[#71717A]"
+                    className="telemetry-num h-8 w-full rounded-sm border border-[var(--border-strong)] bg-[var(--bg-control)] px-2.5 text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-hover)] focus:outline-none focus-visible:border-[var(--border-focus)]"
                   >
                     {lapsA.map((lap) => (
                       <option key={lap.lap_number} value={String(lap.lap_number)}>
@@ -579,11 +586,11 @@ export function TelemetryWorkbenchPage() {
                     style={{ backgroundColor: colorB }}
                     aria-hidden="true"
                   />
-                  <span className="text-[10px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
+                  <span className="text-[10px] font-semibold tracking-[0.1em] text-[var(--text-muted)] uppercase">
                     Comparison Lap B
                   </span>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-medium tracking-wider text-[#71717A] uppercase">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-medium tracking-wider text-[var(--text-faint)] uppercase">
                   <span
                     className="inline-block w-4 border-t-2"
                     style={{
@@ -626,7 +633,7 @@ export function TelemetryWorkbenchPage() {
                         lapB: hasCurrentLap ? resolvedSelection.lapB : fallbackLap,
                       });
                     }}
-                    className="h-8 w-full rounded-sm border border-[#2E2E35] bg-[#09090B] px-2.5 text-xs text-[#F4F4F5] transition-colors hover:border-[#3F3F46] focus:outline-none focus-visible:border-[#71717A]"
+                    className="h-8 w-full rounded-sm border border-[var(--border-strong)] bg-[var(--bg-control)] px-2.5 text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-hover)] focus:outline-none focus-visible:border-[var(--border-focus)]"
                   >
                     {orderedDrivers.map((d) => (
                       <option key={d.driver.driver_number} value={String(d.driver.driver_number)}>
@@ -651,7 +658,7 @@ export function TelemetryWorkbenchPage() {
                         updateTelemetryParams({ lapB: nextLap });
                       }
                     }}
-                    className="telemetry-num h-8 w-full rounded-sm border border-[#2E2E35] bg-[#09090B] px-2.5 text-xs text-[#F4F4F5] transition-colors hover:border-[#3F3F46] focus:outline-none focus-visible:border-[#71717A]"
+                    className="telemetry-num h-8 w-full rounded-sm border border-[var(--border-strong)] bg-[var(--bg-control)] px-2.5 text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-hover)] focus:outline-none focus-visible:border-[var(--border-focus)]"
                   >
                     {lapsB.map((lap) => (
                       <option key={lap.lap_number} value={String(lap.lap_number)}>
@@ -667,24 +674,26 @@ export function TelemetryWorkbenchPage() {
 
         {/* Row 3: Integrated Normalization & Active-Aero Metadata Strip */}
         {compareQuery.data && telemetrySummary ? (
-          <div className="telemetry-num flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-[#222227] bg-[#09090B]/60 px-5 py-2 text-[11px] text-[#A1A1AA]">
+          <div className="telemetry-num flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] px-5 py-2 text-[11px] text-[var(--text-muted)]">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span
-                className="inline-flex items-center gap-1.5 font-medium text-[#F4F4F5]"
+                className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)]"
                 data-testid="normalization-mode-badge"
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
-                    isSectorAnchored ? "bg-emerald-400" : "bg-amber-400"
+                    isSectorAnchored
+                      ? "bg-[var(--status-positive-dot)]"
+                      : "bg-[var(--status-warning-dot)]"
                   }`}
                 />
                 <span>mode: {compareQuery.data.normalization_mode}</span>
               </span>
-              <span className="text-[#2E2E35]" aria-hidden="true">
+              <span className="text-[var(--border-strong)]" aria-hidden="true">
                 |
               </span>
               <span>Ref: {formatDistanceM(compareQuery.data.reference_distance_m, 1)}</span>
-              <span className="text-[#2E2E35]" aria-hidden="true">
+              <span className="text-[var(--border-strong)]" aria-hidden="true">
                 |
               </span>
               <span>
@@ -693,7 +702,7 @@ export function TelemetryWorkbenchPage() {
                   ? ` (${formatNumber(telemetrySummary.distanceDiscrepancyAPct, 2)}%)`
                   : ""}
               </span>
-              <span className="text-[#2E2E35]" aria-hidden="true">
+              <span className="text-[var(--border-strong)]" aria-hidden="true">
                 |
               </span>
               <span>
@@ -702,14 +711,14 @@ export function TelemetryWorkbenchPage() {
                   ? ` (${formatNumber(telemetrySummary.distanceDiscrepancyBPct, 2)}%)`
                   : ""}
               </span>
-              <span className="text-[#2E2E35]" aria-hidden="true">
+              <span className="text-[var(--border-strong)]" aria-hidden="true">
                 |
               </span>
               <span>
                 Samples: {formatInteger(compareQuery.data.sample_count_a)} /{" "}
                 {formatInteger(compareQuery.data.sample_count_b)}
               </span>
-              <span className="text-[#2E2E35]" aria-hidden="true">
+              <span className="text-[var(--border-strong)]" aria-hidden="true">
                 |
               </span>
               <span>Grid: {formatInteger(compareQuery.data.point_count)} pts</span>
@@ -717,7 +726,7 @@ export function TelemetryWorkbenchPage() {
 
             {telemetrySummary.allDrsNull ? (
               <span
-                className="rounded-sm border border-[#222227] bg-[#111114] px-2 py-0.5 text-[10px] text-[#A1A1AA]"
+                className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] text-[var(--text-muted)]"
                 data-testid="drs-null-note"
                 title="OpenF1 2026 car_data emits null legacy DRS values under active-aero regulations."
               >
@@ -731,7 +740,7 @@ export function TelemetryWorkbenchPage() {
       {/* Telemetry Comparison Content */}
       {compareQuery.isLoading ? (
         <div
-          className="space-y-3 rounded-sm border border-[#222227] bg-[#111114] p-5"
+          className="space-y-3 rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
           aria-label="Loading aligned telemetry traces"
         >
           <Skeleton className="h-12 w-full" />
@@ -746,9 +755,9 @@ export function TelemetryWorkbenchPage() {
             <Alert variant="warning" data-testid="telemetry-missing-alert">
               <Database className="h-4 w-4" />
               <AlertTitle>Telemetry Trace Unavailable ({info.code})</AlertTitle>
-              <AlertDescription className="space-y-2.5">
+              <AlertDescription className="space-y-2.5 text-[var(--status-warning-body)]">
                 <p>{info.message}</p>
-                <p className="text-[11px] text-amber-200/80">
+                <p className="text-[11px] opacity-85">
                   This lap pair may lack stored car_data samples (for example, if the session was
                   ingested without car_data or a driver retired early). Select another lap or
                   re-ingest with car_data enabled.
@@ -768,10 +777,10 @@ export function TelemetryWorkbenchPage() {
             <Alert variant="destructive" data-testid="telemetry-error-alert">
               <ShieldAlert className="h-4 w-4" />
               <AlertTitle>Failed to load telemetry comparison ({info.code})</AlertTitle>
-              <AlertDescription className="space-y-3">
+              <AlertDescription className="space-y-3 text-[var(--status-danger-body)]">
                 <p>{info.message}</p>
                 {info.requestId ? (
-                  <p className="telemetry-num text-[11px] text-red-200/80">
+                  <p className="telemetry-num text-[11px] opacity-85">
                     Request ID: {info.requestId}
                   </p>
                 ) : null}
@@ -790,17 +799,17 @@ export function TelemetryWorkbenchPage() {
           {/* 5-Panel Synchronized Distance Traces Stack */}
           <section
             aria-label="Synchronized Distance Traces"
-            className="rounded-sm border border-[#222227] bg-[#111114]"
+            className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] px-5 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-5 py-2.5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
+                <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[var(--text-muted)] uppercase">
                   <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
                     /
                   </span>
                   Synchronized Distance Traces
                 </h2>
-                <span className="text-[#2E2E35]" aria-hidden="true">
+                <span className="text-[var(--border-strong)]" aria-hidden="true">
                   |
                 </span>
                 <div className="flex items-center gap-2 text-xs font-semibold">
@@ -811,7 +820,7 @@ export function TelemetryWorkbenchPage() {
                     />
                     <span style={{ color: activeStyles.colorA }}>{activeStyles.labelA}</span>
                   </span>
-                  <span className="text-[10px] font-normal text-[#52525B]">vs</span>
+                  <span className="text-[10px] font-normal text-[var(--text-disabled)]">vs</span>
                   <span className="inline-flex items-center gap-1.5">
                     <span
                       className="inline-block w-3.5 border-t-2"
@@ -826,23 +835,23 @@ export function TelemetryWorkbenchPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]">
-                <span className="inline-flex items-center gap-1.5 font-medium text-emerald-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                <span className="inline-flex items-center gap-1.5 font-medium text-[var(--status-positive)]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-positive-dot)]" />
                   <span className="telemetry-num">+Delta:</span> {activeStyles.labelA} faster
                 </span>
-                <span className="inline-flex items-center gap-1.5 font-medium text-amber-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                <span className="inline-flex items-center gap-1.5 font-medium text-[var(--status-warning)]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-warning-dot)]" />
                   <span className="telemetry-num">-Delta:</span> {activeStyles.labelB} faster
                 </span>
-                <span className="telemetry-num hidden text-[#71717A] xl:inline">
+                <span className="telemetry-num hidden text-[var(--text-faint)] xl:inline">
                   SYNC: {TELEMETRY_SYNC_GROUP}
                 </span>
               </div>
             </div>
 
-            <div className="divide-y divide-[#222227]">
+            <div className="divide-y divide-[var(--border-hairline)]">
               <div className="px-3 pt-2 pb-1">
-                <div className="mb-0.5 flex items-center justify-between px-1 text-[10px] font-semibold tracking-[0.06em] text-[#71717A] uppercase">
+                <div className="mb-0.5 flex items-center justify-between px-1 text-[10px] font-semibold tracking-[0.06em] text-[var(--text-faint)] uppercase">
                   <span>
                     <span className="telemetry-num">01 /</span> Cumulative Time Delta (
                     <span className="telemetry-num lowercase">delta_s = B - A</span>)
@@ -859,7 +868,7 @@ export function TelemetryWorkbenchPage() {
               </div>
 
               <div className="px-3 pt-2 pb-1">
-                <div className="mb-0.5 px-1 text-[10px] font-semibold tracking-[0.06em] text-[#71717A] uppercase">
+                <div className="mb-0.5 px-1 text-[10px] font-semibold tracking-[0.06em] text-[var(--text-faint)] uppercase">
                   <span className="telemetry-num">02 /</span> Speed Trace (km/h)
                 </div>
                 <EChartBox
@@ -872,7 +881,7 @@ export function TelemetryWorkbenchPage() {
               </div>
 
               <div className="px-3 pt-2 pb-1">
-                <div className="mb-0.5 px-1 text-[10px] font-semibold tracking-[0.06em] text-[#71717A] uppercase">
+                <div className="mb-0.5 px-1 text-[10px] font-semibold tracking-[0.06em] text-[var(--text-faint)] uppercase">
                   <span className="telemetry-num">03 /</span> Throttle Application (%)
                 </div>
                 <EChartBox
@@ -885,7 +894,7 @@ export function TelemetryWorkbenchPage() {
               </div>
 
               <div className="px-3 pt-2 pb-1">
-                <div className="mb-0.5 px-1 text-[10px] font-semibold tracking-[0.06em] text-[#71717A] uppercase">
+                <div className="mb-0.5 px-1 text-[10px] font-semibold tracking-[0.06em] text-[var(--text-faint)] uppercase">
                   <span className="telemetry-num">04 /</span> Brake Activation (Discrete Step)
                 </div>
                 <EChartBox
@@ -898,7 +907,7 @@ export function TelemetryWorkbenchPage() {
               </div>
 
               <div className="px-3 pt-2 pb-2.5">
-                <div className="mb-0.5 px-1 text-[10px] font-semibold tracking-[0.06em] text-[#71717A] uppercase">
+                <div className="mb-0.5 px-1 text-[10px] font-semibold tracking-[0.06em] text-[var(--text-faint)] uppercase">
                   <span className="telemetry-num">05 /</span> Gear Selection (
                   <span className="telemetry-num lowercase">n_gear 1-8</span>, Discrete Step &amp;
                   Distance Zoom)
