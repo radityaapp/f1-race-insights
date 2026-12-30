@@ -13,6 +13,7 @@ import {
 } from "@/features/pace/paceTransforms";
 import { getTyreCompoundStyle, normalizeTeamColor } from "@/lib/f1Theme";
 import { formatLapTime, formatSignedDelta, formatTempC, formatZScore } from "@/lib/utils";
+import { useTheme } from "@/theme/ThemeContext";
 
 export interface AnomalyInspectorPanelProps {
   readonly sessionKey: number;
@@ -29,6 +30,7 @@ export function AnomalyInspectorPanel({
   zThreshold,
   totalRaceLaps,
 }: AnomalyInspectorPanelProps) {
+  const { theme } = useTheme();
   const navigate = useNavigate();
   const [driverFilter, setDriverFilter] = useState<string>("ALL");
   const [directionFilter, setDirectionFilter] = useState<"ALL" | AnomalyDirection>("ALL");
@@ -37,10 +39,10 @@ export function AnomalyInspectorPanel({
   const driverColorMap = useMemo(() => {
     const map = new Map<number, string>();
     for (const d of drivers) {
-      map.set(d.driver.driver_number, normalizeTeamColor(d.driver.team_colour));
+      map.set(d.driver.driver_number, normalizeTeamColor(d.driver.team_colour, theme));
     }
     return map;
-  }, [drivers]);
+  }, [drivers, theme]);
 
   const driverOptions = useMemo(() => {
     const seen = new Map<number, string>();
@@ -70,24 +72,25 @@ export function AnomalyInspectorPanel({
         metric: chartMetric,
         zThreshold,
         totalRaceLaps,
+        theme,
       }),
-    [filteredAnomalies, chartMetric, zThreshold, totalRaceLaps],
+    [filteredAnomalies, chartMetric, zThreshold, totalRaceLaps, theme],
   );
 
   return (
     <section
       aria-label="Anomaly Inspector"
-      className="rounded-sm border border-[#222227] bg-[#111114]"
+      className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
     >
-      <div className="flex flex-col gap-3 border-b border-[#222227] px-5 py-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[var(--border-hairline)] px-5 py-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
+          <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[var(--text-muted)] uppercase">
             <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
               /
             </span>
             Anomaly Inspector (EWMA Residual & Rolling Z-Score)
           </h2>
-          <p className="mt-0.5 text-[11px] text-[#71717A]">
+          <p className="mt-0.5 text-[11px] text-[var(--text-faint)]">
             Clean-lap pace spikes sorted by |Z-Score| descending with direct jump to
             distance-aligned telemetry
           </p>
@@ -103,7 +106,7 @@ export function AnomalyInspectorPanel({
               aria-label="Filter anomalies by driver"
               value={driverFilter}
               onChange={(e) => setDriverFilter(e.target.value)}
-              className="h-8 rounded-sm border border-[#2E2E35] bg-[#09090B] px-2.5 text-xs text-[#F4F4F5] transition-colors hover:border-[#3F3F46] focus:outline-none focus-visible:border-[#71717A]"
+              className="h-8 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-control)] px-2.5 text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-hover)] focus:outline-none focus-visible:border-[var(--border-focus)]"
             >
               <option value="ALL">All Drivers ({anomalies.length})</option>
               {driverOptions.map(([num, code]) => (
@@ -154,14 +157,14 @@ export function AnomalyInspectorPanel({
       </div>
 
       {filteredAnomalies.length === 0 ? (
-        <div className="border-t border-[#222227] px-5 py-8 text-center text-xs text-[#71717A]">
+        <div className="border-t border-[var(--border-hairline)] px-5 py-8 text-center text-xs text-[var(--text-faint)]">
           No clean anomalies match the current driver and direction filters.
         </div>
       ) : (
-        <div className="overflow-x-auto border-t border-[#222227]">
+        <div className="overflow-x-auto border-t border-[var(--border-hairline)]">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[#222227] bg-[#0D0D10] text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
+              <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] text-[10px] font-semibold tracking-[0.08em] text-[var(--text-faint)] uppercase">
                 <th className="px-4 py-2.5 text-right">#</th>
                 <th className="px-3 py-2.5">Driver</th>
                 <th className="px-3 py-2.5 text-right">Lap</th>
@@ -176,7 +179,7 @@ export function AnomalyInspectorPanel({
                 <th className="px-4 py-2.5 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#222227]">
+            <tbody className="divide-y divide-[var(--border-hairline)]">
               {filteredAnomalies.map((record, idx) => {
                 const compoundStyle = getTyreCompoundStyle(record.compound);
                 const teamColor = driverColorMap.get(record.driver_number) ?? "#71717A";
@@ -184,9 +187,11 @@ export function AnomalyInspectorPanel({
                 return (
                   <tr
                     key={`${record.driver_number}-${record.lap_number}`}
-                    className="transition-colors hover:bg-[#18181C]/80"
+                    className="transition-colors hover:bg-[var(--bg-row-hover)]"
                   >
-                    <td className="telemetry-num px-4 py-2 text-right text-[#71717A]">{idx + 1}</td>
+                    <td className="telemetry-num px-4 py-2 text-right text-[var(--text-faint)]">
+                      {idx + 1}
+                    </td>
                     <td className="px-3 py-2">
                       <div className="flex items-center gap-2">
                         <span
@@ -194,15 +199,15 @@ export function AnomalyInspectorPanel({
                           style={{ backgroundColor: teamColor }}
                           aria-hidden="true"
                         />
-                        <span className="font-display text-xs font-bold tracking-wide text-[#F4F4F5] uppercase">
+                        <span className="font-display text-xs font-bold tracking-wide text-[var(--text-primary)] uppercase">
                           {record.name_acronym}
                         </span>
-                        <span className="telemetry-num text-[10px] text-[#71717A]">
+                        <span className="telemetry-num text-[10px] text-[var(--text-faint)]">
                           #{record.driver_number}
                         </span>
                       </div>
                     </td>
-                    <td className="telemetry-num px-3 py-2 text-right font-semibold text-[#F4F4F5]">
+                    <td className="telemetry-num px-3 py-2 text-right font-semibold text-[var(--text-primary)]">
                       L{record.lap_number}
                     </td>
                     <td className="px-3 py-2">
@@ -217,44 +222,44 @@ export function AnomalyInspectorPanel({
                       <span
                         className={`inline-flex items-center rounded-sm border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
                           isFast
-                            ? "border-sky-500/40 bg-sky-500/10 text-sky-300"
-                            : "border-[#E10600]/45 bg-[#E10600]/12 text-[#FF6B66]"
+                            ? "border-[var(--status-info-border)] bg-[var(--status-info-bg)] text-[var(--status-info)]"
+                            : "border-[var(--status-danger-border)] bg-[var(--status-danger-tint)] text-[var(--status-danger)]"
                         }`}
                       >
                         {record.direction}
                       </span>
                     </td>
-                    <td className="telemetry-num px-3 py-2 text-right text-[#A1A1AA]">
+                    <td className="telemetry-num px-3 py-2 text-right text-[var(--text-muted)]">
                       {formatLapTime(record.raw_lap_duration_s)}
                     </td>
-                    <td className="telemetry-num px-3 py-2 text-right text-[#F4F4F5]">
+                    <td className="telemetry-num px-3 py-2 text-right text-[var(--text-primary)]">
                       {formatLapTime(record.fuel_corrected_s)}
                     </td>
-                    <td className="telemetry-num px-3 py-2 text-right text-[#71717A]">
+                    <td className="telemetry-num px-3 py-2 text-right text-[var(--text-faint)]">
                       {formatLapTime(record.ewma_s)}
                     </td>
                     <td
                       className={`telemetry-num px-3 py-2 text-right font-medium ${
-                        isFast ? "text-sky-300" : "text-[#FF6B66]"
+                        isFast ? "text-[var(--status-info)]" : "text-[var(--status-danger)]"
                       }`}
                     >
                       {formatSignedDelta(record.ewma_residual_s)}
                     </td>
                     <td
                       className={`telemetry-num px-3 py-2 text-right font-semibold ${
-                        isFast ? "text-sky-300" : "text-[#FF6B66]"
+                        isFast ? "text-[var(--status-info)]" : "text-[var(--status-danger)]"
                       }`}
                     >
                       {formatZScore(record.z_score)}
                     </td>
-                    <td className="telemetry-num px-3 py-2 text-right text-[#D4D4D8]">
+                    <td className="telemetry-num px-3 py-2 text-right text-[var(--text-secondary)]">
                       {formatTempC(record.nearest_weather?.track_temperature_c)}
                     </td>
                     <td className="px-4 py-2 text-right">
                       <Button
                         variant="outline"
                         size="sm"
-                        className="h-7 border-[#2E2E35] bg-[#09090B] px-2 text-[10px] tracking-wide text-[#F4F4F5] hover:border-[#E10600]/70 hover:bg-[#18181C]"
+                        className="h-7 border-[var(--border-strong)] bg-[var(--bg-control)] px-2 text-[10px] tracking-wide text-[var(--text-primary)] hover:border-[#E10600]/70 hover:bg-[var(--bg-surface-elevated)]"
                         onClick={() => {
                           navigate(
                             `/telemetry?session=${sessionKey}&driverA=${record.driver_number}&lapA=${record.lap_number}`,

@@ -66,22 +66,22 @@ export function RaceControlFeed({ events, isLoading }: RaceControlFeedProps) {
   return (
     <section
       aria-label="Race Control Feed"
-      className="rounded-sm border border-[#222227] bg-[#111114]"
+      className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
     >
-      <div className="flex flex-col gap-3 border-b border-[#222227] px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[var(--border-hairline)] px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
+            <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[var(--text-muted)] uppercase">
               <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
                 /
               </span>
               Race Control Feed
             </h2>
-            <span className="telemetry-num rounded-sm border border-[#222227] bg-[#09090B] px-1.5 py-0.5 text-[10px] text-[#A1A1AA]">
+            <span className="telemetry-num rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-control)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
               {visibleEvents.length} / {events.length}
             </span>
           </div>
-          <p className="mt-0.5 text-[11px] text-[#71717A]">
+          <p className="mt-0.5 text-[11px] text-[var(--text-faint)]">
             Full-session flags, VSC/SC deployments, and steward notices aligned with pace gating
           </p>
         </div>
@@ -93,12 +93,14 @@ export function RaceControlFeed({ events, isLoading }: RaceControlFeedProps) {
             onClick={() => setKeyOnly((prev) => !prev)}
             className={`inline-flex h-8 items-center gap-1.5 rounded-sm border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#E10600] ${
               keyOnly
-                ? "border-[#2E2E35] bg-[#18181C] text-[#F4F4F5]"
-                : "border-[#222227] bg-[#09090B] text-[#A1A1AA] hover:text-[#F4F4F5]"
+                ? "border-[var(--border-strong)] bg-[var(--bg-control-active)] text-[var(--text-primary)]"
+                : "border-[var(--border-hairline)] bg-[var(--bg-control)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             }`}
           >
             <span
-              className={`h-1.5 w-1.5 rounded-full ${keyOnly ? "bg-[#E10600]" : "bg-[#52525B]"}`}
+              className={`h-1.5 w-1.5 rounded-full ${
+                keyOnly ? "bg-[#E10600]" : "bg-[var(--text-disabled)]"
+              }`}
             />
             <span>{keyOnly ? "Key Events Only" : "All Events"}</span>
           </button>
@@ -126,7 +128,7 @@ export function RaceControlFeed({ events, isLoading }: RaceControlFeedProps) {
 
       {expanded ? (
         <div>
-          <div className="flex flex-wrap items-center gap-2 border-b border-[#222227] bg-[#0D0D10] px-5 py-2.5">
+          <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] px-5 py-2.5">
             <label htmlFor="rc-category-filter" className="sr-only">
               Filter race control by category
             </label>
@@ -135,7 +137,7 @@ export function RaceControlFeed({ events, isLoading }: RaceControlFeedProps) {
               aria-label="Filter race control by category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="h-8 rounded-sm border border-[#2E2E35] bg-[#09090B] px-2.5 text-xs text-[#F4F4F5] transition-colors hover:border-[#3F3F46] focus:outline-none focus-visible:border-[#71717A]"
+              className="h-8 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-control)] px-2.5 text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-hover)] focus:outline-none focus-visible:border-[var(--border-focus)]"
             >
               <option value="ALL">All Categories</option>
               {categories.map((cat) => (
@@ -153,7 +155,7 @@ export function RaceControlFeed({ events, isLoading }: RaceControlFeedProps) {
               aria-label="Filter race control by flag"
               value={flagFilter}
               onChange={(e) => setFlagFilter(e.target.value)}
-              className="h-8 rounded-sm border border-[#2E2E35] bg-[#09090B] px-2.5 text-xs text-[#F4F4F5] transition-colors hover:border-[#3F3F46] focus:outline-none focus-visible:border-[#71717A]"
+              className="h-8 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-control)] px-2.5 text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-hover)] focus:outline-none focus-visible:border-[var(--border-focus)]"
             >
               <option value="ALL">All Flags</option>
               {flags.map((flg) => (
@@ -165,16 +167,18 @@ export function RaceControlFeed({ events, isLoading }: RaceControlFeedProps) {
           </div>
 
           {isLoading ? (
-            <div className="px-5 py-6 text-xs text-[#71717A]">Loading race control timeline...</div>
+            <div className="px-5 py-6 text-xs text-[var(--text-faint)]">
+              Loading race control timeline...
+            </div>
           ) : visibleEvents.length === 0 ? (
-            <div className="px-5 py-6 text-center text-xs text-[#71717A]">
+            <div className="px-5 py-6 text-center text-xs text-[var(--text-faint)]">
               No race control events match the active filters.
             </div>
           ) : (
             <div className="max-h-72 overflow-y-auto">
               <table className="w-full border-collapse text-left text-xs">
-                <thead className="sticky top-0 bg-[#0D0D10]">
-                  <tr className="border-b border-[#222227] text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
+                <thead className="sticky top-0 bg-[var(--bg-surface-subtle)]">
+                  <tr className="border-b border-[var(--border-hairline)] text-[10px] font-semibold tracking-[0.08em] text-[var(--text-faint)] uppercase">
                     <th className="px-5 py-2">UTC</th>
                     <th className="px-3 py-2 text-right">Lap</th>
                     <th className="px-3 py-2">Category</th>
@@ -183,16 +187,19 @@ export function RaceControlFeed({ events, isLoading }: RaceControlFeedProps) {
                     <th className="px-5 py-2">Message</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#222227]">
+                <tbody className="divide-y divide-[var(--border-hairline)]">
                   {visibleEvents.map((ev) => (
-                    <tr key={ev.event_hash} className="transition-colors hover:bg-[#18181C]/70">
-                      <td className="telemetry-num px-5 py-2 whitespace-nowrap text-[#71717A]">
+                    <tr
+                      key={ev.event_hash}
+                      className="transition-colors hover:bg-[var(--bg-row-hover)]"
+                    >
+                      <td className="telemetry-num px-5 py-2 whitespace-nowrap text-[var(--text-faint)]">
                         {formatUtcTimeOnly(ev.recorded_at)}
                       </td>
-                      <td className="telemetry-num px-3 py-2 text-right whitespace-nowrap font-medium text-[#F4F4F5]">
+                      <td className="telemetry-num px-3 py-2 text-right whitespace-nowrap font-medium text-[var(--text-primary)]">
                         {ev.lap_number !== null ? `L${ev.lap_number}` : "-"}
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap text-[#A1A1AA]">
+                      <td className="px-3 py-2 whitespace-nowrap text-[var(--text-muted)]">
                         {ev.category ?? "-"}
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap">
@@ -204,10 +211,10 @@ export function RaceControlFeed({ events, isLoading }: RaceControlFeedProps) {
                             {ev.flag}
                           </Badge>
                         ) : (
-                          <span className="text-[#52525B]">-</span>
+                          <span className="text-[var(--text-disabled)]">-</span>
                         )}
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap text-[#A1A1AA]">
+                      <td className="px-3 py-2 whitespace-nowrap text-[var(--text-muted)]">
                         {ev.scope ?? "-"}
                         {ev.sector !== null ? (
                           <span className="telemetry-num"> S{ev.sector}</span>
@@ -215,7 +222,7 @@ export function RaceControlFeed({ events, isLoading }: RaceControlFeedProps) {
                           ""
                         )}
                       </td>
-                      <td className="px-5 py-2 text-[#D4D4D8]">{ev.message}</td>
+                      <td className="px-5 py-2 text-[var(--text-secondary)]">{ev.message}</td>
                     </tr>
                   ))}
                 </tbody>

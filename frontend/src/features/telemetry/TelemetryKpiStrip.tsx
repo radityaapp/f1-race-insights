@@ -14,6 +14,7 @@ import {
   formatSignedDelta,
   formatSpeedKph,
 } from "@/lib/utils";
+import { useTheme } from "@/theme/ThemeContext";
 
 export interface TelemetryKpiStripProps {
   readonly comparison: TelemetryCompareResponse;
@@ -21,11 +22,13 @@ export interface TelemetryKpiStripProps {
 }
 
 export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProps) {
+  const { theme } = useTheme();
   const styles = resolveTelemetryTraceStyles(
     comparison.driver_a,
     comparison.lap_a,
     comparison.driver_b,
     comparison.lap_b,
+    theme,
   );
 
   const speedDiff =
@@ -57,12 +60,14 @@ export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProp
               </Badge>
             ))}
           </AlertTitle>
-          <AlertDescription className="space-y-1 text-amber-100/85">
+          <AlertDescription className="space-y-1 text-[var(--status-warning-body)]">
             {comparison.warnings.map((code) => {
               const info = describeDataQualityWarning(code);
               return (
                 <p key={code} className="text-xs">
-                  <span className="font-medium text-amber-200">{info.title}:</span>{" "}
+                  <span className="font-semibold text-[var(--status-warning-strong)]">
+                    {info.title}:
+                  </span>{" "}
                   {info.description}
                 </p>
               );
@@ -74,18 +79,18 @@ export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProp
       {/* Unified 4-Column Hairline KPI Strip (Zero Card-Ception, Zero Decorative Icons) */}
       <section
         aria-label="Telemetry Summary Metrics"
-        className="overflow-hidden rounded-sm border border-[#222227] bg-[#111114]"
+        className="overflow-hidden rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
       >
         <div className="-mr-px -mb-px grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           {/* 1. Net Delta */}
-          <div className="border-r border-b border-[#222227] border-t-2 border-t-[#E10600] px-4 py-3.5">
+          <div className="border-r border-b border-[var(--border-hairline)] border-t-2 border-t-[#E10600] px-4 py-3.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
+              <span className="text-[10px] font-semibold tracking-[0.08em] text-[var(--text-faint)] uppercase">
                 Net Delta ({styles.labelB} - {styles.labelA})
               </span>
               <span
                 className={`text-[10px] font-semibold ${
-                  isDriverAFaster ? "text-emerald-300" : "text-amber-300"
+                  isDriverAFaster ? "text-[var(--status-positive)]" : "text-[var(--status-warning)]"
                 }`}
               >
                 {netLeaderLabel}
@@ -93,13 +98,13 @@ export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProp
             </div>
             <div
               className={`telemetry-num mt-1.5 text-xl font-semibold ${
-                isDriverAFaster ? "text-emerald-300" : "text-amber-300"
+                isDriverAFaster ? "text-[var(--status-positive)]" : "text-[var(--status-warning)]"
               }`}
               data-testid="kpi-net-delta"
             >
               {formatSignedDelta(summary.deltaEndS, 4)}
             </div>
-            <div className="mt-1.5 space-y-0.5 text-[11px] text-[#71717A]">
+            <div className="mt-1.5 space-y-0.5 text-[11px] text-[var(--text-faint)]">
               <div>
                 Start{" "}
                 <span className="telemetry-num">{formatSignedDelta(summary.deltaStartS, 3)}</span> |
@@ -117,8 +122,8 @@ export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProp
           </div>
 
           {/* 2. Peak Speed */}
-          <div className="border-r border-b border-[#222227] border-t-2 border-t-[#3F3F46] px-4 py-3.5">
-            <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
+          <div className="border-r border-b border-[var(--border-hairline)] border-t-2 border-t-[var(--accent-neutral-bar)] px-4 py-3.5">
+            <div className="text-[10px] font-semibold tracking-[0.08em] text-[var(--text-faint)] uppercase">
               Peak Speed (km/h)
             </div>
             <div className="mt-1.5 flex items-baseline justify-between gap-2 text-lg font-semibold">
@@ -129,7 +134,7 @@ export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProp
               >
                 {formatSpeedKph(summary.peakSpeedAKph)}
               </span>
-              <span className="text-[11px] font-normal text-[#52525B]">vs</span>
+              <span className="text-[11px] font-normal text-[var(--text-disabled)]">vs</span>
               <span
                 className="telemetry-num"
                 style={{ color: styles.colorB }}
@@ -138,7 +143,7 @@ export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProp
                 {formatSpeedKph(summary.peakSpeedBKph)}
               </span>
             </div>
-            <div className="mt-1.5 space-y-0.5 text-[11px] text-[#71717A]">
+            <div className="mt-1.5 space-y-0.5 text-[11px] text-[var(--text-faint)]">
               <div>
                 {styles.labelA} @{" "}
                 <span className="telemetry-num">
@@ -151,7 +156,7 @@ export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProp
               </div>
               <div>
                 Trap delta (B - A):{" "}
-                <span className="telemetry-num text-[#D4D4D8]">
+                <span className="telemetry-num text-[var(--text-secondary)]">
                   {speedDiff !== null
                     ? `${speedDiff >= 0 ? "+" : ""}${speedDiff.toFixed(1)} km/h`
                     : "-"}
@@ -161,8 +166,8 @@ export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProp
           </div>
 
           {/* 3. Full Throttle */}
-          <div className="border-r border-b border-[#222227] border-t-2 border-t-[#3F3F46] px-4 py-3.5">
-            <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
+          <div className="border-r border-b border-[var(--border-hairline)] border-t-2 border-t-[var(--accent-neutral-bar)] px-4 py-3.5">
+            <div className="text-[10px] font-semibold tracking-[0.08em] text-[var(--text-faint)] uppercase">
               Full Throttle (&gt;= <span className="telemetry-num">98%</span>)
             </div>
             <div className="mt-1.5 flex items-baseline justify-between gap-2 text-lg font-semibold">
@@ -173,7 +178,7 @@ export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProp
               >
                 {formatPercent(summary.fullThrottlePctA, 1)}
               </span>
-              <span className="text-[11px] font-normal text-[#52525B]">vs</span>
+              <span className="text-[11px] font-normal text-[var(--text-disabled)]">vs</span>
               <span
                 className="telemetry-num"
                 style={{ color: styles.colorB }}
@@ -182,14 +187,14 @@ export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProp
                 {formatPercent(summary.fullThrottlePctB, 1)}
               </span>
             </div>
-            <div className="mt-1.5 text-[11px] text-[#71717A]">
+            <div className="mt-1.5 text-[11px] text-[var(--text-faint)]">
               {styles.labelA} vs {styles.labelB} full-power distance share
             </div>
           </div>
 
           {/* 4. Braking Duty Cycle */}
-          <div className="border-r border-b border-[#222227] border-t-2 border-t-[#3F3F46] px-4 py-3.5">
-            <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
+          <div className="border-r border-b border-[var(--border-hairline)] border-t-2 border-t-[var(--accent-neutral-bar)] px-4 py-3.5">
+            <div className="text-[10px] font-semibold tracking-[0.08em] text-[var(--text-faint)] uppercase">
               Braking Duty Cycle (&gt; <span className="telemetry-num">0</span>)
             </div>
             <div className="mt-1.5 flex items-baseline justify-between gap-2 text-lg font-semibold">
@@ -200,7 +205,7 @@ export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProp
               >
                 {formatPercent(summary.brakingPctA, 1)}
               </span>
-              <span className="text-[11px] font-normal text-[#52525B]">vs</span>
+              <span className="text-[11px] font-normal text-[var(--text-disabled)]">vs</span>
               <span
                 className="telemetry-num"
                 style={{ color: styles.colorB }}
@@ -209,7 +214,7 @@ export function TelemetryKpiStrip({ comparison, summary }: TelemetryKpiStripProp
                 {formatPercent(summary.brakingPctB, 1)}
               </span>
             </div>
-            <div className="mt-1.5 text-[11px] text-[#71717A]">
+            <div className="mt-1.5 text-[11px] text-[var(--text-faint)]">
               {styles.labelA} vs {styles.labelB} active-braking distance share
             </div>
           </div>
