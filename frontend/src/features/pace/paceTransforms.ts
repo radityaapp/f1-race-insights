@@ -12,9 +12,10 @@ import type {
 import {
   CHART_FONT_MONO,
   CHART_FONT_SANS,
-  PIT_WALL_CHART_DEFAULTS,
+  getChartTheme,
   getTyreCompoundStyle,
   normalizeTeamColor,
+  type ChartThemePalette,
   type TyreCompoundStyle,
 } from "@/lib/f1Theme";
 import {
@@ -25,6 +26,7 @@ import {
   formatZScore,
   isFiniteNumber,
 } from "@/lib/utils";
+import type { ThemeMode } from "@/theme/themeStore";
 
 export type PaceMetricMode = "fuel_corrected" | "raw";
 export type ContextGatingMode = "gated" | "naive";
@@ -434,9 +436,30 @@ export interface BuildPaceChartParams {
   readonly intervals: readonly TrackStatusInterval[];
   readonly config: AnalyticsConfig;
   readonly totalRaceLaps: number;
+  readonly theme?: ThemeMode;
 }
 
-function renderPaceTooltip(params: unknown): string {
+function getTooltipCompoundColor(style: TyreCompoundStyle, theme: ThemeMode): string {
+  if (theme !== "light") {
+    return style.hex;
+  }
+  switch (style.key) {
+    case "SOFT":
+      return "#B91C1C";
+    case "MEDIUM":
+      return "#B45309";
+    case "HARD":
+      return "#52525B";
+    case "INTERMEDIATE":
+      return "#15803D";
+    case "WET":
+      return "#1D4ED8";
+    default:
+      return "#52525B";
+  }
+}
+
+function renderPaceTooltip(params: unknown, ct: ChartThemePalette): string {
   const items = Array.isArray(params) ? params : [params];
   const validRows: string[] = [];
   let headerLap: number | null = null;
@@ -459,30 +482,30 @@ function renderPaceTooltip(params: unknown): string {
       headerLap = meta.lapNumber;
     }
     const compoundStyle = getTyreCompoundStyle(meta.compound);
-    const badgeColor = compoundStyle.hex;
+    const badgeColor = getTooltipCompoundColor(compoundStyle, ct.theme);
     const monoSpan = `font-family:JetBrains Mono,ui-monospace,monospace;font-variant-numeric:tabular-nums;`;
     const gateHtml =
       meta.gateReasons.length > 0
-        ? `<div style="color:#F59E0B;margin-top:2px;">Gated: ${escapeHtml(meta.gateReasons.join(", "))}</div>`
+        ? `<div style="color:${ct.naiveAlarmColor};margin-top:2px;">Gated: ${escapeHtml(meta.gateReasons.join(", "))}</div>`
         : "";
     const anomalyHtml = meta.isNaiveFalseAlarm
-      ? `<div style="color:#F59E0B;font-weight:600;">Suppressed Naive False Alarm (<span style="${monoSpan}">naive z=${escapeHtml(formatZScore(meta.naiveZScore))}</span>)</div>`
+      ? `<div style="color:${ct.naiveAlarmColor};font-weight:600;">Suppressed Naive False Alarm (<span style="${monoSpan}">naive z=${escapeHtml(formatZScore(meta.naiveZScore))}</span>)</div>`
       : meta.isAnomaly && meta.anomalyDirection
-        ? `<div style="color:${meta.anomalyDirection === "SLOW" ? "#EF4444" : "#38BDF8"};font-weight:600;">Anomaly: ${escapeHtml(meta.anomalyDirection)} (<span style="${monoSpan}">z=${escapeHtml(formatZScore(meta.zScore))}</span>)</div>`
+        ? `<div style="color:${meta.anomalyDirection === "SLOW" ? ct.slowAnomalyColor : ct.fastAnomalyColor};font-weight:600;">Anomaly: ${escapeHtml(meta.anomalyDirection)} (<span style="${monoSpan}">z=${escapeHtml(formatZScore(meta.zScore))}</span>)</div>`
         : "";
 
     validRows.push(
-      `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #222227;">` +
+      `<div style="margin-top:6px;padding-top:6px;border-top:1px solid ${ct.tooltipDivider};">` +
         `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">` +
-        `<span style="font-weight:600;color:#F4F4F5;"><span style="display:inline-block;width:8px;height:8px;border-radius:1px;background:${escapeHtml(String(entry.color ?? "#38BDF8"))};margin-right:6px;"></span>${escapeHtml(meta.driverAcronym)}</span>` +
+        `<span style="font-weight:600;color:${ct.textPrimary};"><span style="display:inline-block;width:8px;height:8px;border-radius:1px;background:${escapeHtml(String(entry.color ?? ct.fastAnomalyColor))};margin-right:6px;"></span>${escapeHtml(meta.driverAcronym)}</span>` +
         `<span style="color:${badgeColor};font-size:10px;font-weight:600;"><span style="${monoSpan}">S${meta.stintNumber ?? "-"}</span> ${escapeHtml(compoundStyle.label)}</span>` +
         `</div>` +
         `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;margin-top:3px;">` +
-        `<span style="color:#A1A1AA;">Raw: <b style="${monoSpan}color:#F4F4F5;">${escapeHtml(formatLapTime(meta.rawLapS))}</b></span>` +
-        `<span style="color:#A1A1AA;">FC: <b style="${monoSpan}color:#F4F4F5;">${escapeHtml(formatLapTime(meta.fuelCorrectedS))}</b></span>` +
-        `<span style="color:#A1A1AA;">EWMA: <b style="${monoSpan}color:#D4D4D8;">${escapeHtml(formatLapTime(meta.ewmaS))}</b></span>` +
-        `<span style="color:#A1A1AA;">Res: <b style="${monoSpan}color:#D4D4D8;">${escapeHtml(formatSignedDelta(meta.residualS))}</b></span>` +
-        `<span style="color:#A1A1AA;">Z: <b style="${monoSpan}color:#D4D4D8;">${escapeHtml(formatZScore(meta.zScore))}</b></span>` +
+        `<span style="color:${ct.textMuted};">Raw: <b style="${monoSpan}color:${ct.textPrimary};">${escapeHtml(formatLapTime(meta.rawLapS))}</b></span>` +
+        `<span style="color:${ct.textMuted};">FC: <b style="${monoSpan}color:${ct.textPrimary};">${escapeHtml(formatLapTime(meta.fuelCorrectedS))}</b></span>` +
+        `<span style="color:${ct.textMuted};">EWMA: <b style="${monoSpan}color:${ct.textSecondary};">${escapeHtml(formatLapTime(meta.ewmaS))}</b></span>` +
+        `<span style="color:${ct.textMuted};">Res: <b style="${monoSpan}color:${ct.textSecondary};">${escapeHtml(formatSignedDelta(meta.residualS))}</b></span>` +
+        `<span style="color:${ct.textMuted};">Z: <b style="${monoSpan}color:${ct.textSecondary};">${escapeHtml(formatZScore(meta.zScore))}</b></span>` +
         `</div>` +
         `${anomalyHtml}${gateHtml}` +
         `</div>`,
@@ -494,7 +517,7 @@ function renderPaceTooltip(params: unknown): string {
   }
   return (
     `<div style="min-width:220px;font-family:Plus Jakarta Sans,system-ui,sans-serif;font-size:11px;">` +
-    `<div style="font-weight:700;color:#F4F4F5;">Lap <span style="font-family:JetBrains Mono,ui-monospace,monospace;font-variant-numeric:tabular-nums;">${headerLap ?? "-"}</span></div>` +
+    `<div style="font-weight:700;color:${ct.textPrimary};">Lap <span style="font-family:JetBrains Mono,ui-monospace,monospace;font-variant-numeric:tabular-nums;">${headerLap ?? "-"}</span></div>` +
     `${validRows.join("")}` +
     `</div>`
   );
@@ -513,7 +536,9 @@ export function buildPaceChartOption(params: BuildPaceChartParams): EChartsCoreO
     intervals,
     config,
     totalRaceLaps,
+    theme = "dark",
   } = params;
+  const ct = getChartTheme(theme);
 
   const selectedSet = new Set(selectedDriverNumbers);
   const activeDrivers = drivers.filter((d) => selectedSet.has(d.driver.driver_number));
@@ -547,36 +572,39 @@ export function buildPaceChartOption(params: BuildPaceChartParams): EChartsCoreO
       data: [],
       markArea: {
         silent: true,
-        data: positionedBands.map((item) => [
-          {
-            name: item.displayLabel,
-            xAxis: item.xStart,
-            itemStyle: {
-              color: item.band.fillColor,
-              borderColor: item.band.borderColor,
-              borderWidth: 1,
-              borderType: "dashed",
+        data: positionedBands.map((item) => {
+          const bandColors = ct.trackStatus[item.band.kind];
+          return [
+            {
+              name: item.displayLabel,
+              xAxis: item.xStart,
+              itemStyle: {
+                color: bandColors.fill,
+                borderColor: bandColors.border,
+                borderWidth: 1,
+                borderType: "dashed",
+              },
+              label: {
+                show: true,
+                position: "insideTop",
+                distance: item.labelDistancePx,
+                align: item.labelAlign,
+                color: bandColors.text,
+                backgroundColor: ct.trackBandLabelBg,
+                borderColor: bandColors.border,
+                borderWidth: 1,
+                borderRadius: 2,
+                padding: [2, 4],
+                fontFamily: CHART_FONT_MONO,
+                fontSize: 9,
+                fontWeight: 600,
+              },
             },
-            label: {
-              show: true,
-              position: "insideTop",
-              distance: item.labelDistancePx,
-              align: item.labelAlign,
-              color: item.band.borderColor,
-              backgroundColor: "rgba(9, 9, 11, 0.88)",
-              borderColor: item.band.borderColor,
-              borderWidth: 1,
-              borderRadius: 2,
-              padding: [2, 4],
-              fontFamily: CHART_FONT_MONO,
-              fontSize: 9,
-              fontWeight: 600,
+            {
+              xAxis: item.xEnd,
             },
-          },
-          {
-            xAxis: item.xEnd,
-          },
-        ]),
+          ];
+        }),
       },
     });
   }
@@ -586,7 +614,7 @@ export function buildPaceChartOption(params: BuildPaceChartParams): EChartsCoreO
   const naiveFalseAlarmPoints: PaceChartPoint[] = [];
 
   for (const driverPace of activeDrivers) {
-    const baseColor = normalizeTeamColor(driverPace.driver.team_colour);
+    const baseColor = normalizeTeamColor(driverPace.driver.team_colour, theme);
     const colorUseCount = usedTeamColorCounts.get(baseColor) ?? 0;
     usedTeamColorCounts.set(baseColor, colorUseCount + 1);
     const isSecondTeammate = colorUseCount > 0;
@@ -709,8 +737,8 @@ export function buildPaceChartOption(params: BuildPaceChartParams): EChartsCoreO
       symbolSize: 10,
       z: 6,
       itemStyle: {
-        color: "#EF4444",
-        borderColor: "#FEF2F2",
+        color: ct.slowAnomalyColor,
+        borderColor: ct.slowAnomalyBorder,
         borderWidth: 1.5,
       },
       data: slowAnomalyPoints,
@@ -725,8 +753,8 @@ export function buildPaceChartOption(params: BuildPaceChartParams): EChartsCoreO
       symbolSize: 11,
       z: 6,
       itemStyle: {
-        color: "#38BDF8",
-        borderColor: "#F0F9FF",
+        color: ct.fastAnomalyColor,
+        borderColor: ct.fastAnomalyBorder,
         borderWidth: 1.5,
       },
       data: fastAnomalyPoints,
@@ -741,8 +769,8 @@ export function buildPaceChartOption(params: BuildPaceChartParams): EChartsCoreO
       symbolSize: 11,
       z: 7,
       itemStyle: {
-        color: "#F59E0B",
-        borderColor: "#FEF3C7",
+        color: ct.naiveAlarmColor,
+        borderColor: ct.naiveAlarmBorder,
         borderWidth: 1.5,
       },
       data: naiveFalseAlarmPoints,
@@ -760,20 +788,20 @@ export function buildPaceChartOption(params: BuildPaceChartParams): EChartsCoreO
       trigger: "axis",
       axisPointer: {
         type: "cross",
-        lineStyle: { color: "#52525B", type: "dashed" },
-        crossStyle: { color: "#52525B" },
+        lineStyle: { color: ct.axisPointerColor, type: "dashed" },
+        crossStyle: { color: ct.axisPointerColor },
       },
-      backgroundColor: PIT_WALL_CHART_DEFAULTS.tooltipBg,
-      borderColor: PIT_WALL_CHART_DEFAULTS.tooltipBorder,
+      backgroundColor: ct.tooltipBg,
+      borderColor: ct.tooltipBorder,
       borderWidth: 1,
-      textStyle: { color: "#F4F4F5" },
-      formatter: renderPaceTooltip,
+      textStyle: { color: ct.textPrimary },
+      formatter: (p: unknown) => renderPaceTooltip(p, ct),
     },
     legend: {
       top: 4,
       type: "scroll",
-      textStyle: { color: "#D4D4D8", fontSize: 11, fontFamily: CHART_FONT_SANS },
-      pageTextStyle: { color: "#71717A", fontFamily: CHART_FONT_MONO },
+      textStyle: { color: ct.legendTextColor, fontSize: 11, fontFamily: CHART_FONT_SANS },
+      pageTextStyle: { color: ct.textFaint, fontFamily: CHART_FONT_MONO },
       data: series
         .map((s) => String(s.name ?? ""))
         .filter((name) => name.length > 0 && name !== "Track Status" && !name.endsWith(" EWMA")),
@@ -789,27 +817,27 @@ export function buildPaceChartOption(params: BuildPaceChartParams): EChartsCoreO
       name: "Lap",
       nameLocation: "middle",
       nameGap: 24,
-      nameTextStyle: { color: "#A1A1AA", fontSize: 11, fontFamily: CHART_FONT_MONO },
+      nameTextStyle: { color: ct.axisNameColor, fontSize: 11, fontFamily: CHART_FONT_MONO },
       min: 1,
       max: maxLap,
       minInterval: 1,
-      axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
-      axisLabel: { color: PIT_WALL_CHART_DEFAULTS.axisLabelColor, fontFamily: CHART_FONT_MONO },
-      splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor, type: "dashed" } },
+      axisLine: { lineStyle: { color: ct.axisLineColor } },
+      axisLabel: { color: ct.axisLabelColor, fontFamily: CHART_FONT_MONO },
+      splitLine: { lineStyle: { color: ct.gridLineColor, type: "dashed" } },
     },
     yAxis: {
       type: "value",
       name: metric === "fuel_corrected" ? "Fuel-Corrected (s)" : "Raw Lap (s)",
-      nameTextStyle: { color: "#A1A1AA", fontSize: 11, fontFamily: CHART_FONT_MONO },
+      nameTextStyle: { color: ct.axisNameColor, fontSize: 11, fontFamily: CHART_FONT_MONO },
       min: yMin,
       max: yMax,
-      axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
+      axisLine: { lineStyle: { color: ct.axisLineColor } },
       axisLabel: {
-        color: PIT_WALL_CHART_DEFAULTS.axisLabelColor,
+        color: ct.axisLabelColor,
         fontFamily: CHART_FONT_MONO,
         formatter: (value: number) => `${value.toFixed(1)}s`,
       },
-      splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor } },
+      splitLine: { lineStyle: { color: ct.gridLineColor } },
     },
     dataZoom: [
       {
@@ -822,11 +850,11 @@ export function buildPaceChartOption(params: BuildPaceChartParams): EChartsCoreO
         xAxisIndex: 0,
         height: 20,
         bottom: 10,
-        borderColor: "#222227",
-        backgroundColor: "#09090B",
-        fillerColor: "rgba(225, 6, 0, 0.14)",
+        borderColor: ct.sliderBorder,
+        backgroundColor: ct.sliderBg,
+        fillerColor: ct.sliderFiller,
         handleStyle: { color: "#E10600", borderColor: "#E10600" },
-        textStyle: { color: "#A1A1AA", fontSize: 10, fontFamily: CHART_FONT_MONO },
+        textStyle: { color: ct.sliderText, fontSize: 10, fontFamily: CHART_FONT_MONO },
       },
     ],
     series,
@@ -928,7 +956,7 @@ export function filterAndSortAnomalies(
     });
 }
 
-function renderAnomalyTooltip(params: unknown): string {
+function renderAnomalyTooltip(params: unknown, ct: ChartThemePalette): string {
   if (typeof params !== "object" || params === null) {
     return "";
   }
@@ -938,21 +966,23 @@ function renderAnomalyTooltip(params: unknown): string {
     return "";
   }
   const compoundStyle = getTyreCompoundStyle(meta.compound);
-  const dirColor = meta.direction === "SLOW" ? "#E10600" : "#38BDF8";
+  const badgeColor = getTooltipCompoundColor(compoundStyle, ct.theme);
+  const dirColor = meta.direction === "SLOW" ? ct.slowAnomalyColor : ct.fastAnomalyColor;
+  const tempColor = ct.theme === "light" ? "#B45309" : "#FBBF24";
   const monoSpan = `font-family:JetBrains Mono,ui-monospace,monospace;font-variant-numeric:tabular-nums;`;
   return (
     `<div style="min-width:210px;font-family:Plus Jakarta Sans,system-ui,sans-serif;font-size:11px;">` +
     `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">` +
-    `<span style="font-weight:700;color:#F4F4F5;">${escapeHtml(meta.driverAcronym)} - Lap <span style="${monoSpan}">${meta.lapNumber}</span></span>` +
+    `<span style="font-weight:700;color:${ct.textPrimary};">${escapeHtml(meta.driverAcronym)} - Lap <span style="${monoSpan}">${meta.lapNumber}</span></span>` +
     `<span style="color:${dirColor};font-weight:700;">${escapeHtml(meta.direction)}</span>` +
     `</div>` +
-    `<div style="margin-top:4px;color:${compoundStyle.hex};font-size:10px;font-weight:600;">Stint <span style="${monoSpan}">${meta.stintNumber ?? "-"}</span> (${escapeHtml(compoundStyle.label)})</div>` +
+    `<div style="margin-top:4px;color:${badgeColor};font-size:10px;font-weight:600;">Stint <span style="${monoSpan}">${meta.stintNumber ?? "-"}</span> (${escapeHtml(compoundStyle.label)})</div>` +
     `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;margin-top:5px;">` +
-    `<span style="color:#A1A1AA;">Z-Score: <b style="${monoSpan}color:${dirColor};">${escapeHtml(formatZScore(meta.zScore))}</b></span>` +
-    `<span style="color:#A1A1AA;">Residual: <b style="${monoSpan}color:#F4F4F5;">${escapeHtml(formatSignedDelta(meta.residualS))}</b></span>` +
-    `<span style="color:#A1A1AA;">FC: <b style="${monoSpan}color:#D4D4D8;">${escapeHtml(formatLapTime(meta.fuelCorrectedS))}</b></span>` +
-    `<span style="color:#A1A1AA;">EWMA: <b style="${monoSpan}color:#D4D4D8;">${escapeHtml(formatLapTime(meta.ewmaS))}</b></span>` +
-    `<span style="color:#A1A1AA;">Track: <b style="${monoSpan}color:#FBBF24;">${escapeHtml(formatTempC(meta.trackTempC))}</b></span>` +
+    `<span style="color:${ct.textMuted};">Z-Score: <b style="${monoSpan}color:${dirColor};">${escapeHtml(formatZScore(meta.zScore))}</b></span>` +
+    `<span style="color:${ct.textMuted};">Residual: <b style="${monoSpan}color:${ct.textPrimary};">${escapeHtml(formatSignedDelta(meta.residualS))}</b></span>` +
+    `<span style="color:${ct.textMuted};">FC: <b style="${monoSpan}color:${ct.textSecondary};">${escapeHtml(formatLapTime(meta.fuelCorrectedS))}</b></span>` +
+    `<span style="color:${ct.textMuted};">EWMA: <b style="${monoSpan}color:${ct.textSecondary};">${escapeHtml(formatLapTime(meta.ewmaS))}</b></span>` +
+    `<span style="color:${ct.textMuted};">Track: <b style="${monoSpan}color:${tempColor};">${escapeHtml(formatTempC(meta.trackTempC))}</b></span>` +
     `</div>` +
     `</div>`
   );
@@ -967,8 +997,10 @@ export function buildAnomalyChartOption(params: {
   readonly metric: AnomalyChartMetric;
   readonly zThreshold: number;
   readonly totalRaceLaps: number;
+  readonly theme?: ThemeMode;
 }): EChartsCoreOption {
-  const { anomalies, metric, zThreshold, totalRaceLaps } = params;
+  const { anomalies, metric, zThreshold, totalRaceLaps, theme = "dark" } = params;
+  const ct = getChartTheme(theme);
   const threshold = Number.isFinite(zThreshold) && zThreshold > 0 ? zThreshold : 2.0;
   const maxLap = Math.max(1, totalRaceLaps, ...anomalies.map((a) => a.lap_number));
 
@@ -1011,6 +1043,8 @@ export function buildAnomalyChartOption(params: {
     }
   }
 
+  const slowLabelColor = theme === "light" ? "#B91C1C" : "#FF6B66";
+  const fastLabelColor = theme === "light" ? "#0369A1" : "#7DD3FC";
   const thresholdMarkLine =
     metric === "z_score"
       ? {
@@ -1024,7 +1058,7 @@ export function buildAnomalyChartOption(params: {
               lineStyle: { color: "#E10600" },
               label: {
                 formatter: `+${threshold.toFixed(1)} sigma`,
-                color: "#FF6B66",
+                color: slowLabelColor,
                 fontSize: 10,
                 fontFamily: CHART_FONT_MONO,
               },
@@ -1032,17 +1066,17 @@ export function buildAnomalyChartOption(params: {
             {
               yAxis: -threshold,
               name: `-${threshold.toFixed(1)}`,
-              lineStyle: { color: "#38BDF8" },
+              lineStyle: { color: ct.fastAnomalyColor },
               label: {
                 formatter: `-${threshold.toFixed(1)} sigma`,
-                color: "#7DD3FC",
+                color: fastLabelColor,
                 fontSize: 10,
                 fontFamily: CHART_FONT_MONO,
               },
             },
             {
               yAxis: 0,
-              lineStyle: { color: "#3F3F46", type: "solid" },
+              lineStyle: { color: ct.zeroLineColor, type: "solid" },
               label: { show: false },
             },
           ],
@@ -1053,7 +1087,7 @@ export function buildAnomalyChartOption(params: {
           data: [
             {
               yAxis: 0,
-              lineStyle: { color: "#3F3F46", type: "solid" },
+              lineStyle: { color: ct.zeroLineColor, type: "solid" },
               label: { show: false },
             },
           ],
@@ -1063,15 +1097,15 @@ export function buildAnomalyChartOption(params: {
     animationDuration: 220,
     tooltip: {
       trigger: "item",
-      backgroundColor: PIT_WALL_CHART_DEFAULTS.tooltipBg,
-      borderColor: PIT_WALL_CHART_DEFAULTS.tooltipBorder,
+      backgroundColor: ct.tooltipBg,
+      borderColor: ct.tooltipBorder,
       borderWidth: 1,
-      textStyle: { color: "#F4F4F5" },
-      formatter: renderAnomalyTooltip,
+      textStyle: { color: ct.textPrimary },
+      formatter: (p: unknown) => renderAnomalyTooltip(p, ct),
     },
     legend: {
       top: 4,
-      textStyle: { color: "#D4D4D8", fontSize: 11, fontFamily: CHART_FONT_SANS },
+      textStyle: { color: ct.legendTextColor, fontSize: 11, fontFamily: CHART_FONT_SANS },
       data: ["SLOW Anomaly", "FAST Anomaly"],
     },
     grid: {
@@ -1085,34 +1119,34 @@ export function buildAnomalyChartOption(params: {
       name: "Lap",
       nameLocation: "middle",
       nameGap: 24,
-      nameTextStyle: { color: "#A1A1AA", fontSize: 11, fontFamily: CHART_FONT_MONO },
+      nameTextStyle: { color: ct.axisNameColor, fontSize: 11, fontFamily: CHART_FONT_MONO },
       min: 1,
       max: maxLap,
       minInterval: 1,
-      axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
-      axisLabel: { color: PIT_WALL_CHART_DEFAULTS.axisLabelColor, fontFamily: CHART_FONT_MONO },
-      splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor, type: "dashed" } },
+      axisLine: { lineStyle: { color: ct.axisLineColor } },
+      axisLabel: { color: ct.axisLabelColor, fontFamily: CHART_FONT_MONO },
+      splitLine: { lineStyle: { color: ct.gridLineColor, type: "dashed" } },
     },
     yAxis: {
       type: "value",
       name: metric === "z_score" ? "Rolling Z-Score" : "EWMA Residual (s)",
-      nameTextStyle: { color: "#A1A1AA", fontSize: 11, fontFamily: CHART_FONT_MONO },
-      axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
+      nameTextStyle: { color: ct.axisNameColor, fontSize: 11, fontFamily: CHART_FONT_MONO },
+      axisLine: { lineStyle: { color: ct.axisLineColor } },
       axisLabel: {
-        color: PIT_WALL_CHART_DEFAULTS.axisLabelColor,
+        color: ct.axisLabelColor,
         fontFamily: CHART_FONT_MONO,
         formatter: (value: number) =>
           metric === "z_score" ? value.toFixed(1) : `${value >= 0 ? "+" : ""}${value.toFixed(1)}s`,
       },
-      splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor } },
+      splitLine: { lineStyle: { color: ct.gridLineColor } },
     },
     series: [
       {
         name: "SLOW Anomaly",
         type: "scatter",
         itemStyle: {
-          color: "rgba(225, 6, 0, 0.85)",
-          borderColor: "#FCA5A5",
+          color: theme === "light" ? "rgba(220, 38, 38, 0.88)" : "rgba(225, 6, 0, 0.85)",
+          borderColor: ct.slowAnomalyBorder,
           borderWidth: 1,
         },
         markLine: thresholdMarkLine,
@@ -1123,8 +1157,8 @@ export function buildAnomalyChartOption(params: {
         type: "scatter",
         symbol: "triangle",
         itemStyle: {
-          color: "rgba(56, 189, 248, 0.9)",
-          borderColor: "#BAE6FD",
+          color: theme === "light" ? "rgba(2, 132, 199, 0.9)" : "rgba(56, 189, 248, 0.9)",
+          borderColor: ct.fastAnomalyBorder,
           borderWidth: 1,
         },
         data: fastData,

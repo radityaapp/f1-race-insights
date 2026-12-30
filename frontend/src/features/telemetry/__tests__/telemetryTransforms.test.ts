@@ -338,4 +338,55 @@ describe("telemetryTransforms pure helpers", () => {
       assertEChartsSvgRender(panels.gearOption);
     }
   });
+
+  it("builds light-mode 5-panel telemetry options with crisp daylight contrast and passes real SVG render", () => {
+    const verDriver = DRIVERS.find((d) => d.driver.name_acronym === "VER");
+    const verLap10 = verDriver?.laps.find((l) => l.lap_number === 10) ?? null;
+    const sectorBoundaries = computeSectorBoundaries(
+      COMPARISON.points,
+      COMPARISON.reference_distance_m,
+      verLap10,
+    );
+
+    const selfLightStyles = resolveTelemetryTraceStyles(
+      COMPARISON.driver_a,
+      51,
+      COMPARISON.driver_a,
+      50,
+      "light",
+    );
+    expect(selfLightStyles.colorB).toBe("#D97706");
+
+    const panels = buildTelemetryPanelOptions({
+      comparison: COMPARISON,
+      sectorBoundaries,
+      theme: "light",
+    });
+
+    const allPanels = [
+      panels.deltaOption,
+      panels.speedOption,
+      panels.throttleOption,
+      panels.brakeOption,
+      panels.gearOption,
+    ];
+
+    for (const opt of allPanels) {
+      const tooltip = opt.tooltip as { backgroundColor?: string; textStyle?: { color?: string } };
+      expect(tooltip.backgroundColor).toBe("#FFFFFF");
+      expect(tooltip.textStyle?.color).toBe("#111114");
+
+      const grid = opt.grid as { top?: number } | undefined;
+      const yAxis = opt.yAxis as
+        { name?: string; nameGap?: number; nameTextStyle?: { fontSize?: number } } | undefined;
+      if (yAxis?.name) {
+        const top = grid?.top ?? 0;
+        const nameGap = yAxis.nameGap ?? 15;
+        const fontSize = yAxis.nameTextStyle?.fontSize ?? 12;
+        expect(top).toBeGreaterThanOrEqual(nameGap + fontSize + 8);
+      }
+
+      assertEChartsSvgRender(opt);
+    }
+  });
 });
