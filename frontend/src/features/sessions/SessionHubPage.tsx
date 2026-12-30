@@ -121,7 +121,7 @@ function SectionHeading({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] px-5 py-3">
-      <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+      <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
         <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
           /
         </span>
@@ -318,24 +318,26 @@ export function SessionHubPage() {
 
         <div className="relative z-10 flex flex-col gap-5 px-6 py-7 sm:px-8 sm:py-8 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl space-y-2.5">
-            <div className="telemetry-num flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium tracking-[0.14em] text-[#A1A1AA] uppercase">
-              <span className="font-semibold text-[#E10600]">{session.session_type}</span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
+              <span className="text-[#E10600]">{session.session_type}</span>
               <span className="text-[#3F3F46]" aria-hidden="true">
                 |
               </span>
-              <span>SESSION #{session.session_key}</span>
+              <span className="telemetry-num font-medium">SESSION #{session.session_key}</span>
               <span className="text-[#3F3F46]" aria-hidden="true">
                 |
               </span>
-              <span>{formatUtcTimestamp(session.date_start)}</span>
+              <span className="telemetry-num font-medium">
+                {formatUtcTimestamp(session.date_start)}
+              </span>
             </div>
 
-            <h1 className="font-display text-3xl font-bold tracking-tight text-[#F4F4F5] uppercase sm:text-4xl">
+            <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#F4F4F5] sm:text-3xl">
               {session.year} {session.country_name ?? session.location ?? "Grand Prix"} -{" "}
               {session.session_name}
             </h1>
 
-            <p className="telemetry-num flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#D4D4D8]">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#D4D4D8]">
               <span>{session.circuit_short_name ?? session.location ?? "Circuit"}</span>
               <span className="text-[#52525B]" aria-hidden="true">
                 ·
@@ -394,12 +396,13 @@ export function SessionHubPage() {
               title="RACE PACE TIMING TOWER"
               meta={
                 <>
-                  <span className="telemetry-num text-[10px] tracking-wider text-[#71717A] uppercase">
-                    FUEL-CORRECTED · {timingTowerRows.length} DRIVERS
+                  <span className="text-[10px] font-medium tracking-wider text-[#71717A] uppercase">
+                    FUEL-CORRECTED · <span className="telemetry-num">{timingTowerRows.length}</span>{" "}
+                    DRIVERS
                   </span>
                   <Link
                     to={`/pace?session=${session.session_key}`}
-                    className="telemetry-num inline-flex items-center gap-1 text-[10px] font-medium tracking-wider text-[#A1A1AA] uppercase transition-colors hover:text-[#F4F4F5]"
+                    className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-[#A1A1AA] uppercase transition-colors hover:text-[#F4F4F5]"
                   >
                     <span>Full Analysis</span>
                     <ArrowUpRight className="h-3 w-3 text-[#E10600]" />
@@ -437,7 +440,7 @@ export function SessionHubPage() {
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="telemetry-num border-b border-[#222227] bg-[#0D0D10] text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+                    <tr className="border-b border-[#222227] bg-[#0D0D10] text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                       <th className="px-4 py-2.5">Pos</th>
                       <th className="px-3 py-2.5">Driver</th>
                       <th className="hidden px-3 py-2.5 sm:table-cell">Team</th>
@@ -466,7 +469,7 @@ export function SessionHubPage() {
                               style={{ backgroundColor: row.teamColor }}
                               aria-hidden="true"
                             />
-                            <span className="font-display text-sm font-bold tracking-wider text-[#F4F4F5] uppercase">
+                            <span className="font-display text-xs font-bold tracking-wide text-[#F4F4F5] uppercase">
                               {row.nameAcronym}
                             </span>
                             <span className="telemetry-num text-[11px] text-[#71717A]">
@@ -523,12 +526,12 @@ export function SessionHubPage() {
                         </td>
                         <td className="px-4 py-2.5 text-right">
                           {row.isLikelyDnf ? (
-                            <span className="telemetry-num inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-amber-300 uppercase">
+                            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-amber-300 uppercase">
                               <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
                               LIKELY DNF
                             </span>
                           ) : (
-                            <span className="telemetry-num inline-flex items-center gap-1.5 text-[10px] font-medium tracking-wider text-[#A1A1AA] uppercase">
+                            <span className="inline-flex items-center gap-1.5 text-[10px] font-medium tracking-wider text-[#A1A1AA] uppercase">
                               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                               ACTIVE
                             </span>
@@ -550,7 +553,7 @@ export function SessionHubPage() {
             <SectionHeading
               title="CONTEXT-GATING EFFICIENCY (VARIANCE UNMASKING)"
               meta={
-                <span className="telemetry-num text-[10px] tracking-wider text-[#71717A] uppercase">
+                <span className="text-[10px] font-medium tracking-wider text-[#71717A] uppercase">
                   ROLLING EWMA Z-SCORE
                 </span>
               }
@@ -566,7 +569,7 @@ export function SessionHubPage() {
               <>
                 <div className="grid divide-y divide-[#222227] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                   <div className="border-t-2 border-t-[#3F3F46] px-5 py-4">
-                    <div className="telemetry-num text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+                    <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                       Naive Anomalies
                     </div>
                     <div className="telemetry-num mt-1.5 text-2xl font-semibold text-[#F4F4F5]">
@@ -576,7 +579,7 @@ export function SessionHubPage() {
                   </div>
 
                   <div className="border-t-2 border-t-[#E10600] px-5 py-4">
-                    <div className="telemetry-num text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+                    <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                       Suppressed False Alarms
                     </div>
                     <div className="mt-1.5 flex items-baseline gap-2">
@@ -593,7 +596,7 @@ export function SessionHubPage() {
                   </div>
 
                   <div className="border-t-2 border-t-[#F4F4F5] px-5 py-4">
-                    <div className="telemetry-num text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+                    <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                       Gated Clean Anomalies
                     </div>
                     <div className="telemetry-num mt-1.5 text-2xl font-semibold text-[#F4F4F5]">
@@ -629,7 +632,7 @@ export function SessionHubPage() {
               title="SESSION ENVIRONMENT"
               meta={
                 weather ? (
-                  <span className="telemetry-num inline-flex items-center gap-1.5 text-[10px] font-medium tracking-[0.1em] text-[#A1A1AA] uppercase">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.08em] text-[#A1A1AA] uppercase">
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${
                         weather.rainfall_detected ? "bg-sky-400" : "bg-emerald-400"
@@ -651,7 +654,7 @@ export function SessionHubPage() {
             ) : weather ? (
               <div className="grid grid-cols-2 divide-x divide-y divide-[#222227]">
                 <div className="p-4">
-                  <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                  <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                     Track Temp
                   </div>
                   <div className="telemetry-num mt-1 text-lg font-semibold text-[#F4F4F5]">
@@ -665,7 +668,7 @@ export function SessionHubPage() {
                 </div>
 
                 <div className="p-4">
-                  <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                  <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                     Air Temp
                   </div>
                   <div className="telemetry-num mt-1 text-lg font-semibold text-[#F4F4F5]">
@@ -677,7 +680,7 @@ export function SessionHubPage() {
                 </div>
 
                 <div className="p-4">
-                  <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                  <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                     Humidity
                   </div>
                   <div className="telemetry-num mt-1 text-sm font-semibold text-[#F4F4F5]">
@@ -688,7 +691,7 @@ export function SessionHubPage() {
                 </div>
 
                 <div className="p-4">
-                  <div className="telemetry-num text-[10px] tracking-[0.1em] text-[#71717A] uppercase">
+                  <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                     Wind Speed
                   </div>
                   <div className="telemetry-num mt-1 text-sm font-semibold text-[#F4F4F5]">
@@ -696,8 +699,9 @@ export function SessionHubPage() {
                       ? `${formatNumber(weather.wind_speed_mean_ms, 2)} m/s`
                       : "-"}
                   </div>
-                  <div className="telemetry-num mt-0.5 text-[10px] text-[#71717A]">
-                    {formatInteger(weather.sample_count)} samples
+                  <div className="mt-0.5 text-[10px] text-[#71717A]">
+                    <span className="telemetry-num">{formatInteger(weather.sample_count)}</span>{" "}
+                    samples
                   </div>
                 </div>
               </div>
@@ -743,7 +747,7 @@ export function SessionHubPage() {
             <SectionHeading
               title="CRITICAL ANOMALY SPOTTER"
               meta={
-                <span className="telemetry-num text-[10px] tracking-wider text-[#71717A] uppercase">
+                <span className="text-[10px] font-medium tracking-wider text-[#71717A] uppercase">
                   TOP |Z-SCORE|
                 </span>
               }
@@ -786,14 +790,14 @@ export function SessionHubPage() {
                         />
                         <div className="min-w-0 space-y-0.5">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-display text-sm font-bold tracking-wider text-[#F4F4F5] uppercase">
+                            <span className="font-display text-xs font-bold tracking-wide text-[#F4F4F5] uppercase">
                               {record.name_acronym}
                             </span>
                             <span className="telemetry-num text-xs font-semibold text-[#D4D4D8]">
                               L{record.lap_number}
                             </span>
                             <span
-                              className={`telemetry-num rounded-sm border px-1.5 py-0.2 text-[10px] font-semibold uppercase ${
+                              className={`rounded-sm border px-1.5 py-0.2 text-[10px] font-semibold uppercase ${
                                 isSlow
                                   ? "border-[#E10600]/45 bg-[#E10600]/12 text-[#FF6B66]"
                                   : "border-sky-500/40 bg-sky-500/10 text-sky-300"
@@ -802,7 +806,7 @@ export function SessionHubPage() {
                               {record.direction}
                             </span>
                             <span
-                              className="telemetry-num text-[10px] font-semibold uppercase"
+                              className="text-[10px] font-semibold uppercase"
                               style={{ color: compoundStyle.hex }}
                             >
                               {compoundStyle.label}
@@ -854,7 +858,7 @@ export function SessionHubPage() {
             <SectionHeading
               title="TIMESCALEDB DATA HEALTH"
               meta={
-                <span className="telemetry-num inline-flex items-center gap-1.5 text-[10px] font-medium tracking-[0.08em] text-[#A1A1AA] uppercase">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.06em] text-[#A1A1AA] uppercase">
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
                       coverage.car_data > 0 ? "bg-emerald-400" : "bg-amber-400"
@@ -902,11 +906,11 @@ export function SessionHubPage() {
               }}
             >
               <TabsList>
-                <TabsTrigger value="tracked" className="telemetry-num text-[11px]">
-                  Tracked ({coverage.drivers_tracked})
+                <TabsTrigger value="tracked" className="text-[11px]">
+                  Tracked (<span className="telemetry-num">{coverage.drivers_tracked}</span>)
                 </TabsTrigger>
-                <TabsTrigger value="all" className="telemetry-num text-[11px]">
-                  All Drivers ({coverage.drivers_total})
+                <TabsTrigger value="all" className="text-[11px]">
+                  All Drivers (<span className="telemetry-num">{coverage.drivers_total}</span>)
                 </TabsTrigger>
               </TabsList>
             </Tabs>
@@ -930,7 +934,7 @@ export function SessionHubPage() {
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-display text-sm font-bold tracking-wider text-[#F4F4F5] uppercase">
+                        <span className="font-display text-xs font-bold tracking-wide text-[#F4F4F5] uppercase">
                           {driver.name_acronym}
                         </span>
                         <span className="telemetry-num text-[11px] text-[#71717A]">
@@ -945,12 +949,12 @@ export function SessionHubPage() {
                   </div>
 
                   {driver.is_tracked ? (
-                    <span className="telemetry-num inline-flex shrink-0 items-center gap-1 text-[10px] font-medium tracking-wider text-[#A1A1AA] uppercase">
+                    <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-medium tracking-wider text-[#A1A1AA] uppercase">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                       Tracked
                     </span>
                   ) : (
-                    <span className="telemetry-num shrink-0 text-[10px] tracking-wider text-[#71717A] uppercase">
+                    <span className="shrink-0 text-[10px] tracking-wider text-[#71717A] uppercase">
                       Context Only
                     </span>
                   )}

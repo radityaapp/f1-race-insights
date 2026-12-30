@@ -19,7 +19,7 @@ export function ContextGatingStrip({ summary, config, activeNaiveCount }: Contex
       className="rounded-sm border border-[#222227] bg-[#111114]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222227] px-5 py-3">
-        <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+        <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
           <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
             /
           </span>
@@ -47,7 +47,7 @@ export function ContextGatingStrip({ summary, config, activeNaiveCount }: Contex
 
       <div className="grid divide-y divide-[#222227] md:grid-cols-3 md:divide-x md:divide-y-0">
         <div className="border-t-2 border-t-[#3F3F46] px-5 py-4">
-          <div className="telemetry-num text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+          <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
             Naive Anomalies
           </div>
           <div
@@ -58,14 +58,20 @@ export function ContextGatingStrip({ summary, config, activeNaiveCount }: Contex
           </div>
           <div className="mt-1 text-[11px] text-[#71717A]">
             Flagged without excluding Lap 1, pit, or VSC/flag laps
-            {activeNaiveCount !== undefined
-              ? ` (${formatInteger(activeNaiveCount)} visible in Naive view)`
-              : ""}
+            {activeNaiveCount !== undefined ? (
+              <>
+                {" "}
+                (<span className="telemetry-num">{formatInteger(activeNaiveCount)}</span> visible in
+                Naive view)
+              </>
+            ) : (
+              ""
+            )}
           </div>
         </div>
 
         <div className="border-t-2 border-t-[#E10600] px-5 py-4">
-          <div className="telemetry-num text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+          <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
             Suppressed False Alarms
           </div>
           <div className="mt-1.5 flex items-baseline gap-2.5">
@@ -85,7 +91,7 @@ export function ContextGatingStrip({ summary, config, activeNaiveCount }: Contex
         </div>
 
         <div className="border-t-2 border-t-[#F4F4F5] px-5 py-4">
-          <div className="telemetry-num text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+          <div className="text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
             Gated Clean Anomalies
           </div>
           <div

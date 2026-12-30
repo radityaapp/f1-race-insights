@@ -29,14 +29,15 @@ export function StintStrategyPanel({ rows, totalRaceLaps }: StintStrategyPanelPr
     >
       <div className="flex flex-col gap-3 border-b border-[#222227] px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+          <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
             <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
               /
             </span>
             Stint Strategy & Tyre Degradation
           </h2>
           <p className="mt-0.5 text-[11px] text-[#71717A]">
-            Compound strategy across {safeMaxLap} race laps with linear OLS degradation slopes
+            Compound strategy across <span className="telemetry-num">{safeMaxLap}</span> race laps
+            with linear OLS degradation slopes
           </p>
         </div>
 
@@ -46,7 +47,7 @@ export function StintStrategyPanel({ rows, totalRaceLaps }: StintStrategyPanelPr
             return (
               <span
                 key={key}
-                className="telemetry-num inline-flex items-center gap-1.5 rounded-sm border border-[#222227] bg-[#09090B] px-2 py-0.5 text-[10px] font-semibold tracking-wider text-[#A1A1AA]"
+                className="inline-flex items-center gap-1.5 rounded-sm border border-[#222227] bg-[#09090B] px-2 py-0.5 text-[10px] font-semibold tracking-wider text-[#A1A1AA]"
               >
                 <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: style.hex }} />
                 {style.label}
@@ -64,16 +65,16 @@ export function StintStrategyPanel({ rows, totalRaceLaps }: StintStrategyPanelPr
         <>
           {/* Horizontal Timeline Bars */}
           <div className="space-y-2.5 px-5 py-4">
-            <div className="telemetry-num flex items-center gap-3 text-[10px] text-[#71717A]">
-              <div className="w-24 shrink-0 font-medium tracking-wider uppercase">Driver</div>
-              <div className="relative flex-1">
+            <div className="flex items-center gap-3 text-[10px] text-[#71717A]">
+              <div className="w-24 shrink-0 font-semibold tracking-wider uppercase">Driver</div>
+              <div className="telemetry-num relative flex-1">
                 <div className="flex justify-between">
                   {uniqueTicks.map((tick) => (
                     <span key={tick}>L{tick}</span>
                   ))}
                 </div>
               </div>
-              <div className="hidden w-24 shrink-0 text-right font-medium tracking-wider uppercase sm:block">
+              <div className="hidden w-24 shrink-0 text-right font-semibold tracking-wider uppercase sm:block">
                 Mean FC
               </div>
             </div>
@@ -86,7 +87,7 @@ export function StintStrategyPanel({ rows, totalRaceLaps }: StintStrategyPanelPr
                     style={{ backgroundColor: row.teamColor }}
                     aria-hidden="true"
                   />
-                  <span className="font-display text-sm font-bold tracking-wider text-[#F4F4F5] uppercase">
+                  <span className="font-display text-xs font-bold tracking-wide text-[#F4F4F5] uppercase">
                     {row.nameAcronym}
                   </span>
                   <span className="telemetry-num text-[10px] text-[#71717A]">
@@ -138,7 +139,7 @@ export function StintStrategyPanel({ rows, totalRaceLaps }: StintStrategyPanelPr
           <div className="overflow-x-auto border-t border-[#222227]">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="telemetry-num border-b border-[#222227] bg-[#0D0D10] text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+                <tr className="border-b border-[#222227] bg-[#0D0D10] text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                   <th className="px-5 py-2.5">Driver</th>
                   <th className="px-3 py-2.5 text-right">Stint</th>
                   <th className="px-3 py-2.5">Compound</th>
@@ -175,7 +176,7 @@ export function StintStrategyPanel({ rows, totalRaceLaps }: StintStrategyPanelPr
                               style={{ backgroundColor: row.teamColor }}
                               aria-hidden="true"
                             />
-                            <span className="font-display text-sm font-bold tracking-wider text-[#F4F4F5] uppercase">
+                            <span className="font-display text-xs font-bold tracking-wide text-[#F4F4F5] uppercase">
                               {row.nameAcronym}
                             </span>
                           </div>
@@ -185,7 +186,7 @@ export function StintStrategyPanel({ rows, totalRaceLaps }: StintStrategyPanelPr
                         </td>
                         <td className="px-3 py-2">
                           <span
-                            className={`telemetry-num inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[10px] font-semibold ${stint.style.badgeClass}`}
+                            className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[10px] font-semibold ${stint.style.badgeClass}`}
                           >
                             <span
                               className="h-1.5 w-1.5 rounded-full"

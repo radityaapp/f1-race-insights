@@ -284,13 +284,15 @@ export function PaceAnomaliesPage() {
       >
         <div className="flex flex-col gap-4 px-5 py-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="space-y-1">
-            <h1 className="font-display text-xl font-bold tracking-tight text-[#F4F4F5] uppercase sm:text-2xl">
+            <h1 className="font-display text-xl font-bold tracking-tight text-[#F4F4F5] sm:text-2xl">
               Pace, Strategy & Context-Gating Explorer
             </h1>
-            <p className="telemetry-num text-[11px] text-[#A1A1AA]">
+            <p className="text-xs text-[#A1A1AA]">
               {selectedSession
-                ? `${selectedSession.year} ${selectedSession.country_name ?? selectedSession.location ?? "Grand Prix"} - ${selectedSession.session_name} · SESSION #${selectedSessionKey} · ${totalRaceLaps} LAPS`
-                : `SESSION #${selectedSessionKey} · ${totalRaceLaps} LAPS`}
+                ? `${selectedSession.year} ${selectedSession.country_name ?? selectedSession.location ?? "Grand Prix"} - ${selectedSession.session_name}`
+                : "Race Session"}{" "}
+              · Session <span className="telemetry-num">#{selectedSessionKey}</span> ·{" "}
+              <span className="telemetry-num">{totalRaceLaps}</span> Laps
             </p>
           </div>
 
@@ -349,7 +351,7 @@ export function PaceAnomaliesPage() {
         {/* Driver Timing-Tower Selector Bar */}
         <div className="space-y-2.5 border-t border-[#222227] bg-[#0D0D10] px-5 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="telemetry-num text-[10px] font-semibold tracking-[0.12em] text-[#71717A] uppercase">
+            <span className="text-[10px] font-semibold tracking-[0.1em] text-[#71717A] uppercase tabular-nums">
               Tracked Drivers ({selectedDriverNumbers.length}/{orderedDrivers.length})
             </span>
             <div className="flex flex-wrap items-center gap-1">
@@ -401,7 +403,7 @@ export function PaceAnomaliesPage() {
                     style={{ backgroundColor: teamColor }}
                     aria-hidden="true"
                   />
-                  <span className="font-display text-xs font-bold tracking-wider uppercase">
+                  <span className="font-display text-xs font-bold tracking-wide uppercase">
                     {d.driver.name_acronym}
                   </span>
                   <span className="telemetry-num text-[10px] text-[#71717A]">
@@ -454,7 +456,7 @@ export function PaceAnomaliesPage() {
       >
         <div className="flex flex-col gap-2 border-b border-[#222227] px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+            <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
               <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
                 /
               </span>
@@ -468,19 +470,24 @@ export function PaceAnomaliesPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="telemetry-num inline-flex items-center gap-1.5 rounded-sm border border-[#222227] bg-[#09090B] px-2.5 py-1 text-[10px] font-medium tracking-wider text-[#D4D4D8] uppercase">
+            <span className="inline-flex items-center gap-1.5 rounded-sm border border-[#222227] bg-[#09090B] px-2.5 py-1 text-[10px] font-semibold tracking-wider text-[#D4D4D8] uppercase">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   gatingMode === "gated" ? "bg-emerald-400" : "bg-amber-400"
                 }`}
               />
-              {gatingMode === "gated"
-                ? "Context Gating Active"
-                : `Naive Un-Gated (${visibleNaiveAlarms.length} false alarms highlighted)`}
+              {gatingMode === "gated" ? (
+                "Context Gating Active"
+              ) : (
+                <>
+                  Naive Un-Gated (<span className="telemetry-num">{visibleNaiveAlarms.length}</span>{" "}
+                  false alarms highlighted)
+                </>
+              )}
             </span>
             {trackIntervals.length > 0 ? (
-              <span className="telemetry-num rounded-sm border border-[#222227] bg-[#09090B] px-2.5 py-1 text-[10px] text-[#A1A1AA]">
-                {trackIntervals.length} Track Status Bands
+              <span className="rounded-sm border border-[#222227] bg-[#09090B] px-2.5 py-1 text-[10px] font-medium text-[#A1A1AA]">
+                <span className="telemetry-num">{trackIntervals.length}</span> Track Status Bands
               </span>
             ) : null}
           </div>

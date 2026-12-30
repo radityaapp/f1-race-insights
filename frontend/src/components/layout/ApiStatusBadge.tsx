@@ -63,7 +63,7 @@ export function ApiStatusBadge() {
       title={title}
       data-status={tone}
       className={cn(
-        "telemetry-num inline-flex h-8 shrink-0 items-center gap-2 rounded-sm border border-[#222227] bg-[#111114] px-2.5 text-[10px] font-medium tracking-[0.08em] uppercase select-none",
+        "inline-flex h-8 shrink-0 items-center gap-2 rounded-sm border border-[#222227] bg-[#111114] px-2.5 text-[10px] font-semibold tracking-[0.06em] uppercase select-none",
         TONE_TEXT_CLASS[tone],
       )}
     >

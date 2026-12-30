@@ -109,9 +109,7 @@ export class RouteErrorBoundary extends Component<
             <AlertTriangle className="h-4 w-4" />
             <AlertTitle>{errorName}</AlertTitle>
             <AlertDescription>
-              <p className="telemetry-num break-words font-mono text-xs text-red-100">
-                {errorMessage}
-              </p>
+              <p className="telemetry-num break-words text-xs text-red-100">{errorMessage}</p>
             </AlertDescription>
           </Alert>
 

@@ -81,7 +81,7 @@ export function AnomalyInspectorPanel({
     >
       <div className="flex flex-col gap-3 border-b border-[#222227] px-5 py-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+          <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
             <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
               /
             </span>
@@ -103,7 +103,7 @@ export function AnomalyInspectorPanel({
               aria-label="Filter anomalies by driver"
               value={driverFilter}
               onChange={(e) => setDriverFilter(e.target.value)}
-              className="telemetry-num h-8 rounded-sm border border-[#2E2E35] bg-[#09090B] px-2.5 text-xs text-[#F4F4F5] transition-colors hover:border-[#3F3F46] focus:outline-none focus-visible:border-[#71717A]"
+              className="h-8 rounded-sm border border-[#2E2E35] bg-[#09090B] px-2.5 text-xs text-[#F4F4F5] transition-colors hover:border-[#3F3F46] focus:outline-none focus-visible:border-[#71717A]"
             >
               <option value="ALL">All Drivers ({anomalies.length})</option>
               {driverOptions.map(([num, code]) => (
@@ -161,7 +161,7 @@ export function AnomalyInspectorPanel({
         <div className="overflow-x-auto border-t border-[#222227]">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="telemetry-num border-b border-[#222227] bg-[#0D0D10] text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+              <tr className="border-b border-[#222227] bg-[#0D0D10] text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                 <th className="px-4 py-2.5 text-right">#</th>
                 <th className="px-3 py-2.5">Driver</th>
                 <th className="px-3 py-2.5 text-right">Lap</th>
@@ -194,7 +194,7 @@ export function AnomalyInspectorPanel({
                           style={{ backgroundColor: teamColor }}
                           aria-hidden="true"
                         />
-                        <span className="font-display text-sm font-bold tracking-wider text-[#F4F4F5] uppercase">
+                        <span className="font-display text-xs font-bold tracking-wide text-[#F4F4F5] uppercase">
                           {record.name_acronym}
                         </span>
                         <span className="telemetry-num text-[10px] text-[#71717A]">
@@ -207,15 +207,15 @@ export function AnomalyInspectorPanel({
                     </td>
                     <td className="px-3 py-2">
                       <span
-                        className={`telemetry-num inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[10px] font-semibold ${compoundStyle.badgeClass}`}
+                        className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[10px] font-semibold ${compoundStyle.badgeClass}`}
                       >
-                        <span>S{record.stint_number ?? "-"}</span>
+                        <span className="telemetry-num">S{record.stint_number ?? "-"}</span>
                         <span>{compoundStyle.label}</span>
                       </span>
                     </td>
                     <td className="px-3 py-2">
                       <span
-                        className={`telemetry-num inline-flex items-center rounded-sm border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                        className={`inline-flex items-center rounded-sm border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
                           isFast
                             ? "border-sky-500/40 bg-sky-500/10 text-sky-300"
                             : "border-[#E10600]/45 bg-[#E10600]/12 text-[#FF6B66]"

@@ -71,7 +71,7 @@ export function RaceControlFeed({ events, isLoading }: RaceControlFeedProps) {
       <div className="flex flex-col gap-3 border-b border-[#222227] px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="telemetry-num text-[11px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+            <h2 className="text-[11px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
               <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
                 /
               </span>
@@ -174,7 +174,7 @@ export function RaceControlFeed({ events, isLoading }: RaceControlFeedProps) {
             <div className="max-h-72 overflow-y-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead className="sticky top-0 bg-[#0D0D10]">
-                  <tr className="telemetry-num border-b border-[#222227] text-[10px] font-medium tracking-[0.1em] text-[#71717A] uppercase">
+                  <tr className="border-b border-[#222227] text-[10px] font-semibold tracking-[0.08em] text-[#71717A] uppercase">
                     <th className="px-5 py-2">UTC</th>
                     <th className="px-3 py-2 text-right">Lap</th>
                     <th className="px-3 py-2">Category</th>
@@ -199,7 +199,7 @@ export function RaceControlFeed({ events, isLoading }: RaceControlFeedProps) {
                         {ev.flag ? (
                           <Badge
                             variant={getFlagBadgeVariant(ev.flag, ev.category)}
-                            className="telemetry-num text-[10px]"
+                            className="text-[10px]"
                           >
                             {ev.flag}
                           </Badge>
@@ -207,9 +207,13 @@ export function RaceControlFeed({ events, isLoading }: RaceControlFeedProps) {
                           <span className="text-[#52525B]">-</span>
                         )}
                       </td>
-                      <td className="telemetry-num px-3 py-2 whitespace-nowrap text-[#A1A1AA]">
+                      <td className="px-3 py-2 whitespace-nowrap text-[#A1A1AA]">
                         {ev.scope ?? "-"}
-                        {ev.sector !== null ? ` S${ev.sector}` : ""}
+                        {ev.sector !== null ? (
+                          <span className="telemetry-num"> S{ev.sector}</span>
+                        ) : (
+                          ""
+                        )}
                       </td>
                       <td className="px-5 py-2 text-[#D4D4D8]">{ev.message}</td>
                     </tr>

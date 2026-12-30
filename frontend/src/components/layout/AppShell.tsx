@@ -69,7 +69,7 @@ export function AppShell() {
               className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#E10600]"
             >
               <BrandApexMark />
-              <span className="font-display text-sm font-semibold tracking-[0.12em] text-[#F4F4F5] uppercase whitespace-nowrap">
+              <span className="font-display text-[13px] font-bold tracking-[0.06em] text-[#F4F4F5] uppercase whitespace-nowrap">
                 F1 RACE INSIGHTS
               </span>
             </NavLink>
@@ -107,11 +107,11 @@ export function AppShell() {
             {sessionsLoading ? (
               <Skeleton className="h-8 w-52 sm:w-60" aria-label="Loading sessions" />
             ) : sessionsError ? (
-              <div className="telemetry-num flex h-8 items-center rounded-sm border border-red-500/40 bg-[#190E10] px-2.5 text-[11px] text-red-300">
+              <div className="flex h-8 items-center rounded-sm border border-red-500/40 bg-[#190E10] px-2.5 text-[11px] font-medium text-red-300">
                 Sessions unavailable
               </div>
             ) : sessions.length === 0 ? (
-              <div className="telemetry-num flex h-8 items-center rounded-sm border border-[#2E2E35] bg-[#111114] px-2.5 text-[11px] text-[#A1A1AA]">
+              <div className="flex h-8 items-center rounded-sm border border-[#2E2E35] bg-[#111114] px-2.5 text-[11px] font-medium text-[#A1A1AA]">
                 No ingested sessions
               </div>
             ) : (
@@ -125,7 +125,7 @@ export function AppShell() {
                 }}
               >
                 <SelectTrigger
-                  className="telemetry-num h-8 w-[200px] sm:w-[250px] xl:w-[270px]"
+                  className="h-8 w-[200px] sm:w-[250px] xl:w-[270px]"
                   aria-label="Select race session"
                 >
                   <SelectValue placeholder="Select session" />
@@ -173,7 +173,7 @@ export function AppShell() {
 
       <footer className="border-t border-[#222227] bg-[#09090B] py-3">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 text-[11px] text-[#71717A] sm:px-6">
-          <span className="font-display tracking-[0.1em] text-[#A1A1AA] uppercase">
+          <span className="font-display font-semibold tracking-[0.06em] text-[#A1A1AA] uppercase">
             F1 RACE INSIGHTS - SWISS PIT-WALL WORKBENCH
           </span>
           <span className="telemetry-num">API: {getDisplayApiTarget()}</span>
