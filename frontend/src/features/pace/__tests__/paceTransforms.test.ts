@@ -489,4 +489,53 @@ describe("paceTransforms pure helpers", () => {
     expect(distances).toEqual([6, 26, 6]);
     assertEChartsSvgRender(paceOption);
   });
+
+  it("builds light-mode daylight ECharts options and passes real SVG render for pace and anomaly charts", () => {
+    const intervals = extractTrackStatusIntervals(FIXTURE_RC, 58);
+    const allDriverNumbers = FIXTURE_DRIVERS.map((d) => d.driver.driver_number);
+
+    const lightPaceOption = buildPaceChartOption({
+      drivers: FIXTURE_DRIVERS,
+      selectedDriverNumbers: allDriverNumbers,
+      metric: "fuel_corrected",
+      gatingMode: "gated",
+      showEwma: true,
+      intervals,
+      config: DEFAULT_CONFIG,
+      totalRaceLaps: 58,
+      theme: "light",
+    });
+
+    const tooltip = lightPaceOption.tooltip as {
+      backgroundColor?: string;
+      textStyle?: { color?: string };
+    };
+    expect(tooltip.backgroundColor).toBe("#FFFFFF");
+    expect(tooltip.textStyle?.color).toBe("#111114");
+
+    const trackSeries = (
+      lightPaceOption.series as Array<{
+        name?: string;
+        markArea?: {
+          data?: Array<[{ label?: { backgroundColor?: string } }, unknown]>;
+        };
+      }>
+    ).find((s) => s.name === "Track Status");
+    expect(trackSeries?.markArea?.data?.[0]?.[0]?.label?.backgroundColor).toBe(
+      "rgba(255, 255, 255, 0.94)",
+    );
+
+    const lightAnomalyOption = buildAnomalyChartOption({
+      anomalies: FIXTURE_ANOMALIES,
+      metric: "z_score",
+      zThreshold: 2.0,
+      totalRaceLaps: 58,
+      theme: "light",
+    });
+    const anomalyTooltip = lightAnomalyOption.tooltip as { backgroundColor?: string };
+    expect(anomalyTooltip.backgroundColor).toBe("#FFFFFF");
+
+    assertEChartsSvgRender(lightPaceOption);
+    assertEChartsSvgRender(lightAnomalyOption);
+  });
 });

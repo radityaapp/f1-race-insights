@@ -2,8 +2,9 @@ import { useEffect, useRef } from "react";
 import * as echarts from "echarts";
 import type { ECharts, EChartsCoreOption } from "echarts";
 
-import { PIT_WALL_CHART_DEFAULTS } from "@/lib/f1Theme";
+import { getChartTheme } from "@/lib/f1Theme";
 import { cn } from "@/lib/utils";
+import { useTheme } from "@/theme/ThemeContext";
 
 export interface EChartBoxProps {
   option: EChartsCoreOption;
@@ -26,6 +27,7 @@ export function EChartBox({
   ariaLabel = "Telemetry chart",
   onChartReady,
 }: EChartBoxProps) {
+  const { theme } = useTheme();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const instanceRef = useRef<ECharts | null>(null);
   const onChartReadyRef = useRef(onChartReady);
@@ -80,32 +82,34 @@ export function EChartBox({
       return;
     }
 
+    const chartTheme = getChartTheme(theme);
     const mergedOption: EChartsCoreOption = {
-      backgroundColor: PIT_WALL_CHART_DEFAULTS.backgroundColor,
-      color: [...PIT_WALL_CHART_DEFAULTS.seriesPalette],
-      textStyle: PIT_WALL_CHART_DEFAULTS.textStyle,
+      backgroundColor: chartTheme.backgroundColor,
+      color: [...chartTheme.seriesPalette],
+      textStyle: chartTheme.textStyle,
       ...option,
     };
 
     chart.setOption(mergedOption, { notMerge });
-  }, [option, notMerge]);
+  }, [option, notMerge, theme]);
 
   useEffect(() => {
     const chart = instanceRef.current;
     if (!chart || chart.isDisposed()) {
       return;
     }
+    const chartTheme = getChartTheme(theme);
     if (loading) {
       chart.showLoading("default", {
         text: "Loading telemetry...",
         color: "#E10600",
-        textColor: "#F4F4F5",
-        maskColor: "rgba(9, 9, 11, 0.78)",
+        textColor: chartTheme.textPrimary,
+        maskColor: chartTheme.loadingMaskBg,
       });
     } else {
       chart.hideLoading();
     }
-  }, [loading]);
+  }, [loading, theme]);
 
   return (
     <div
