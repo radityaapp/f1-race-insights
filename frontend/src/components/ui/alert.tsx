@@ -8,10 +8,13 @@ const alertVariants = cva(
   {
     variants: {
       variant: {
-        default: "border-[#222227] bg-[#111114] text-[#F4F4F5] [&>svg]:text-[#A1A1AA]",
-        info: "border-[#2E2E35] bg-[#111114] text-[#F4F4F5] [&>svg]:text-[#A1A1AA]",
-        warning: "border-amber-500/40 bg-[#18140D] text-amber-100 [&>svg]:text-amber-400",
-        destructive: "border-red-500/45 bg-[#190E10] text-red-100 [&>svg]:text-red-400",
+        default:
+          "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] [&>svg]:text-[var(--text-muted)]",
+        info: "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] [&>svg]:text-[var(--text-muted)]",
+        warning:
+          "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-strong)] [&>svg]:text-[var(--status-warning-dot)]",
+        destructive:
+          "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)] [&>svg]:text-[var(--status-danger-dot)]",
       },
     },
     defaultVariants: {
@@ -42,6 +45,6 @@ export const AlertDescription = React.forwardRef<
   HTMLParagraphElement,
   React.HTMLAttributes<HTMLParagraphElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("leading-relaxed text-[#A1A1AA]", className)} {...props} />
+  <div ref={ref} className={cn("leading-relaxed text-[var(--text-muted)]", className)} {...props} />
 ));
 AlertDescription.displayName = "AlertDescription";

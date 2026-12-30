@@ -8,6 +8,7 @@ import { App } from "@/App";
 import fixture from "@/test/fixtures/abuDhabi2026.json";
 import debriefFixture from "@/test/fixtures/debriefAbuDhabi2026.json";
 import telemetryFixture from "@/test/fixtures/telemetryCompareAbuDhabi2026.json";
+import { THEME_STORAGE_KEY, ThemeProvider } from "@/theme/ThemeContext";
 
 vi.mock("echarts", () => {
   const mockChart = {
@@ -40,17 +41,22 @@ function renderApp(initialEntry = "/") {
     },
   });
   return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[initialEntry]}>
-        <App />
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[initialEntry]}>
+          <App />
+        </MemoryRouter>
+      </QueryClientProvider>
+    </ThemeProvider>,
   );
 }
 
 describe("AppShell navigation and operational status", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    window.localStorage.removeItem(THEME_STORAGE_KEY);
+    document.documentElement.dataset.theme = "dark";
+    document.documentElement.style.colorScheme = "dark";
   });
 
   it("shows API Ready status, Session Selector, and navigates across workbench tabs", async () => {
@@ -102,10 +108,22 @@ describe("AppShell navigation and operational status", () => {
     expect(nav.className).toContain("lg:overflow-visible");
     expect(nav.className).toContain("[scrollbar-width:none]");
 
-    // Session selector uses calm neutral border without red focus ring
+    // Session selector uses calm neutral semantic border without red focus ring
     const selector = screen.getByRole("combobox", { name: "Select race session" });
-    expect(selector.className).toContain("border-[#2E2E35]");
+    expect(selector.className).toContain("border-[var(--border-strong)]");
     expect(selector.className).not.toContain("ring-[#E10600]");
+
+    // Theme toggle switches cleanly between Pit-Wall dark and Swiss Daylight light mode
+    const themeToggle = screen.getByTestId("theme-toggle");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(themeToggle).toHaveAttribute("aria-label", "Switch to Swiss Daylight light mode");
+    await user.click(themeToggle);
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+    expect(themeToggle).toHaveAttribute("aria-label", "Switch to Pit-Wall dark mode");
+    await user.click(themeToggle);
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
 
     // Navigate to live Pace & Anomalies workbench
     await user.click(screen.getByRole("link", { name: "Pace & Anomalies" }));

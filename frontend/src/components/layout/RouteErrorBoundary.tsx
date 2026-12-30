@@ -85,16 +85,16 @@ export class RouteErrorBoundary extends Component<
     return (
       <Card
         data-testid="route-error-boundary"
-        className="border-[#2E2E35] border-t-2 border-t-[#E10600] bg-[#111114]"
+        className="border-[var(--border-strong)] border-t-2 border-t-[#E10600] bg-[var(--bg-surface)]"
         role="alert"
       >
         <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="flex items-center gap-2 text-base text-[#F4F4F5]">
+            <CardTitle className="flex items-center gap-2 text-base text-[var(--text-primary)]">
               <AlertTriangle className="h-4 w-4 text-[#E10600]" />
               <span>Workbench View Render Error</span>
             </CardTitle>
-            <CardDescription className="text-[#A1A1AA]">
+            <CardDescription className="text-[var(--text-muted)]">
               The active view encountered a runtime rendering error. Navigation and session controls
               remain active so you can switch tabs or retry.
             </CardDescription>
@@ -109,7 +109,9 @@ export class RouteErrorBoundary extends Component<
             <AlertTriangle className="h-4 w-4" />
             <AlertTitle>{errorName}</AlertTitle>
             <AlertDescription>
-              <p className="telemetry-num break-words text-xs text-red-100">{errorMessage}</p>
+              <p className="telemetry-num break-words text-xs text-[var(--status-danger-body)]">
+                {errorMessage}
+              </p>
             </AlertDescription>
           </Alert>
 

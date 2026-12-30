@@ -1,3 +1,4 @@
+import { Moon, Sun } from "lucide-react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { getDisplayApiTarget } from "@/api/client";
@@ -15,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useIngestionDrawer } from "@/features/ingestion/ingestionDrawerStore";
 import { useSessionSelection } from "@/features/sessions/sessionContextStore";
 import { cn } from "@/lib/utils";
+import { useTheme } from "@/theme/ThemeContext";
 
 const NAV_ITEMS = [
   { to: "/", label: "Overview", end: true },
@@ -32,10 +34,10 @@ function BrandApexMark() {
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
-      className="shrink-0"
+      className="shrink-0 text-[var(--text-primary)]"
     >
       <path d="M1.5 14L8 2H13L6.5 14H1.5Z" fill="#E10600" />
-      <path d="M10.5 14L17 2H20.5L14 14H10.5Z" fill="#F4F4F5" />
+      <path d="M10.5 14L17 2H20.5L14 14H10.5Z" fill="currentColor" />
       <rect x="19" y="11" width="3.5" height="3" fill="#E10600" />
     </svg>
   );
@@ -44,6 +46,7 @@ function BrandApexMark() {
 export function AppShell() {
   const location = useLocation();
   const { openDrawer } = useIngestionDrawer();
+  const { theme, toggleTheme } = useTheme();
   const {
     sessions,
     selectedSessionKey,
@@ -57,10 +60,12 @@ export function AppShell() {
     item.end ? location.pathname === item.to : location.pathname.startsWith(item.to),
   );
   const routeLabel = activeNav ? `${activeNav.label} (${location.pathname})` : location.pathname;
+  const nextThemeLabel =
+    theme === "dark" ? "Switch to Swiss Daylight light mode" : "Switch to Pit-Wall dark mode";
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#09090B] text-[#F4F4F5]">
-      <header className="sticky top-0 z-40 border-t-2 border-t-[#E10600] border-b border-b-[#222227] bg-[#09090B]/95 backdrop-blur-md">
+    <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <header className="sticky top-0 z-40 border-t-2 border-t-[#E10600] border-b border-b-[var(--border-hairline)] bg-[var(--bg-header)] backdrop-blur-md">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-5 px-4 sm:px-6 lg:h-14 lg:flex-nowrap">
           {/* Brand Mark + Wordmark */}
           <div className="flex h-14 shrink-0 items-center gap-4">
@@ -69,17 +74,20 @@ export function AppShell() {
               className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#E10600]"
             >
               <BrandApexMark />
-              <span className="font-display text-[13px] font-bold tracking-[0.06em] text-[#F4F4F5] uppercase whitespace-nowrap">
+              <span className="font-display text-[13px] font-bold tracking-[0.06em] text-[var(--text-primary)] uppercase whitespace-nowrap">
                 F1 RACE INSIGHTS
               </span>
             </NavLink>
-            <span className="hidden h-5 w-px bg-[#222227] lg:block" aria-hidden="true" />
+            <span
+              className="hidden h-5 w-px bg-[var(--border-hairline)] lg:block"
+              aria-hidden="true"
+            />
           </div>
 
           {/* Typographic Precision Navigation */}
           <nav
             aria-label="Primary workbench navigation"
-            className="order-3 -mx-4 flex w-[calc(100%+2rem)] items-center gap-5 overflow-x-auto overflow-y-hidden border-t border-[#222227] px-4 [scrollbar-width:none] sm:-mx-6 sm:w-[calc(100%+3rem)] sm:px-6 lg:order-2 lg:mx-0 lg:h-14 lg:w-auto lg:flex-1 lg:overflow-visible lg:border-t-0 lg:px-0 [&::-webkit-scrollbar]:hidden"
+            className="order-3 -mx-4 flex w-[calc(100%+2rem)] items-center gap-5 overflow-x-auto overflow-y-hidden border-t border-[var(--border-hairline)] px-4 [scrollbar-width:none] sm:-mx-6 sm:w-[calc(100%+3rem)] sm:px-6 lg:order-2 lg:mx-0 lg:h-14 lg:w-auto lg:flex-1 lg:overflow-visible lg:border-t-0 lg:px-0 [&::-webkit-scrollbar]:hidden"
           >
             {NAV_ITEMS.map(({ to, label, end }) => (
               <NavLink
@@ -90,8 +98,8 @@ export function AppShell() {
                   cn(
                     "relative inline-flex h-10 shrink-0 items-center text-[11px] font-medium tracking-[0.08em] uppercase whitespace-nowrap transition-colors after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:content-[''] lg:h-full",
                     isActive
-                      ? "text-[#F4F4F5] after:bg-[#E10600]"
-                      : "text-[#A1A1AA] after:bg-transparent hover:text-[#F4F4F5]",
+                      ? "text-[var(--text-primary)] after:bg-[#E10600]"
+                      : "text-[var(--text-muted)] after:bg-transparent hover:text-[var(--text-primary)]",
                   )
                 }
               >
@@ -100,18 +108,21 @@ export function AppShell() {
             ))}
           </nav>
 
-          {/* Right-Side Timing Controls & Operational Health */}
-          <div className="order-2 flex h-14 shrink-0 items-center gap-2.5 lg:order-3">
-            <span className="hidden h-5 w-px bg-[#222227] xl:block" aria-hidden="true" />
+          {/* Right-Side Timing Controls, Theme Switch & Operational Health */}
+          <div className="order-2 flex h-14 shrink-0 items-center gap-2 lg:order-3">
+            <span
+              className="hidden h-5 w-px bg-[var(--border-hairline)] xl:block"
+              aria-hidden="true"
+            />
 
             {sessionsLoading ? (
               <Skeleton className="h-8 w-52 sm:w-60" aria-label="Loading sessions" />
             ) : sessionsError ? (
-              <div className="flex h-8 items-center rounded-sm border border-red-500/40 bg-[#190E10] px-2.5 text-[11px] font-medium text-red-300">
+              <div className="flex h-8 items-center rounded-sm border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 text-[11px] font-medium text-[var(--status-danger)]">
                 Sessions unavailable
               </div>
             ) : sessions.length === 0 ? (
-              <div className="flex h-8 items-center rounded-sm border border-[#2E2E35] bg-[#111114] px-2.5 text-[11px] font-medium text-[#A1A1AA]">
+              <div className="flex h-8 items-center rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-medium text-[var(--text-muted)]">
                 No ingested sessions
               </div>
             ) : (
@@ -125,7 +136,7 @@ export function AppShell() {
                 }}
               >
                 <SelectTrigger
-                  className="h-8 w-[200px] sm:w-[250px] xl:w-[270px]"
+                  className="h-8 w-[195px] sm:w-[240px] xl:w-[260px]"
                   aria-label="Select race session"
                 >
                   <SelectValue placeholder="Select session" />
@@ -133,11 +144,11 @@ export function AppShell() {
                 <SelectContent>
                   {sessions.map((session) => (
                     <SelectItem key={session.session_key} value={String(session.session_key)}>
-                      <span className="font-medium text-[#F4F4F5]">
+                      <span className="font-medium text-[var(--text-primary)]">
                         {session.year} {session.country_name ?? session.location ?? "Grand Prix"} -{" "}
                         {session.session_name}
                       </span>
-                      <span className="telemetry-num ml-1.5 text-[#71717A]">
+                      <span className="telemetry-num ml-1.5 text-[var(--text-faint)]">
                         #{session.session_key}
                       </span>
                     </SelectItem>
@@ -150,12 +161,32 @@ export function AppShell() {
               variant="outline"
               size="sm"
               onClick={openDrawer}
-              className="h-8 border-[#2E2E35] bg-[#111114] px-2.5 text-[11px] font-medium tracking-wide text-[#F4F4F5] hover:border-[#3F3F48] hover:bg-[#18181C]"
+              className="h-8 border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-medium tracking-wide text-[var(--text-primary)] hover:border-[var(--border-hover)] hover:bg-[var(--bg-surface-elevated)]"
             >
               Ingest Session
             </Button>
 
-            <span className="hidden h-4 w-px bg-[#222227] sm:block" aria-hidden="true" />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              data-testid="theme-toggle"
+              onClick={toggleTheme}
+              aria-label={nextThemeLabel}
+              title={nextThemeLabel}
+              className="h-8 w-8 shrink-0 border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-[var(--border-hover)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)]"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </Button>
+
+            <span
+              className="hidden h-4 w-px bg-[var(--border-hairline)] sm:block"
+              aria-hidden="true"
+            />
 
             <ApiStatusBadge />
           </div>
@@ -171,9 +202,9 @@ export function AppShell() {
         </RouteErrorBoundary>
       </main>
 
-      <footer className="border-t border-[#222227] bg-[#09090B] py-3">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 text-[11px] text-[#71717A] sm:px-6">
-          <span className="font-display font-semibold tracking-[0.06em] text-[#A1A1AA] uppercase">
+      <footer className="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-3">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 text-[11px] text-[var(--text-faint)] sm:px-6">
+          <span className="font-display font-semibold tracking-[0.06em] text-[var(--text-muted)] uppercase">
             F1 RACE INSIGHTS - SWISS PIT-WALL WORKBENCH
           </span>
           <span className="telemetry-num">API: {getDisplayApiTarget()}</span>
