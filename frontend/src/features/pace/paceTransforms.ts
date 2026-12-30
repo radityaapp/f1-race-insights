@@ -10,6 +10,8 @@ import type {
   StintSummary,
 } from "@/api/client";
 import {
+  CHART_FONT_MONO,
+  CHART_FONT_SANS,
   PIT_WALL_CHART_DEFAULTS,
   getTyreCompoundStyle,
   normalizeTeamColor,
@@ -458,28 +460,29 @@ function renderPaceTooltip(params: unknown): string {
     }
     const compoundStyle = getTyreCompoundStyle(meta.compound);
     const badgeColor = compoundStyle.hex;
+    const monoSpan = `font-family:JetBrains Mono,ui-monospace,monospace;font-variant-numeric:tabular-nums;`;
     const gateHtml =
       meta.gateReasons.length > 0
         ? `<div style="color:#F59E0B;margin-top:2px;">Gated: ${escapeHtml(meta.gateReasons.join(", "))}</div>`
         : "";
     const anomalyHtml = meta.isNaiveFalseAlarm
-      ? `<div style="color:#F59E0B;font-weight:600;">Suppressed Naive False Alarm (naive z=${escapeHtml(formatZScore(meta.naiveZScore))})</div>`
+      ? `<div style="color:#F59E0B;font-weight:600;">Suppressed Naive False Alarm (<span style="${monoSpan}">naive z=${escapeHtml(formatZScore(meta.naiveZScore))}</span>)</div>`
       : meta.isAnomaly && meta.anomalyDirection
-        ? `<div style="color:${meta.anomalyDirection === "SLOW" ? "#EF4444" : "#38BDF8"};font-weight:600;">Anomaly: ${escapeHtml(meta.anomalyDirection)} (z=${escapeHtml(formatZScore(meta.zScore))})</div>`
+        ? `<div style="color:${meta.anomalyDirection === "SLOW" ? "#EF4444" : "#38BDF8"};font-weight:600;">Anomaly: ${escapeHtml(meta.anomalyDirection)} (<span style="${monoSpan}">z=${escapeHtml(formatZScore(meta.zScore))}</span>)</div>`
         : "";
 
     validRows.push(
       `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #222227;">` +
         `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">` +
         `<span style="font-weight:600;color:#F4F4F5;"><span style="display:inline-block;width:8px;height:8px;border-radius:1px;background:${escapeHtml(String(entry.color ?? "#38BDF8"))};margin-right:6px;"></span>${escapeHtml(meta.driverAcronym)}</span>` +
-        `<span style="color:${badgeColor};font-size:10px;font-weight:600;">S${meta.stintNumber ?? "-"} ${escapeHtml(compoundStyle.label)}</span>` +
+        `<span style="color:${badgeColor};font-size:10px;font-weight:600;"><span style="${monoSpan}">S${meta.stintNumber ?? "-"}</span> ${escapeHtml(compoundStyle.label)}</span>` +
         `</div>` +
-        `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;margin-top:3px;font-variant-numeric:tabular-nums;">` +
-        `<span style="color:#A1A1AA;">Raw: <b style="color:#F4F4F5;">${escapeHtml(formatLapTime(meta.rawLapS))}</b></span>` +
-        `<span style="color:#A1A1AA;">FC: <b style="color:#F4F4F5;">${escapeHtml(formatLapTime(meta.fuelCorrectedS))}</b></span>` +
-        `<span style="color:#A1A1AA;">EWMA: <b style="color:#D4D4D8;">${escapeHtml(formatLapTime(meta.ewmaS))}</b></span>` +
-        `<span style="color:#A1A1AA;">Res: <b style="color:#D4D4D8;">${escapeHtml(formatSignedDelta(meta.residualS))}</b></span>` +
-        `<span style="color:#A1A1AA;">Z: <b style="color:#D4D4D8;">${escapeHtml(formatZScore(meta.zScore))}</b></span>` +
+        `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;margin-top:3px;">` +
+        `<span style="color:#A1A1AA;">Raw: <b style="${monoSpan}color:#F4F4F5;">${escapeHtml(formatLapTime(meta.rawLapS))}</b></span>` +
+        `<span style="color:#A1A1AA;">FC: <b style="${monoSpan}color:#F4F4F5;">${escapeHtml(formatLapTime(meta.fuelCorrectedS))}</b></span>` +
+        `<span style="color:#A1A1AA;">EWMA: <b style="${monoSpan}color:#D4D4D8;">${escapeHtml(formatLapTime(meta.ewmaS))}</b></span>` +
+        `<span style="color:#A1A1AA;">Res: <b style="${monoSpan}color:#D4D4D8;">${escapeHtml(formatSignedDelta(meta.residualS))}</b></span>` +
+        `<span style="color:#A1A1AA;">Z: <b style="${monoSpan}color:#D4D4D8;">${escapeHtml(formatZScore(meta.zScore))}</b></span>` +
         `</div>` +
         `${anomalyHtml}${gateHtml}` +
         `</div>`,
@@ -490,8 +493,8 @@ function renderPaceTooltip(params: unknown): string {
     return "";
   }
   return (
-    `<div style="min-width:220px;font-family:JetBrains Mono,ui-monospace,monospace;font-size:11px;font-variant-numeric:tabular-nums;">` +
-    `<div style="font-weight:700;color:#F4F4F5;">Lap ${headerLap ?? "-"}</div>` +
+    `<div style="min-width:220px;font-family:Plus Jakarta Sans,system-ui,sans-serif;font-size:11px;">` +
+    `<div style="font-weight:700;color:#F4F4F5;">Lap <span style="font-family:JetBrains Mono,ui-monospace,monospace;font-variant-numeric:tabular-nums;">${headerLap ?? "-"}</span></div>` +
     `${validRows.join("")}` +
     `</div>`
   );
@@ -565,7 +568,7 @@ export function buildPaceChartOption(params: BuildPaceChartParams): EChartsCoreO
               borderWidth: 1,
               borderRadius: 2,
               padding: [2, 4],
-              fontFamily: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+              fontFamily: CHART_FONT_MONO,
               fontSize: 9,
               fontWeight: 600,
             },
@@ -769,8 +772,8 @@ export function buildPaceChartOption(params: BuildPaceChartParams): EChartsCoreO
     legend: {
       top: 4,
       type: "scroll",
-      textStyle: { color: "#D4D4D8", fontSize: 11 },
-      pageTextStyle: { color: "#71717A" },
+      textStyle: { color: "#D4D4D8", fontSize: 11, fontFamily: CHART_FONT_SANS },
+      pageTextStyle: { color: "#71717A", fontFamily: CHART_FONT_MONO },
       data: series
         .map((s) => String(s.name ?? ""))
         .filter((name) => name.length > 0 && name !== "Track Status" && !name.endsWith(" EWMA")),
@@ -786,22 +789,24 @@ export function buildPaceChartOption(params: BuildPaceChartParams): EChartsCoreO
       name: "Lap",
       nameLocation: "middle",
       nameGap: 24,
+      nameTextStyle: { color: "#A1A1AA", fontSize: 11, fontFamily: CHART_FONT_MONO },
       min: 1,
       max: maxLap,
       minInterval: 1,
       axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
-      axisLabel: { color: PIT_WALL_CHART_DEFAULTS.axisLabelColor },
+      axisLabel: { color: PIT_WALL_CHART_DEFAULTS.axisLabelColor, fontFamily: CHART_FONT_MONO },
       splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor, type: "dashed" } },
     },
     yAxis: {
       type: "value",
       name: metric === "fuel_corrected" ? "Fuel-Corrected (s)" : "Raw Lap (s)",
-      nameTextStyle: { color: "#A1A1AA", fontSize: 11 },
+      nameTextStyle: { color: "#A1A1AA", fontSize: 11, fontFamily: CHART_FONT_MONO },
       min: yMin,
       max: yMax,
       axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
       axisLabel: {
         color: PIT_WALL_CHART_DEFAULTS.axisLabelColor,
+        fontFamily: CHART_FONT_MONO,
         formatter: (value: number) => `${value.toFixed(1)}s`,
       },
       splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor } },
@@ -821,7 +826,7 @@ export function buildPaceChartOption(params: BuildPaceChartParams): EChartsCoreO
         backgroundColor: "#09090B",
         fillerColor: "rgba(225, 6, 0, 0.14)",
         handleStyle: { color: "#E10600", borderColor: "#E10600" },
-        textStyle: { color: "#A1A1AA", fontSize: 10 },
+        textStyle: { color: "#A1A1AA", fontSize: 10, fontFamily: CHART_FONT_MONO },
       },
     ],
     series,
@@ -934,19 +939,20 @@ function renderAnomalyTooltip(params: unknown): string {
   }
   const compoundStyle = getTyreCompoundStyle(meta.compound);
   const dirColor = meta.direction === "SLOW" ? "#E10600" : "#38BDF8";
+  const monoSpan = `font-family:JetBrains Mono,ui-monospace,monospace;font-variant-numeric:tabular-nums;`;
   return (
-    `<div style="min-width:210px;font-family:JetBrains Mono,ui-monospace,monospace;font-size:11px;font-variant-numeric:tabular-nums;">` +
+    `<div style="min-width:210px;font-family:Plus Jakarta Sans,system-ui,sans-serif;font-size:11px;">` +
     `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">` +
-    `<span style="font-weight:700;color:#F4F4F5;">${escapeHtml(meta.driverAcronym)} - Lap ${meta.lapNumber}</span>` +
+    `<span style="font-weight:700;color:#F4F4F5;">${escapeHtml(meta.driverAcronym)} - Lap <span style="${monoSpan}">${meta.lapNumber}</span></span>` +
     `<span style="color:${dirColor};font-weight:700;">${escapeHtml(meta.direction)}</span>` +
     `</div>` +
-    `<div style="margin-top:4px;color:${compoundStyle.hex};font-size:10px;font-weight:600;">Stint ${meta.stintNumber ?? "-"} (${escapeHtml(compoundStyle.label)})</div>` +
+    `<div style="margin-top:4px;color:${compoundStyle.hex};font-size:10px;font-weight:600;">Stint <span style="${monoSpan}">${meta.stintNumber ?? "-"}</span> (${escapeHtml(compoundStyle.label)})</div>` +
     `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;margin-top:5px;">` +
-    `<span style="color:#A1A1AA;">Z-Score: <b style="color:${dirColor};">${escapeHtml(formatZScore(meta.zScore))}</b></span>` +
-    `<span style="color:#A1A1AA;">Residual: <b style="color:#F4F4F5;">${escapeHtml(formatSignedDelta(meta.residualS))}</b></span>` +
-    `<span style="color:#A1A1AA;">FC: <b style="color:#D4D4D8;">${escapeHtml(formatLapTime(meta.fuelCorrectedS))}</b></span>` +
-    `<span style="color:#A1A1AA;">EWMA: <b style="color:#D4D4D8;">${escapeHtml(formatLapTime(meta.ewmaS))}</b></span>` +
-    `<span style="color:#A1A1AA;">Track: <b style="color:#FBBF24;">${escapeHtml(formatTempC(meta.trackTempC))}</b></span>` +
+    `<span style="color:#A1A1AA;">Z-Score: <b style="${monoSpan}color:${dirColor};">${escapeHtml(formatZScore(meta.zScore))}</b></span>` +
+    `<span style="color:#A1A1AA;">Residual: <b style="${monoSpan}color:#F4F4F5;">${escapeHtml(formatSignedDelta(meta.residualS))}</b></span>` +
+    `<span style="color:#A1A1AA;">FC: <b style="${monoSpan}color:#D4D4D8;">${escapeHtml(formatLapTime(meta.fuelCorrectedS))}</b></span>` +
+    `<span style="color:#A1A1AA;">EWMA: <b style="${monoSpan}color:#D4D4D8;">${escapeHtml(formatLapTime(meta.ewmaS))}</b></span>` +
+    `<span style="color:#A1A1AA;">Track: <b style="${monoSpan}color:#FBBF24;">${escapeHtml(formatTempC(meta.trackTempC))}</b></span>` +
     `</div>` +
     `</div>`
   );
@@ -1020,6 +1026,7 @@ export function buildAnomalyChartOption(params: {
                 formatter: `+${threshold.toFixed(1)} sigma`,
                 color: "#FF6B66",
                 fontSize: 10,
+                fontFamily: CHART_FONT_MONO,
               },
             },
             {
@@ -1030,6 +1037,7 @@ export function buildAnomalyChartOption(params: {
                 formatter: `-${threshold.toFixed(1)} sigma`,
                 color: "#7DD3FC",
                 fontSize: 10,
+                fontFamily: CHART_FONT_MONO,
               },
             },
             {
@@ -1063,7 +1071,7 @@ export function buildAnomalyChartOption(params: {
     },
     legend: {
       top: 4,
-      textStyle: { color: "#D4D4D8", fontSize: 11 },
+      textStyle: { color: "#D4D4D8", fontSize: 11, fontFamily: CHART_FONT_SANS },
       data: ["SLOW Anomaly", "FAST Anomaly"],
     },
     grid: {
@@ -1077,20 +1085,22 @@ export function buildAnomalyChartOption(params: {
       name: "Lap",
       nameLocation: "middle",
       nameGap: 24,
+      nameTextStyle: { color: "#A1A1AA", fontSize: 11, fontFamily: CHART_FONT_MONO },
       min: 1,
       max: maxLap,
       minInterval: 1,
       axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
-      axisLabel: { color: PIT_WALL_CHART_DEFAULTS.axisLabelColor },
+      axisLabel: { color: PIT_WALL_CHART_DEFAULTS.axisLabelColor, fontFamily: CHART_FONT_MONO },
       splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor, type: "dashed" } },
     },
     yAxis: {
       type: "value",
       name: metric === "z_score" ? "Rolling Z-Score" : "EWMA Residual (s)",
-      nameTextStyle: { color: "#A1A1AA", fontSize: 11 },
+      nameTextStyle: { color: "#A1A1AA", fontSize: 11, fontFamily: CHART_FONT_MONO },
       axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
       axisLabel: {
         color: PIT_WALL_CHART_DEFAULTS.axisLabelColor,
+        fontFamily: CHART_FONT_MONO,
         formatter: (value: number) =>
           metric === "z_score" ? value.toFixed(1) : `${value >= 0 ? "+" : ""}${value.toFixed(1)}s`,
       },

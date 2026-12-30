@@ -73,11 +73,14 @@ export function normalizeTeamColor(rawHex: string | null | undefined): string {
   return "#71717A";
 }
 
+export const CHART_FONT_SANS = '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif';
+export const CHART_FONT_MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, monospace';
+
 export const PIT_WALL_CHART_DEFAULTS = {
   backgroundColor: "transparent",
   textStyle: {
     color: "#F4F4F5",
-    fontFamily: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+    fontFamily: CHART_FONT_SANS,
     fontSize: 11,
   },
   gridLineColor: "#1D1D22",
