@@ -10,7 +10,7 @@ Formula 1 telemetry ingestion, pace anomaly detection, distance-aligned lap comp
 - **Full-session context**: `drivers`, `race_control`, and `weather` are ingested across the entire session so context gating accounts for flags, VSC, Safety Car, and incidents involving any car.
 - **Annotated V1 race debrief artifact**: [debriefs/2026/abu-dhabi-gp-2026.md](debriefs/2026/abu-dhabi-gp-2026.md).
 
-## Full-Stack Architecture (V2.0)
+## Full-Stack Architecture (V2.1)
 
 ### Backend (`backend/` - Clean Modular Monolith)
 Built on **FastAPI**, **SQLAlchemy 2.0 (async + `asyncpg`)**, **Alembic**, and **PostgreSQL 16 + TimescaleDB**:
@@ -21,19 +21,24 @@ Built on **FastAPI**, **SQLAlchemy 2.0 (async + `asyncpg`)**, **Alembic**, and *
 - `backend/app/api/`: FastAPI routers, Pydantic DTOs, CORS hardening, dependency wiring, and centralized `ErrorEnvelope` handlers (`/health`, `/ready`, `/api/v1/ingest/*`, `/api/v1/sessions/*`).
 - `backend/app/cli.py`: Lightweight stdlib CLI (`ingest`, `debrief`, and offline `export-openapi`).
 
-### Frontend (`frontend/` - Pit-Wall Telemetry Workbench)
+### Frontend (`frontend/` - Swiss Pit-Wall Telemetry Workbench)
 Built on **Vite**, **React 19**, **TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`)**, **Tailwind CSS**, **shadcn/ui primitives**, **Apache ECharts**, **TanStack Query**, and contract-first **`openapi-typescript`** types (`frontend/src/api/schema.d.ts`):
 
-1. **Session Hub / Overview (`/`)**: Session metadata, thermal/weather envelope, data-quality warning badges (e.g. `WEATHER_SENSOR_DROPOUT_FILTERED`), context-gating snapshot, TimescaleDB table coverage counts, and dynamic driver roster (`Tracked` vs `All Drivers`).
-2. **Pace & Context-Gating Explorer (`/pace`)**: Multi-driver fuel-corrected vs raw lap pace and EWMA trend explorer with pit-stop stint breaks, `VSC`/`SC`/`RED`/`YELLOW` race-control overlays, **Gated vs Naive** visual false-alarm toggle, stint timeline bars in official F1 tyre compound colors, and collapsible Race Control feed.
-3. **Anomaly Inspector (`/pace`)**: Rolling Z-score and EWMA residual distribution chart (`+/- 2.0 sigma` thresholds), sortable anomaly table with driver and `SLOW`/`FAST` filters, and one-click `Inspect Lap` deep link into the Telemetry Workbench.
-4. **5-Panel Synchronized Telemetry Workbench (`/telemetry`)**: Stacked Delta-T (`delta_s`), Speed (`km/h`), Throttle (`%`), Brake (step), and Gear (`n_gear` 1-8 step) panels synchronized via `echarts.connect()`, sector boundary markers, alignment metadata, 2026 active-aero DRS schema indicator, `Swap A/B`, and smart `Self Prev Clean Lap` comparison.
-5. **Race Debrief Viewer (`/debrief`) & Async Ingestion Drawer**: Structured statistical debrief view, raw deterministic Markdown view (`Copy Markdown`, `Download .md`, `Download .json`), and a global slide-over Ingestion Drawer (`POST /api/v1/ingest/sessions` `202 Accepted` + live status polling and automatic session cache invalidation).
+- **Swiss Pit-Wall Design System**: Unified carbon/graphite visual language across a compact 56px single-row command navbar (with `ApiStatusBadge` and `RouteErrorBoundary`), hairline borders, sharp geometry, and Signal Red (`#E10600`) primary focus accents.
+- **Self-Hosted Typography (100% Offline-Safe)**: **Plus Jakarta Sans** for headings, UI controls, and engineering narrative paired with **JetBrains Mono** (`tabular-nums`) strictly for telemetry numbers, lap times, deltas, and Z-scores, bundled locally via Fontsource with zero external CDNs.
+- **Dual Theme Mode (`Pit-Wall Dark` & `Swiss Daylight`)**: Dark mode by default plus a high-contrast Swiss Daylight light mode powered by semantic CSS variables (`:root` / `[data-theme="light"]`), synchronous anti-FOUC bootstrap in `index.html`, a *Dark Editorial Hero Anchor* on circuit photo banners, contrast-calibrated tyre compound chips and F1 team colors (luminance deepening for bright liveries on daylight surfaces), and full dark/light adaptation across all Apache ECharts charts.
+
+Workbench routes and tools:
+
+1. **Overview / Session Hub (`/`)**: Dark Editorial Hero circuit banner, Race Pace Timing Tower, context-gating summary, thermal/weather envelope with data-quality warning badges (e.g. `WEATHER_SENSOR_DROPOUT_FILTERED`), Critical Anomaly Spotter with telemetry deep-links, TimescaleDB table coverage counts, and dynamic driver roster (`Tracked` vs `All Drivers`).
+2. **Pace & Anomalies (`/pace`)**: Unified control bar and multi-driver fuel-corrected vs raw lap pace + EWMA trend explorer with pit-stop stint breaks, staggered `VSC`/`SC`/`RED`/`YELLOW` race-control overlays, **Gated vs Naive** visual false-alarm toggle, official F1 tyre-compound stint timeline & degradation table, rolling Z-score and EWMA residual Anomaly Inspector (`+/- 2.0 sigma` thresholds, `SLOW`/`FAST` filters, one-click `Inspect Lap` deep-linking), and collapsible Race Control feed.
+3. **5-Panel Telemetry Workbench (`/telemetry`)**: Compact 3-row control bar, 4-column hairline KPI strip, and stacked Delta-T (`delta_s` with zero-crossing positive/negative shading), Speed (`km/h`), Throttle (`%`), Brake (step), and Gear (`n_gear` 1-8 step) panels synchronized via `echarts.connect()`, sector boundary markers, alignment metadata, 2026 active-aero DRS schema indicator, `Swap A/B`, and smart `Self Prev Clean Lap` comparison.
+4. **Editorial Race Debrief (`/debrief`) & Slide-Over `IngestionDrawer`**: Dark editorial hero header with theme-aware action strip, full-width structured engineering report (`max-w-4xl` Executive Brief narrative) and raw deterministic Markdown viewer (`Copy Markdown`, `Download .md`, `Download .json`), plus a global slide-over `IngestionDrawer` (`POST /api/v1/ingest/sessions` `202 Accepted` with live status polling and automatic session cache invalidation).
 
 Design and engineering contracts:
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): Backend layer boundaries, data flows, ADRs, and failure modes.
 - [docs/SPEC_V1.md](docs/SPEC_V1.md): Database schema, analytics formulas, and V1 API specification.
-- [docs/SPEC_V2.md](docs/SPEC_V2.md): V2.0 frontend architecture, pit-wall design system, OpenAPI contract workflow, and Milestones 5-8 plan.
+- [docs/SPEC_V2.md](docs/SPEC_V2.md): Frontend workbench architecture, pit-wall design system, and OpenAPI contract workflow.
 - [GEMINI.md](GEMINI.md): Permanent engineering contract, commit conventions, and backend + frontend quality gates.
 
 ## Running with Full-Stack Docker Compose
@@ -92,7 +97,7 @@ Requirements: **Python 3.12+**, **Node.js 22 LTS**, and **Docker** (for Timescal
 
 ## Quality Gates (Offline & Deterministic)
 
-Backend (from `backend/`):
+Backend (from `backend/` - 73 unit tests plus TimescaleDB integration tests):
 ```bash
 ruff check .
 ruff format --check .
@@ -101,7 +106,7 @@ pytest -m unit
 pytest -m integration
 ```
 
-Frontend (from `frontend/`):
+Frontend (from `frontend/` - 15 test files, 67 strict offline tests including real ECharts SVG renders in Dark and Light modes):
 ```bash
 npm run lint
 npm run format:check
@@ -109,14 +114,6 @@ npm run typecheck
 npm test
 npm run build
 ```
-
-## Milestones (V1.0 & V2.0 Complete)
-
-- **V1.0 (Milestones 0-4)**: Repository foundation, Clean Modular Monolith backend, TimescaleDB hypertable schema, rate-limited idempotent OpenF1 ingestion, pure-Python analytics & distance-aligned telemetry engine, deterministic race debriefs, and strict offline backend CI.
-- **Milestone 5 (V2 Foundation)**: `docs/SPEC_V2.md`, backend CORS hardening & offline OpenAPI export, Vite/React/TS/Tailwind/shadcn/ECharts scaffold, App Shell, Session Hub, and offline `frontend-quality` CI job.
-- **Milestone 6 (Pace & Anomaly Explorer)**: Fuel-corrected vs raw pace & EWMA explorer, Gated vs Naive false-alarm toggle, stint compound timeline & degradation table, Anomaly Inspector with `Inspect Lap` deep-linking, and Race Control feed.
-- **Milestone 7 (5-Panel Telemetry Workbench)**: Synchronized Delta-T, Speed, Throttle, Brake (step), and Gear (step) workbench via `echarts.connect()`, sector boundaries, alignment KPIs, `Swap A/B`, and smart `Self Prev Clean Lap` comparison.
-- **Milestone 8 (Debrief Viewer, Async Ingestion & Docker Release)**: Structured + Raw Markdown Debrief Viewer with copy/download exports, global Async Ingestion Drawer with live status polling, multi-stage Dockerfiles + Nginx SPA/API proxy, full-stack `docker-compose.yml`, and V2.0 documentation.
 
 ## License
 
