@@ -106,7 +106,7 @@ function renderStatusIndicator(status: IngestionStatus) {
     return (
       <span
         data-testid="ingestion-status-badge"
-        className="telemetry-num inline-flex items-center gap-1.5 rounded-sm border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-emerald-300 uppercase"
+        className="inline-flex items-center gap-1.5 rounded-sm border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-emerald-300 uppercase"
       >
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
         <span>succeeded</span>
@@ -117,7 +117,7 @@ function renderStatusIndicator(status: IngestionStatus) {
     return (
       <span
         data-testid="ingestion-status-badge"
-        className="telemetry-num inline-flex items-center gap-1.5 rounded-sm border border-[#E10600]/45 bg-[#E10600]/10 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-red-300 uppercase"
+        className="inline-flex items-center gap-1.5 rounded-sm border border-[#E10600]/45 bg-[#E10600]/10 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-red-300 uppercase"
       >
         <span className="h-1.5 w-1.5 rounded-full bg-[#E10600]" aria-hidden="true" />
         <span>failed</span>
@@ -127,7 +127,7 @@ function renderStatusIndicator(status: IngestionStatus) {
   return (
     <span
       data-testid="ingestion-status-badge"
-      className="telemetry-num inline-flex items-center gap-1.5 rounded-sm border border-[#2E2E35] bg-[#18181C] px-2 py-0.5 text-[10px] font-semibold tracking-wider text-[#F4F4F5] uppercase"
+      className="inline-flex items-center gap-1.5 rounded-sm border border-[#2E2E35] bg-[#18181C] px-2 py-0.5 text-[10px] font-semibold tracking-wider text-[#F4F4F5] uppercase"
     >
       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#E10600]" aria-hidden="true" />
       <span>{status}</span>
@@ -241,13 +241,13 @@ export function IngestionDrawer({ isOpen, onClose, pollIntervalMs = 2_000 }: Ing
       >
         <div className="flex items-start justify-between gap-3 border-b border-[#222227] bg-[#111114] px-5 py-4">
           <div className="min-w-0">
-            <div className="telemetry-num text-[10px] font-semibold tracking-[0.14em] text-[#A1A1AA] uppercase">
+            <div className="text-[10px] font-semibold tracking-[0.12em] text-[#A1A1AA] uppercase">
               <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
                 /
               </span>
               Async Session Loader
             </div>
-            <h2 className="font-display mt-0.5 text-lg font-bold tracking-tight text-[#F4F4F5] uppercase">
+            <h2 className="font-display mt-0.5 text-lg font-bold tracking-tight text-[#F4F4F5]">
               OpenF1 Ingestion
             </h2>
             <p className="mt-0.5 text-[11px] text-[#71717A]">
@@ -268,7 +268,7 @@ export function IngestionDrawer({ isOpen, onClose, pollIntervalMs = 2_000 }: Ing
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div className="space-y-2">
-              <span className="telemetry-num block text-[10px] font-semibold tracking-[0.12em] text-[#71717A] uppercase">
+              <span className="block text-[10px] font-semibold tracking-[0.1em] text-[#71717A] uppercase">
                 Session Lookup Mode
               </span>
               <Tabs
@@ -459,7 +459,7 @@ export function IngestionDrawer({ isOpen, onClose, pollIntervalMs = 2_000 }: Ing
               data-testid="ingestion-run-card"
             >
               <div className="flex items-center justify-between gap-2 border-b border-[#222227] bg-[#0D0D10] px-4 py-2.5">
-                <span className="telemetry-num text-[10px] font-semibold tracking-[0.12em] text-[#A1A1AA] uppercase">
+                <span className="text-[10px] font-semibold tracking-[0.1em] text-[#A1A1AA] uppercase">
                   <span className="mr-1.5 text-[#E10600]" aria-hidden="true">
                     /
                   </span>
@@ -476,14 +476,16 @@ export function IngestionDrawer({ isOpen, onClose, pollIntervalMs = 2_000 }: Ing
               </div>
 
               <div className="space-y-3 p-4">
-                <div className="telemetry-num divide-y divide-[#222227] rounded-sm border border-[#222227] bg-[#09090B] text-[11px]">
+                <div className="divide-y divide-[#222227] rounded-sm border border-[#222227] bg-[#09090B] text-[11px]">
                   <div className="flex justify-between gap-3 px-3 py-1.5">
                     <span className="text-[#71717A]">Run ID</span>
-                    <span className="truncate font-medium text-[#F4F4F5]">{activeRunId}</span>
+                    <span className="telemetry-num truncate font-medium text-[#F4F4F5]">
+                      {activeRunId}
+                    </span>
                   </div>
                   <div className="flex justify-between gap-3 px-3 py-1.5">
                     <span className="text-[#71717A]">Session Key</span>
-                    <span className="text-[#D4D4D8]">
+                    <span className="telemetry-num text-[#D4D4D8]">
                       {resolvedSessionKey !== null ? `#${resolvedSessionKey}` : "Resolving..."}
                     </span>
                   </div>
@@ -491,7 +493,7 @@ export function IngestionDrawer({ isOpen, onClose, pollIntervalMs = 2_000 }: Ing
                     <>
                       <div className="flex justify-between gap-3 px-3 py-1.5">
                         <span className="text-[#71717A]">Duration</span>
-                        <span className="text-[#D4D4D8]">
+                        <span className="telemetry-num text-[#D4D4D8]">
                           {activeRun.duration_ms !== null
                             ? `${(activeRun.duration_ms / 1000).toFixed(1)}s`
                             : "In progress"}
@@ -499,7 +501,7 @@ export function IngestionDrawer({ isOpen, onClose, pollIntervalMs = 2_000 }: Ing
                       </div>
                       <div className="flex justify-between gap-3 px-3 py-1.5">
                         <span className="text-[#71717A]">Retries / Rate-Limit Wait</span>
-                        <span className="text-[#D4D4D8]">
+                        <span className="telemetry-num text-[#D4D4D8]">
                           {activeRun.retry_count} / {formatInteger(activeRun.rate_limit_wait_ms)} ms
                         </span>
                       </div>
@@ -509,7 +511,7 @@ export function IngestionDrawer({ isOpen, onClose, pollIntervalMs = 2_000 }: Ing
 
                 {rowCountEntries.length > 0 ? (
                   <div className="space-y-1.5">
-                    <div className="telemetry-num text-[10px] font-semibold tracking-[0.12em] text-[#71717A] uppercase">
+                    <div className="text-[10px] font-semibold tracking-[0.1em] text-[#71717A] uppercase">
                       Upserted Row Counts
                     </div>
                     <div className="overflow-hidden rounded-sm border border-[#222227] bg-[#09090B]">
