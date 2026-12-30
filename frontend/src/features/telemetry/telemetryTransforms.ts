@@ -8,7 +8,12 @@ import type {
   TelemetryCompareResponse,
 } from "@/api/client";
 import { escapeHtml, toFiniteNumber } from "@/features/pace/paceTransforms";
-import { PIT_WALL_CHART_DEFAULTS, normalizeTeamColor } from "@/lib/f1Theme";
+import {
+  CHART_FONT_MONO,
+  CHART_FONT_SANS,
+  PIT_WALL_CHART_DEFAULTS,
+  normalizeTeamColor,
+} from "@/lib/f1Theme";
 import {
   formatDistanceM,
   formatPercent,
@@ -90,7 +95,7 @@ const Y_AXIS_NAME_GAP = 10;
 const Y_AXIS_NAME_TEXT_STYLE = {
   color: "#A1A1AA",
   fontSize: 10,
-  fontFamily: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+  fontFamily: CHART_FONT_MONO,
 } as const;
 
 /**
@@ -345,7 +350,7 @@ function buildSectorMarkLine(
     label: {
       formatter: b.label,
       color: "#A1A1AA",
-      fontFamily: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+      fontFamily: CHART_FONT_MONO,
       fontSize: 10,
       position: "insideEndTop",
     },
@@ -404,11 +409,12 @@ function renderDualChannelTooltip(
     return "";
   }
 
+  const monoSpan = `font-family:JetBrains Mono,ui-monospace,monospace;font-variant-numeric:tabular-nums;`;
   const lines = rows.map(
     (r) =>
       `<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:3px;">` +
       `<span style="color:#D4D4D8;"><span style="display:inline-block;width:8px;height:8px;border-radius:1px;background:${escapeHtml(r.color)};margin-right:6px;"></span>${escapeHtml(r.name)}</span>` +
-      `<b style="color:#F4F4F5;">${escapeHtml(config.formatValue(r.val))}</b>` +
+      `<b style="${monoSpan}color:#F4F4F5;">${escapeHtml(config.formatValue(r.val))}</b>` +
       `</div>`,
   );
 
@@ -426,13 +432,13 @@ function renderDualChannelTooltip(
     diffHtml =
       `<div style="margin-top:5px;padding-top:4px;border-top:1px solid #222227;display:flex;justify-content:space-between;gap:12px;color:#A1A1AA;">` +
       `<span>B - A</span>` +
-      `<b style="color:#F4F4F5;">${escapeHtml(config.formatDiff(diff))}</b>` +
+      `<b style="${monoSpan}color:#F4F4F5;">${escapeHtml(config.formatDiff(diff))}</b>` +
       `</div>`;
   }
 
   return (
-    `<div style="min-width:185px;font-family:JetBrains Mono,ui-monospace,monospace;font-size:11px;font-variant-numeric:tabular-nums;">` +
-    `<div style="font-weight:700;color:#F4F4F5;">${escapeHtml(config.channelName)} @ ${escapeHtml(formatDistanceM(distanceM))}</div>` +
+    `<div style="min-width:185px;font-family:Plus Jakarta Sans,system-ui,sans-serif;font-size:11px;">` +
+    `<div style="font-weight:700;color:#F4F4F5;">${escapeHtml(config.channelName)} @ <span style="${monoSpan}">${escapeHtml(formatDistanceM(distanceM))}</span></div>` +
     `${lines.join("")}` +
     `${diffHtml}` +
     `</div>`
@@ -531,10 +537,11 @@ function renderDeltaTooltip(params: unknown, labelA: string, labelB: string): st
         : `${labelB} ahead by ${Math.abs(delta).toFixed(3)}s`;
   const deltaColor = delta >= 0 ? "#10B981" : "#F59E0B";
 
+  const monoSpan = `font-family:JetBrains Mono,ui-monospace,monospace;font-variant-numeric:tabular-nums;`;
   return (
-    `<div style="min-width:210px;font-family:JetBrains Mono,ui-monospace,monospace;font-size:11px;font-variant-numeric:tabular-nums;">` +
-    `<div style="font-weight:700;color:#F4F4F5;">Delta (B - A) @ ${escapeHtml(formatDistanceM(dist))}</div>` +
-    `<div style="margin-top:4px;font-size:13px;font-weight:700;color:${deltaColor};">${escapeHtml(formatSignedDelta(delta, 4))}</div>` +
+    `<div style="min-width:210px;font-family:Plus Jakarta Sans,system-ui,sans-serif;font-size:11px;">` +
+    `<div style="font-weight:700;color:#F4F4F5;">Delta (B - A) @ <span style="${monoSpan}">${escapeHtml(formatDistanceM(dist))}</span></div>` +
+    `<div style="${monoSpan}margin-top:4px;font-size:13px;font-weight:700;color:${deltaColor};">${escapeHtml(formatSignedDelta(delta, 4))}</div>` +
     `<div style="margin-top:2px;color:#D4D4D8;">${escapeHtml(aheadText)}</div>` +
     `</div>`
   );
@@ -551,11 +558,13 @@ function createDistanceXAxis(
     name: showAxisLabels ? "Distance (m)" : undefined,
     nameLocation: "middle",
     nameGap: 22,
+    nameTextStyle: { color: "#A1A1AA", fontSize: 10, fontFamily: CHART_FONT_MONO },
     axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
     axisTick: { show: showAxisLabels },
     axisLabel: {
       show: showAxisLabels,
       color: PIT_WALL_CHART_DEFAULTS.axisLabelColor,
+      fontFamily: CHART_FONT_MONO,
       formatter: (value: number) => `${Math.round(value)}m`,
     },
     splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor, type: "dashed" } },
@@ -670,6 +679,7 @@ export function buildTelemetryPanelOptions(params: {
       axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
       axisLabel: {
         color: PIT_WALL_CHART_DEFAULTS.axisLabelColor,
+        fontFamily: CHART_FONT_MONO,
         formatter: (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(2)}s`,
       },
       splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor } },
@@ -731,7 +741,7 @@ export function buildTelemetryPanelOptions(params: {
       right: 20,
       itemHeight: 8,
       itemWidth: 16,
-      textStyle: { color: "#D4D4D8", fontSize: 10 },
+      textStyle: { color: "#D4D4D8", fontSize: 10, fontFamily: CHART_FONT_SANS },
       data: [styles.labelA, styles.labelB],
     },
     grid: SHARED_GRID,
@@ -746,7 +756,7 @@ export function buildTelemetryPanelOptions(params: {
       max: (val: { max: number }) =>
         Number.isFinite(val.max) ? Math.ceil((val.max + 15) / 10) * 10 : 340,
       axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
-      axisLabel: { color: PIT_WALL_CHART_DEFAULTS.axisLabelColor },
+      axisLabel: { color: PIT_WALL_CHART_DEFAULTS.axisLabelColor, fontFamily: CHART_FONT_MONO },
       splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor } },
     },
     dataZoom: sharedInsideZoom,
@@ -797,6 +807,7 @@ export function buildTelemetryPanelOptions(params: {
       axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
       axisLabel: {
         color: PIT_WALL_CHART_DEFAULTS.axisLabelColor,
+        fontFamily: CHART_FONT_MONO,
         formatter: (value: number) => (value <= 100 ? `${value}%` : ""),
       },
       splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor } },
@@ -850,6 +861,7 @@ export function buildTelemetryPanelOptions(params: {
       axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
       axisLabel: {
         color: PIT_WALL_CHART_DEFAULTS.axisLabelColor,
+        fontFamily: CHART_FONT_MONO,
         formatter: (value: number) => {
           if (brakeIsPercent) {
             return value <= 100 ? `${value}%` : "";
@@ -908,7 +920,7 @@ export function buildTelemetryPanelOptions(params: {
       max: 8,
       interval: 1,
       axisLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.axisLineColor } },
-      axisLabel: { color: PIT_WALL_CHART_DEFAULTS.axisLabelColor },
+      axisLabel: { color: PIT_WALL_CHART_DEFAULTS.axisLabelColor, fontFamily: CHART_FONT_MONO },
       splitLine: { lineStyle: { color: PIT_WALL_CHART_DEFAULTS.gridLineColor } },
     },
     dataZoom: [
@@ -926,7 +938,7 @@ export function buildTelemetryPanelOptions(params: {
         backgroundColor: "#09090B",
         fillerColor: "rgba(225, 6, 0, 0.14)",
         handleStyle: { color: "#E10600", borderColor: "#E10600" },
-        textStyle: { color: "#A1A1AA", fontSize: 10 },
+        textStyle: { color: "#A1A1AA", fontSize: 10, fontFamily: CHART_FONT_MONO },
       },
     ],
     series: [
