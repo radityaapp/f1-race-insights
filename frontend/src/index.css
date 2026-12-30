@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 @theme inline {
-  /* Swiss Pit-Wall Neutral Carbon Palette */
-  --color-pit-bg: #09090b;
-  --color-pit-surface: #111114;
-  --color-pit-elevated: #18181c;
-  --color-pit-border: #222227;
-  --color-pit-border-strong: #2e2e35;
-  --color-pit-fg: #f4f4f5;
-  --color-pit-muted: #a1a1aa;
-  --color-pit-subtle: #71717a;
+  /* Swiss Pit-Wall Semantic Surface & Ink Aliases */
+  --color-pit-bg: var(--bg-canvas);
+  --color-pit-surface: var(--bg-surface);
+  --color-pit-elevated: var(--bg-surface-elevated);
+  --color-pit-border: var(--border-hairline);
+  --color-pit-border-strong: var(--border-strong);
+  --color-pit-fg: var(--text-primary);
+  --color-pit-muted: var(--text-muted);
+  --color-pit-subtle: var(--text-faint);
   --color-pit-accent: #e10600;
   --color-pit-accent-hover: #c50500;
 
@@ -26,19 +26,204 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+:root {
+  color-scheme: dark;
+
+  /* Surfaces (Pit-Wall Dark Default) */
+  --bg-canvas: #09090b;
+  --bg-header: rgba(9, 9, 11, 0.95);
+  --bg-surface: #111114;
+  --bg-surface-elevated: #18181c;
+  --bg-surface-subtle: #0d0d10;
+  --bg-control: #09090b;
+  --bg-control-active: #18181c;
+  --bg-control-hover: #202026;
+  --bg-row-hover: rgba(24, 24, 28, 0.78);
+  --bg-overlay: rgba(0, 0, 0, 0.75);
+
+  /* Borders & Hairlines */
+  --border-hairline: #222227;
+  --border-subtle: #222227;
+  --border-strong: #2e2e35;
+  --border-hover: #3f3f46;
+  --border-focus: #71717a;
+
+  /* Text Hierarchy */
+  --text-primary: #f4f4f5;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
+  --text-faint: #71717a;
+  --text-disabled: #52525b;
+
+  /* Brand & Structural Accent Bars */
+  --accent-signal: #e10600;
+  --accent-signal-hover: #c50500;
+  --accent-neutral-bar: #3f3f46;
+  --accent-contrast-bar: #f4f4f5;
+
+  /* Semantic Status (Calibrated for Dark Mode) */
+  --status-positive: #6ee7b7;
+  --status-positive-dot: #34d399;
+  --status-positive-bg: rgba(16, 185, 129, 0.1);
+  --status-positive-border: rgba(16, 185, 129, 0.35);
+
+  --status-warning: #fcd34d;
+  --status-warning-strong: #fde68a;
+  --status-warning-body: rgba(254, 243, 199, 0.9);
+  --status-warning-dot: #fbbf24;
+  --status-warning-bg: #18140d;
+  --status-warning-tint: rgba(245, 158, 11, 0.1);
+  --status-warning-border: rgba(245, 158, 11, 0.4);
+
+  --status-danger: #ff6b66;
+  --status-danger-body: rgba(254, 226, 226, 0.9);
+  --status-danger-dot: #e10600;
+  --status-danger-bg: #190e10;
+  --status-danger-tint: rgba(225, 6, 0, 0.12);
+  --status-danger-border: rgba(225, 6, 0, 0.45);
+
+  --status-info: #7dd3fc;
+  --status-info-dot: #38bdf8;
+  --status-info-bg: rgba(14, 165, 233, 0.1);
+  --status-info-border: rgba(14, 165, 233, 0.4);
+
+  /* Custom Scrollbar */
+  --scrollbar-track: #09090b;
+  --scrollbar-thumb: #2e2e35;
+  --scrollbar-thumb-hover: #464650;
+
+  /* Official F1 Tyre Compound Chips (Dark Mode) */
+  --tyre-soft-bg: rgba(225, 6, 0, 0.12);
+  --tyre-soft-border: rgba(225, 6, 0, 0.6);
+  --tyre-soft-text: #ff6b66;
+
+  --tyre-medium-bg: rgba(250, 204, 21, 0.12);
+  --tyre-medium-border: rgba(250, 204, 21, 0.55);
+  --tyre-medium-text: #fde047;
+
+  --tyre-hard-bg: rgba(248, 250, 252, 0.1);
+  --tyre-hard-border: rgba(248, 250, 252, 0.45);
+  --tyre-hard-text: #f8fafc;
+  --tyre-hard-dot: #f8fafc;
+
+  --tyre-inter-bg: rgba(34, 197, 94, 0.12);
+  --tyre-inter-border: rgba(34, 197, 94, 0.55);
+  --tyre-inter-text: #4ade80;
+
+  --tyre-wet-bg: rgba(59, 130, 246, 0.12);
+  --tyre-wet-border: rgba(59, 130, 246, 0.55);
+  --tyre-wet-text: #60a5fa;
+
+  --tyre-unknown-bg: #18181c;
+  --tyre-unknown-border: #2e2e35;
+  --tyre-unknown-text: #a1a1aa;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces (Swiss Daylight Technical Report) */
+  --bg-canvas: #f6f6f8;
+  --bg-header: rgba(255, 255, 255, 0.94);
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #efeff3;
+  --bg-surface-subtle: #f2f2f5;
+  --bg-control: #f6f6f8;
+  --bg-control-active: #ffffff;
+  --bg-control-hover: #e7e7ec;
+  --bg-row-hover: rgba(239, 239, 243, 0.78);
+  --bg-overlay: rgba(9, 9, 11, 0.45);
+
+  /* Borders & Hairlines */
+  --border-hairline: #e2e2e8;
+  --border-subtle: #e8e8ee;
+  --border-strong: #d4d4dc;
+  --border-hover: #b8b8c4;
+  --border-focus: #52525b;
+
+  /* Text Hierarchy */
+  --text-primary: #111114;
+  --text-secondary: #27272a;
+  --text-muted: #52525b;
+  --text-faint: #71717a;
+  --text-disabled: #a1a1aa;
+
+  /* Brand & Structural Accent Bars */
+  --accent-signal: #e10600;
+  --accent-signal-hover: #c50500;
+  --accent-neutral-bar: #a1a1aa;
+  --accent-contrast-bar: #111114;
+
+  /* Semantic Status (High-Contrast Ink for Daylight Mode) */
+  --status-positive: #047857;
+  --status-positive-dot: #059669;
+  --status-positive-bg: #ecfdf5;
+  --status-positive-border: #6ee7b7;
+
+  --status-warning: #b45309;
+  --status-warning-strong: #92400e;
+  --status-warning-body: #78350f;
+  --status-warning-dot: #d97706;
+  --status-warning-bg: #fffbeb;
+  --status-warning-tint: #fef3c7;
+  --status-warning-border: #f59e0b;
+
+  --status-danger: #b91c1c;
+  --status-danger-body: #7f1d1d;
+  --status-danger-dot: #dc2626;
+  --status-danger-bg: #fef2f2;
+  --status-danger-tint: #fee2e2;
+  --status-danger-border: #f87171;
+
+  --status-info: #0369a1;
+  --status-info-dot: #0284c7;
+  --status-info-bg: #f0f9ff;
+  --status-info-border: #7dd3fc;
+
+  /* Custom Scrollbar */
+  --scrollbar-track: #f6f6f8;
+  --scrollbar-thumb: #d4d4dc;
+  --scrollbar-thumb-hover: #a1a1aa;
+
+  /* Official F1 Tyre Compound Chips (High Contrast on White/Daylight) */
+  --tyre-soft-bg: #fef2f2;
+  --tyre-soft-border: #dc2626;
+  --tyre-soft-text: #b91c1c;
+
+  --tyre-medium-bg: #fef3c7;
+  --tyre-medium-border: #d97706;
+  --tyre-medium-text: #92400e;
+
+  --tyre-hard-bg: #e4e4e7;
+  --tyre-hard-border: #71717a;
+  --tyre-hard-text: #18181b;
+  --tyre-hard-dot: #52525b;
+
+  --tyre-inter-bg: #ecfdf5;
+  --tyre-inter-border: #16a34a;
+  --tyre-inter-text: #15803d;
+
+  --tyre-wet-bg: #eff6ff;
+  --tyre-wet-border: #2563eb;
+  --tyre-wet-text: #1d4ed8;
+
+  --tyre-unknown-bg: #efeff3;
+  --tyre-unknown-border: #d4d4dc;
+  --tyre-unknown-text: #52525b;
+}
+
 @layer base {
   html,
   body {
-    background-color: #09090b;
-    color: #f4f4f5;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     font-family: var(--font-sans);
-    color-scheme: dark;
   }
 
   * {
-    border-color: #222227;
+    border-color: var(--border-hairline);
     scrollbar-width: thin;
-    scrollbar-color: #2e2e35 #09090b;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   }
 
   *::-webkit-scrollbar {
@@ -47,21 +232,21 @@
   }
 
   *::-webkit-scrollbar-track {
-    background: #09090b;
+    background: var(--scrollbar-track);
   }
 
   *::-webkit-scrollbar-thumb {
-    background-color: #2e2e35;
+    background-color: var(--scrollbar-thumb);
     border-radius: 2px;
-    border: 2px solid #09090b;
+    border: 2px solid var(--scrollbar-track);
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background-color: #464650;
+    background-color: var(--scrollbar-thumb-hover);
   }
 
   *::-webkit-scrollbar-corner {
-    background: #09090b;
+    background: var(--scrollbar-track);
   }
 }
 
@@ -71,7 +256,7 @@
   font-feature-settings: "tnum" 1;
 }
 
-/* Editorial Hero Image Treatment & Dark Gradient Masking */
+/* Dark Editorial Hero Anchor (intentionally stays dark in both Dark & Light modes) */
 .pitwall-hero-image {
   object-fit: cover;
   filter: brightness(0.55) contrast(1.15) grayscale(35%);

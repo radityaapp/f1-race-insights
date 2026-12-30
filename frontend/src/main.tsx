@@ -16,6 +16,7 @@ import "@fontsource/jetbrains-mono/700.css";
 import { createAppQueryClient } from "@/api/queries";
 import { App } from "@/App";
 import "@/index.css";
+import { ThemeProvider } from "@/theme/ThemeContext";
 
 const queryClient = createAppQueryClient();
 const rootElement = document.getElementById("root");
@@ -26,10 +27,12 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </QueryClientProvider>
+    </ThemeProvider>
   </StrictMode>,
 );
